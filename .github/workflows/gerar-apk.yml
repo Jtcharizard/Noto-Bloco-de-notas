@@ -105,6 +105,19 @@ jobs:
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in android_widget/noto.keystore.enc -out "$RUNNER_TEMP/noto.keystore" -pass env:NOTO_KEY_PASSWORD
           echo "NOTO_KEYSTORE=$RUNNER_TEMP/noto.keystore" >> "$GITHUB_ENV"
 
+      - name: Desligar Lint incompatível com o JDK do runner
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/noto-sem-lint.gradle" <<'GRADLE'
+          gradle.beforeProject { project ->
+              project.tasks.configureEach { task ->
+                  if (task.name.startsWith("lint")) {
+                      task.enabled = false
+                  }
+              }
+          }
+          GRADLE
+
       - name: Compilar APK
         run: |
           set -o pipefail
