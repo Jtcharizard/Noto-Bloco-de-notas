@@ -17,20 +17,20 @@ jobs:
       - name: Baixar projeto
         uses: actions/checkout@v5
 
-      - name: Extrair Noto 4.5.1 do ZIP
+      - name: Extrair Noto 4.5.0 do ZIP
         if: true
         run: |
           set -euo pipefail
-          test -f Noto-4.5.1.zip
-          mkdir -p "$RUNNER_TEMP/noto-451"
-          unzip -q Noto-4.5.1.zip -d "$RUNNER_TEMP/noto-451"
-          project_dir="$(find "$RUNNER_TEMP/noto-451" -type f -name pubspec.yaml -print -quit | xargs -r dirname)"
+          test -f Noto-4.5.0.zip
+          mkdir -p "$RUNNER_TEMP/noto-450"
+          unzip -q Noto-4.5.0.zip -d "$RUNNER_TEMP/noto-450"
+          project_dir="$(find "$RUNNER_TEMP/noto-450" -type f -name pubspec.yaml -print -quit | xargs -r dirname)"
           if [ -z "$project_dir" ] || [ ! -f "$project_dir/pubspec.yaml" ]; then
-            echo "::error::Não encontrei pubspec.yaml dentro de Noto-4.5.1.zip"
+            echo "::error::Não encontrei pubspec.yaml dentro de Noto-4.5.0.zip"
             exit 1
           fi
           echo "Projeto encontrado em: $project_dir"
-          echo "NOTO451_DIR=$project_dir" >> "$GITHUB_ENV"
+          echo "NOTO450_DIR=$project_dir" >> "$GITHUB_ENV"
           cp -a "$project_dir"/. .
           grep '^version:' pubspec.yaml
 
@@ -89,14 +89,14 @@ jobs:
           # Regras para a otimização do APK não remover código que os plugins chamam
           # por fora do Kotlin/Java (JNI, reflexão). O Flutter lê este arquivo sozinho.
           cp android_widget/proguard-rules.pro android/app/proguard-rules.pro
-          # O ZIP 4.5.1 contém a implementação nativa completa (serviço de popup
+          # O ZIP 4.5.0 contém a implementação nativa completa (serviço de popup
           # e drawables dos widgets). O template do Flutter recria a pasta android;
           # restaura Kotlin e recursos nativos originais depois dessa geração.
-          if [ -d "$NOTO451_DIR/android/app/src/main/kotlin" ]; then
-            cp -a "$NOTO451_DIR/android/app/src/main/kotlin/." android/app/src/main/kotlin/
+          if [ -d "$NOTO450_DIR/android/app/src/main/kotlin" ]; then
+            cp -a "$NOTO450_DIR/android/app/src/main/kotlin/." android/app/src/main/kotlin/
           fi
-          if [ -d "$NOTO451_DIR/android/app/src/main/res" ]; then
-            cp -a "$NOTO451_DIR/android/app/src/main/res/." android/app/src/main/res/
+          if [ -d "$NOTO450_DIR/android/app/src/main/res" ]; then
+            cp -a "$NOTO450_DIR/android/app/src/main/res/." android/app/src/main/res/
           fi
 
       - name: Baixar dependencias
