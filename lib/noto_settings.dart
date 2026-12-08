@@ -292,9 +292,16 @@ class SettingsPage extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
+          'Ativa: ${skin.name} — ${skin.description}.',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
           skin.palette != null
-              ? '${skin.description}. Essa skin tem cores próprias.'
-              : '${skin.description}.',
+              ? 'Essa skin tem cores próprias: Tema e Cor de destaque só valem nas skins sem cores próprias.'
+              : 'Tema, cor de destaque e fonte dos ajustes abaixo valem com essa skin.',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .6),
           ),
@@ -369,103 +376,6 @@ class SettingsPage extends StatelessWidget {
     if (picked == null) return;
     store.newNoteColor = picked;
     await store.save();
-  }
-
-  /// Cartões de temas prontos: um toque muda tema, cor, fonte e cantos.
-  Widget _presetRow(BuildContext context) {
-    final brightness = MediaQuery.platformBrightnessOf(context);
-    return SizedBox(
-      height: 132,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        itemCount: notoPresets.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
-        itemBuilder: (context, index) {
-          final preset = notoPresets[index];
-          final accent = NotoAppearance.accents[preset.accent].color;
-          final dark = preset.mode == ThemeMode.dark ||
-              (preset.mode == ThemeMode.system && brightness == Brightness.dark);
-          final bg = dark
-              ? (preset.pureBlack ? Colors.black : const Color(0xFF1C1B22))
-              : const Color(0xFFF8F6FB);
-          final fg = dark ? Colors.white : const Color(0xFF1B1B1F);
-          final active = store.accent == preset.accent &&
-              store.font == preset.font &&
-              store.mode == preset.mode &&
-              store.pureBlack == preset.pureBlack;
-          return GestureDetector(
-            onTap: () {
-              store
-                ..mode = preset.mode
-                ..accent = preset.accent
-                ..font = preset.font
-                ..pureBlack = preset.pureBlack
-                ..cardRadius = preset.cardRadius;
-              store.save();
-              ScaffoldMessenger.of(context).hideCurrentSnackBar();
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Tema ${preset.name} aplicado')),
-              );
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              width: 104,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: skinRadius(18),
-                border: Border.all(
-                  color: active ? accent : fg.withValues(alpha: .12),
-                  width: active ? 3 : 1,
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 18,
-                        height: 18,
-                        decoration: BoxDecoration(
-                          color: accent,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const Spacer(),
-                      if (active)
-                        Icon(Icons.check_circle_rounded, size: 18, color: accent),
-                    ],
-                  ),
-                  const Spacer(),
-                  Text(
-                    'Aa',
-                    style: TextStyle(
-                      fontFamily: NotoAppearance.fonts[preset.font].family,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w700,
-                      color: fg,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    preset.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: fg.withValues(alpha: .8),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
   }
 
   Future<void> _editHeaderPhrase(BuildContext context) async {
@@ -694,14 +604,13 @@ class SettingsPage extends StatelessWidget {
 
   List<Widget> _appearanceItems(BuildContext context) {
     final hasWallpaper = store.customWallpaper != null || store.wallpaper > 0;
+    // Uma só seção de aparência: a skin é o conjunto de aparências (fonte,
+    // cores, cantos e claro/escuro) e os ajustes abaixo mexem por cima dela.
     return [
-      const SectionTitle('Skin do app'),
+      const SectionTitle('Aparência'),
       _skinRow(context),
       const SizedBox(height: 24),
-      const SectionTitle('Temas prontos'),
-      _presetRow(context),
-      const SizedBox(height: 24),
-      const SectionTitle('Tema e cores'),
+      const SectionTitle('Ajustes'),
       NotoTile(
         icon: Icons.brightness_6_outlined,
         title: 'Tema',

@@ -344,6 +344,11 @@ class NotoAppearance {
     NotoFont('Monoton', 'Monoton'),
     NotoFont('Mulish', 'Mulish'),
     NotoFont('Yeseva One', 'YesevaOne'),
+    NotoFont('DM Sans', 'DMSans'),
+    NotoFont('Work Sans', 'WorkSans'),
+    NotoFont('Creepster', 'Creepster'),
+    NotoFont('Zilla Slab', 'ZillaSlab'),
+    NotoFont('Crimson Pro', 'CrimsonPro'),
   ];
 
   static const noteColors = <Color>[

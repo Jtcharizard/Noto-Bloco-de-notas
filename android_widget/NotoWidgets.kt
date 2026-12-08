@@ -56,7 +56,9 @@ object NotoWidgetStyle {
         views.setInt(R.id.w_edge, "setImageAlpha", Color.alpha(edge))
     }
 
-    /** Barrinha de destaque do widget de nota, na cor de destaque. */
+    /** Barrinha de destaque do widget de nota, na cor de destaque.
+     * A barrinha é um TextView vazio (não um <View> genérico): o
+     * RemoteViews não infla <View> e o widget falhava ao carregar. */
     fun accentBar(views: RemoteViews, data: SharedPreferences, barId: Int) {
         val accent = color(data, "widget_accent", 0xFF7C3AED)
         views.setInt(barId, "setBackgroundColor", accent)

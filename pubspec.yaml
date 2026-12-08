@@ -1,7 +1,7 @@
 name: bloco_personalizavel
 description: Bloco de notas offline com temas e fontes personalizaveis.
 publish_to: none
-version: 4.5.1+36
+version: 4.5.2+37
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -280,6 +280,21 @@ flutter:
     - family: YesevaOne
       fonts:
         - asset: assets/fonts/YesevaOne.ttf
+    - family: DMSans
+      fonts:
+        - asset: assets/fonts/DMSans.ttf
+    - family: WorkSans
+      fonts:
+        - asset: assets/fonts/WorkSans.ttf
+    - family: Creepster
+      fonts:
+        - asset: assets/fonts/Creepster-Regular.ttf
+    - family: ZillaSlab
+      fonts:
+        - asset: assets/fonts/ZillaSlab-Regular.ttf
+    - family: CrimsonPro
+      fonts:
+        - asset: assets/fonts/CrimsonPro.ttf
 
 flutter_launcher_icons:
   android: true

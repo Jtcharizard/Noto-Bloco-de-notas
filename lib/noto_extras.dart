@@ -278,50 +278,11 @@ Future<String?> pickEmoji(
       ));
 }
 
-/// Tema pronto: muda várias opções de aparência de uma vez.
-class NotoPreset {
-  const NotoPreset({
-    required this.name,
-    required this.mode,
-    required this.accent,
-    required this.font,
-    this.pureBlack = false,
-    this.cardRadius = 16,
-  });
-
-  final String name;
-  final ThemeMode mode;
-  final int accent;
-  final int font;
-  final bool pureBlack;
-  final int cardRadius;
-}
-
-const notoPresets = <NotoPreset>[
-  NotoPreset(name: 'Noto', mode: ThemeMode.system, accent: 0, font: 0),
-  NotoPreset(
-    name: 'Meia-noite',
-    mode: ThemeMode.dark,
-    accent: 17,
-    font: 20,
-    pureBlack: true,
-    cardRadius: 10,
-  ),
-  NotoPreset(name: 'Papel', mode: ThemeMode.light, accent: 9, font: 13, cardRadius: 4),
-  NotoPreset(name: 'Oceano', mode: ThemeMode.light, accent: 2, font: 14, cardRadius: 26),
-  NotoPreset(name: 'Floresta', mode: ThemeMode.dark, accent: 5, font: 35),
-  NotoPreset(name: 'Chiclete', mode: ThemeMode.light, accent: 14, font: 25, cardRadius: 26),
-  NotoPreset(name: 'Pôr do sol', mode: ThemeMode.dark, accent: 11, font: 29),
-  NotoPreset(name: 'Código', mode: ThemeMode.dark, accent: 6, font: 22, pureBlack: true, cardRadius: 4),
-  NotoPreset(name: 'Lavanda', mode: ThemeMode.light, accent: 16, font: 15, cardRadius: 26),
-  NotoPreset(name: 'Café', mode: ThemeMode.light, accent: 10, font: 33, cardRadius: 10),
-  NotoPreset(name: 'Neon', mode: ThemeMode.dark, accent: 15, font: 28, pureBlack: true),
-  NotoPreset(name: 'Menta', mode: ThemeMode.light, accent: 4, font: 30, cardRadius: 26),
-  NotoPreset(name: 'Cereja', mode: ThemeMode.dark, accent: 13, font: 5),
-  NotoPreset(name: 'Gelo', mode: ThemeMode.light, accent: 3, font: 31, cardRadius: 10),
-  NotoPreset(name: 'Grafite', mode: ThemeMode.dark, accent: 1, font: 16, cardRadius: 4),
-  NotoPreset(name: 'Limão', mode: ThemeMode.light, accent: 7, font: 19, cardRadius: 26),
-];
+/// 4.5.2: os "Temas prontos" (NotoPreset/notoPresets) foram removidos daqui
+/// e viraram skins em lib/noto_skins.dart — as skins agora são o único
+/// conjunto de aparências. Os presets não guardavam nada salvo, só mudavam
+/// modo, cor, fonte, preto puro e cantos na hora do toque, então nenhum
+/// ajuste de quem já usava um tema pronto se perde.
 
 /// "Bom dia", "Boa tarde" ou "Boa noite" pela hora certa do celular.
 String greetingFor(DateTime now) {

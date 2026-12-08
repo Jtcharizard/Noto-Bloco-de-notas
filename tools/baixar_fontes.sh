@@ -84,6 +84,13 @@ curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/monoton/Monoto
 curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/mulish/Mulish%5Bwght%5D.ttf' -o assets/fonts/Mulish.ttf
 curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/yesevaone/YesevaOne-Regular.ttf' -o assets/fonts/YesevaOne.ttf
 
+# 4.5.2: mais 5 fontes
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/dmsans/DMSans%5Bopsz,wght%5D.ttf' -o assets/fonts/DMSans.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/worksans/WorkSans%5Bwght%5D.ttf' -o assets/fonts/WorkSans.ttf
+curl -fL https://raw.githubusercontent.com/google/fonts/main/ofl/creepster/Creepster-Regular.ttf -o assets/fonts/Creepster-Regular.ttf
+curl -fL https://raw.githubusercontent.com/google/fonts/main/ofl/zillaslab/ZillaSlab-Regular.ttf -o assets/fonts/ZillaSlab-Regular.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/crimsonpro/CrimsonPro%5Bwght%5D.ttf' -o assets/fonts/CrimsonPro.ttf
+
 if [ "$1" = "--leve" ]; then
   pip install --quiet fonttools brotli >/dev/null 2>&1 || pip install --quiet --break-system-packages fonttools
   python3 tools/fontes_leves.py assets/fonts/*.ttf

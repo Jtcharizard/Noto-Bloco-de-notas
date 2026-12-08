@@ -39,7 +39,12 @@
             android:textSize="18sp"
             android:textStyle="bold" />
 
-        <View
+        <!-- Barrinha de destaque: tem que ser TextView vazio, não <View>.
+             O RemoteViews só aceita um conjunto limitado de views e um
+             <View> genérico faz a inflação falhar ("não foi possível
+             carregar o widget"). TextView vazio, com fundo pintado pela
+             cor de destaque, tem o mesmo visual e funciona. -->
+        <TextView
             android:id="@+id/w_accent_bar"
             android:layout_width="28dp"
             android:layout_height="3dp"
