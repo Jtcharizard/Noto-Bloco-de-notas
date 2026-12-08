@@ -319,3 +319,38 @@ String shortWhen(DateTime when, DateTime now) {
   if (when.year == now.year) return '${two(when.day)}/${two(when.month)}';
   return '${two(when.day)}/${two(when.month)}/${two(when.year % 100)}';
 }
+
+
+/// Aplica o que foi escrito nas notas popup (janelas flutuantes).
+/// [edits] vem do Android: {id: {title, body, at (ms)}}. Só troca o texto se a
+/// edição da janela for mais nova que a nota; notas do cofre ou na lixeira
+/// ficam de fora. Devolve os ids das notas alteradas.
+List<String> applyPopupEditsTo(List<Note> notes, Map<String, dynamic> edits) {
+  final changed = <String>[];
+  for (final note in notes) {
+    final edit = edits[note.id];
+    if (edit is! Map || note.locked || note.deletedAt != null) continue;
+    final at = DateTime.fromMillisecondsSinceEpoch(
+      (edit['at'] as num?)?.toInt() ?? 0,
+    );
+    final title = edit['title'] as String? ?? note.title;
+    final body = edit['body'] as String? ?? note.body;
+    if (!at.isAfter(note.updatedAt)) continue;
+    if (title == note.title && body == note.body) continue;
+    if (body != note.body) {
+      // Os estilos marcam trechos do texto antigo: com texto novo, saem.
+      note.editor = Map<String, dynamic>.from(note.editor)..remove('styles');
+    }
+    note.title = title;
+    note.body = body;
+    note.updatedAt = at;
+    changed.add(note.id);
+  }
+  return changed;
+}
+
+/// Notas com tabela ou bloco de código não viram popup (a janela só tem texto).
+bool canBePopup(Note note) =>
+    !note.locked &&
+    ((note.editor['tables'] as List?) ?? const []).isEmpty &&
+    ((note.editor['code'] as List?) ?? const []).isEmpty;

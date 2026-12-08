@@ -47,6 +47,7 @@ class _NotoAppState extends State<NotoApp> with WidgetsBindingObserver {
     });
     try {
       await store.load().timeout(const Duration(seconds: 25));
+      await store.applyPopupEdits();
     } catch (error) {
       if (mounted) setState(() => _loadError = error);
     } finally {
@@ -66,7 +67,9 @@ class _NotoAppState extends State<NotoApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       _leftAt ??= DateTime.now();
+      store.refreshOpenPopups();
     } else if (state == AppLifecycleState.resumed) {
+      store.applyPopupEdits();
       store.runDailyResets();
       final left = _leftAt;
       _leftAt = null;

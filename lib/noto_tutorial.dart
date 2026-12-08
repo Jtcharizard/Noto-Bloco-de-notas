@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'noto_skins.dart';
 import 'noto_theme.dart';
 
 class _TutorialStep {
@@ -283,7 +284,7 @@ class _TutorialPageState extends State<TutorialPage>
                                               alpha: .12,
                                             ),
                                             borderRadius:
-                                                BorderRadius.circular(11),
+                                                skinRadius(11),
                                           ),
                                           child: Icon(
                                             point.$1,
@@ -346,7 +347,7 @@ class _TutorialPageState extends State<TutorialPage>
                           height: 8,
                           decoration: BoxDecoration(
                             color: i == page ? cs.primary : cs.outlineVariant,
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: skinRadius(8),
                           ),
                         ),
                       const Spacer(),

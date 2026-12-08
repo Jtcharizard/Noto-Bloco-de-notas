@@ -48,6 +48,14 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Apagar tarefas ficou fácil: um X aparece na tarefa que você está editando e nas já marcadas. O ⋮ da tarefa também tem "Apagar tarefa", até quando é a única.
 - 10 fundos novos: Pôr do sol, Synthwave, Noite na serra, Ondas, Luzes, Dunas, Mosaico, Via Láctea, Fundo do mar e Algodão-doce.
 
+## Novidades da v4.5.0
+
+- **Notas popup:** no menu da nota, "Nota popup" deixa a nota flutuando por cima de qualquer app. Dá para escrever ali mesmo, marcar tarefas (☐/☑), arrastar, minimizar numa bolinha e abrir de volta no Noto. Tudo que é escrito volta para a nota. Na primeira vez o Android pede a permissão "Sobrepor a outros apps".
+- **Skins do app:** Pixelada, Game Boy, Terminal, Neon, Brutalista, Caderno e Bolha. Mudam cantos, bordas, sombras, fonte e (algumas) as cores do app inteiro. Em Ajustes > Aparência.
+- **Widgets mais bonitos:** brilho na cor de destaque, borda de vidro e 6 estilos (Igual ao app, Noite, Claro, Cor viva, Vidro e Pixel). Em Ajustes > Tela inicial e cards > Widgets.
+- **20 fontes novas**, 4 delas pixeladas: VT323, Silkscreen, Pixelify, Jersey, Bitter, Lilita One, Chewy, Gloria, Courgette, Sacramento, Space Mono, Archivo Black, Barlow, Kanit, Comic Neue, Special Elite, Bungee, Monoton, Mulish e Yeseva One.
+- Notas coloridas agora têm texto escuro também no tema escuro (antes ficava branco no fundo claro).
+
 ## Novidades da v4.4.2
 
 - Corrigido: apagar a única tarefa da lista não fazia nada (ela só ficava vazia). Agora a nota volta em branco, com Desfazer.

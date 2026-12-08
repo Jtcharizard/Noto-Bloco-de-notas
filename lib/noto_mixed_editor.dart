@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'noto_skins.dart';
 import 'noto_formatting.dart';
 
 /// Editor de linhas que mistura texto comum e tarefas com caixa de marcar.
@@ -322,7 +323,7 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
             children: [
               Expanded(
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: skinRadius(6),
                   child: LinearProgressIndicator(
                     value: done / total,
                     minHeight: 6,

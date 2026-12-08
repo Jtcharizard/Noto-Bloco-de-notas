@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'noto_skins.dart';
 import 'noto_models.dart';
 import 'noto_theme.dart';
 
@@ -68,7 +69,7 @@ Future<void> shareNoteAsImage(
                     padding: const EdgeInsets.fromLTRB(22, 22, 22, 16),
                     decoration: BoxDecoration(
                       color: bg,
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: skinRadius(22),
                       border: Border.all(color: cs.primary.withValues(alpha: .35), width: 2),
                     ),
                     child: Column(
@@ -225,9 +226,9 @@ Future<String?> pickEmoji(
                     color: emoji == current
                         ? cs.primaryContainer
                         : cs.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: skinRadius(12),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: skinRadius(12),
                       onTap: () => Navigator.pop(ctx, emoji),
                       child: Center(
                         child: Text(emoji, style: const TextStyle(fontSize: 20)),

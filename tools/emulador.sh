@@ -223,6 +223,27 @@ if tap_text "Menu"; then
   fi
 fi
 
+# 4.5: nota popup flutuando por cima da tela inicial do Android.
+adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow || true
+if tap_text "Mala de viagem"; then
+  sleep 2
+  if tap_text "Mais opções"; then
+    adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*35/100)) 300; sleep 1
+    if tap_text "Nota popup"; then
+      sleep 4
+      shot 30-nota-popup
+      if adb shell dumpsys activity services $PKG | grep -q NotoPopupService; then
+        echo "OK: nota popup aberta"
+      else
+        echo "::error::A nota popup não abriu"
+        FAIL=1
+      fi
+      adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 3
+      shot 31-volta-da-popup
+    fi
+  fi
+fi
+
 for widget in NotoWidgetProvider NotoQuickWidgetProvider NotoSummaryWidgetProvider NotoTodayWidgetProvider NotoTasksWidgetProvider NotoActionsWidgetProvider; do
   if adb shell dumpsys appwidget | grep -q "$widget"; then
     echo "OK: widget $widget registrado"

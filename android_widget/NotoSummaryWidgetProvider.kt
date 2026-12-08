@@ -20,6 +20,7 @@ class NotoSummaryWidgetProvider : HomeWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.noto_summary_widget)
             NotoWidgetStyle.background(views, widgetData, R.id.summary_bg)
             NotoWidgetStyle.tag(views, widgetData, R.id.summary_tag)
+            NotoWidgetStyle.text(views, widgetData, intArrayOf(R.id.summary_count), intArrayOf(R.id.summary_label, R.id.summary_next))
             NotoWidgetStyle.button(views, widgetData, R.id.summary_note_bg, R.id.summary_note_text)
             NotoWidgetStyle.button(views, widgetData, R.id.summary_list_bg, R.id.summary_list_text, soft = true)
             views.setTextViewText(R.id.summary_count, widgetData.getString("summary_count", "0"))

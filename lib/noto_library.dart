@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'noto_skins.dart';
 import 'noto_editor.dart';
 import 'noto_features.dart';
 import 'noto_models.dart';
@@ -84,7 +85,7 @@ class _FontPickerSheetState extends State<FontPickerSheet> {
                   final selected = widget.selected == index;
                   return ListTile(
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: skinRadius(16),
                     ),
                     selected: selected,
                     selectedTileColor: Theme.of(context)
@@ -202,7 +203,7 @@ class WallpaperSheet extends StatelessWidget {
                           Expanded(
                             child: Container(
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(18),
+                                borderRadius: skinRadius(18),
                                 color: Theme.of(context)
                                     .colorScheme
                                     .surfaceContainerHighest,
@@ -523,6 +524,8 @@ Future<void> exportBackup(BuildContext context, AppStore store) async {
       'glassCards': store.glassCards,
       'roundChecks': store.roundChecks,
       'cardStyle': store.cardStyle,
+      'skin': store.skin,
+      'widgetStyle': store.widgetStyle,
       'celebrate': store.celebrate,
       'folderEmojis': store.folderEmojis,
       'plusAction': store.plusAction,
@@ -701,6 +704,8 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
     store.glassCards = pick('glassCards', store.glassCards);
     store.roundChecks = pick('roundChecks', store.roundChecks);
     store.cardStyle = pick<num>('cardStyle', store.cardStyle).toInt().clamp(0, 2).toInt();
+    store.skin = pick<num>('skin', store.skin).toInt();
+    store.widgetStyle = pick<num>('widgetStyle', store.widgetStyle).toInt();
     store.celebrate = pick('celebrate', store.celebrate);
     final emojis = settings['folderEmojis'];
     if (emojis is Map) {
@@ -785,7 +790,7 @@ void showAboutNoto(BuildContext context) => showAboutDialog(
   applicationName: 'Noto',
   applicationVersion: '4.4',
   applicationIcon: ClipRRect(
-    borderRadius: BorderRadius.circular(18),
+    borderRadius: skinRadius(18),
     child: Image.asset('assets/noto_mark.png', width: 68, height: 68),
   ),
   children: const [

@@ -12,8 +12,9 @@ class NotoWidgetProvider : HomeWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray, widgetData: SharedPreferences) {
         appWidgetIds.forEach { id ->
             val views = RemoteViews(context.packageName, R.layout.noto_widget)
-            NotoWidgetStyle.background(views, widgetData, R.id.widget_bg)
-            NotoWidgetStyle.tag(views, widgetData, R.id.widget_tag)
+            NotoWidgetStyle.backgroundNote(views, widgetData)
+            NotoWidgetStyle.accentBar(views, widgetData, R.id.w_accent_bar)
+            NotoWidgetStyle.text(views, widgetData, intArrayOf(R.id.widget_title), intArrayOf(R.id.widget_body))
             views.setTextViewText(R.id.widget_title, widgetData.getString("note_title", "Noto"))
             views.setTextViewText(R.id.widget_body, widgetData.getString("note_body", "Toque para abrir suas notas"))
             // Tocar no widget abre direto a nota mostrada nele.

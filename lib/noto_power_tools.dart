@@ -1,3 +1,4 @@
+import 'noto_skins.dart';
 import 'noto_rich_editor.dart';
 
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
@@ -506,12 +507,12 @@ class _CalendarPageState extends State<CalendarPage> {
                     );
                 return InkWell(
                   onTap: () => _openDay(day),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: skinRadius(10),
                   child: Container(
                     margin: const EdgeInsets.all(2),
                     padding: const EdgeInsets.symmetric(vertical: 7),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: skinRadius(10),
                       border: today
                           ? Border.all(
                               color: Theme.of(context).colorScheme.primary,

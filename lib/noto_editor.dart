@@ -1,3 +1,4 @@
+import 'noto_skins.dart';
 import 'noto_code_block.dart';
 import 'noto_mixed_editor.dart';
 
@@ -59,6 +60,7 @@ class _EditorPageState extends State<EditorPage>
   );
 
   final bodyFocus = FocusNode();
+  StreamSubscription<String>? _popupEdits;
 
   late final ScrollController editorScroll = ScrollController(
     initialScrollOffset:
@@ -90,6 +92,15 @@ class _EditorPageState extends State<EditorPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _popupEdits = popupEditedNotes.stream.listen((id) {
+      if (id != widget.note.id || !mounted) return;
+      restoringEditor = true;
+      title.text = widget.note.title;
+      body.restore(widget.note.body, const [], 0);
+      tableEpoch++;
+      restoringEditor = false;
+      setState(() {});
+    });
     if (widget.note.locked) {
       widget.store.vaultScreenOpened();
       _countsAsVault = true;
@@ -540,7 +551,7 @@ class _EditorPageState extends State<EditorPage>
                     height: 44,
                     decoration: BoxDecoration(
                       color: Color(c),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: skinRadius(12),
                       border: Border.all(color: Colors.grey),
                     ),
                     child: c == 0 ? const Icon(Icons.format_color_reset) : null,
@@ -1097,6 +1108,86 @@ class _EditorPageState extends State<EditorPage>
   static const _shortcutChannel = MethodChannel('noto/share');
 
   /// Cria um ícone da nota na tela inicial do celular.
+  /// Nota popup: a nota vira uma janelinha por cima dos outros apps,
+  /// editável ali mesmo. O editor fecha para não haver duas cópias abertas.
+  Future<void> _openAsPopup() async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (!canBePopup(widget.note)) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Notas com tabela ou código não abrem como popup.'),
+        ),
+      );
+      return;
+    }
+    final allowed =
+        await _shortcutChannel.invokeMethod<bool>('popupAllowed').catchError(
+          (Object _) => false,
+        ) ??
+        false;
+    if (!mounted) return;
+    if (!allowed) {
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          icon: const Icon(Icons.picture_in_picture_alt_rounded),
+          title: const Text('Deixar a nota flutuando?'),
+          content: const Text(
+            'Para a nota aparecer por cima dos outros apps, o Android pede uma '
+            'permissão. Na tela que vai abrir, ative "Noto" em '
+            '"Sobrepor a outros apps" e volte aqui.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Agora não'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Permitir'),
+            ),
+          ],
+        ),
+      );
+      if (go == true) {
+        await _shortcutChannel
+            .invokeMethod('askPopupPermission')
+            .catchError((Object _) {});
+      }
+      return;
+    }
+    await _saveDraft();
+    if (!mounted) return;
+    final cs = Theme.of(context).colorScheme;
+    final noteColor = widget.note.color == 0
+        ? cs.surfaceContainerHigh
+        : NotoAppearance.noteColors[NotoAppearance.safeNoteColorIndex(
+            widget.note.color,
+          )];
+    final ink = noteColor.computeLuminance() > .45
+        ? const Color(0xFF1A1A1F)
+        : const Color(0xFFF4F4F7);
+    final ok =
+        await _shortcutChannel.invokeMethod<bool>('openPopup', {
+          'id': widget.note.id,
+          'title': widget.note.title,
+          'body': widget.note.body,
+          'bg': noteColor.toARGB32(),
+          'fg': ink.toARGB32(),
+          'accent': cs.primary.toARGB32(),
+          'leave': true,
+        }).catchError((Object _) => false) ??
+        false;
+    if (!mounted) return;
+    if (ok) {
+      Navigator.of(context).pop();
+    } else {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Não deu para abrir a nota popup.')),
+      );
+    }
+  }
+
   Future<void> _pinToHomeScreen() async {
     if (widget.note.locked) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1501,9 +1592,9 @@ class _EditorPageState extends State<EditorPage>
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Material(
               color: on ? cs.primaryContainer : cs.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: skinRadius(16),
               child: InkWell(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: skinRadius(16),
                 onTap: () => Navigator.pop(context, id),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
@@ -1621,6 +1712,8 @@ class _EditorPageState extends State<EditorPage>
             const _MenuAction('template', Icons.bookmark_add_outlined, 'Salvar como modelo'),
             const _MenuAction('duplicate', Icons.copy_outlined, 'Duplicar'),
             const _MenuAction('history', Icons.history_rounded, 'Versões antigas'),
+            if (!note.locked)
+              const _MenuAction('popup', Icons.picture_in_picture_alt_rounded, 'Nota popup'),
             const _MenuAction('home-shortcut', Icons.add_to_home_screen_rounded, 'Atalho na tela inicial'),
             if (!note.locked)
               _MenuAction(
@@ -1756,6 +1849,8 @@ class _EditorPageState extends State<EditorPage>
         _deleteTaskList();
       case 'sections':
         await _showSections();
+      case 'popup':
+        await _openAsPopup();
       case 'home-shortcut':
         await _pinToHomeScreen();
       case 'widget-note':
@@ -1881,9 +1976,9 @@ class _EditorPageState extends State<EditorPage>
           message: tooltip ?? label,
           child: Material(
             color: (color ?? base).withValues(alpha: color == null ? .07 : .14),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: skinRadius(20),
             child: InkWell(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: skinRadius(20),
               onTap: onTap,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -2008,7 +2103,7 @@ class _EditorPageState extends State<EditorPage>
           Expanded(
             child: Material(
         color: cs.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: skinRadius(18),
         elevation: 1,
         shadowColor: Colors.black26,
         child: IconButtonTheme(
@@ -2078,11 +2173,11 @@ class _EditorPageState extends State<EditorPage>
             message: 'Estilo da nota',
             child: Material(
               color: cs.primaryContainer,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: skinRadius(16),
               elevation: 1,
               shadowColor: Colors.black26,
               child: InkWell(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: skinRadius(16),
                 onTap: openStyleSheet,
                 child: SizedBox(
                   width: 48,
@@ -3390,6 +3485,7 @@ class _EditorPageState extends State<EditorPage>
 
   @override
   void dispose() {
+    _popupEdits?.cancel();
     if (_countsAsVault) widget.store.vaultScreenClosed();
     WidgetsBinding.instance.removeObserver(this);
     autosaveTimer?.cancel();
@@ -3441,7 +3537,7 @@ class _EditorPageState extends State<EditorPage>
                     ? Colors.white
                     : null,
                 title: InkWell(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: skinRadius(12),
                   onTap: failed ? _autosave : null,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -3731,7 +3827,7 @@ class _MenuGrid extends StatelessWidget {
               SizedBox(
                 width: width,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: skinRadius(16),
                   onTap: () => onPick(item.id),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
@@ -3744,7 +3840,7 @@ class _MenuGrid extends StatelessWidget {
                             color: item.danger
                                 ? cs.errorContainer
                                 : cs.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(15),
+                            borderRadius: skinRadius(15),
                           ),
                           child: Icon(
                             item.icon,

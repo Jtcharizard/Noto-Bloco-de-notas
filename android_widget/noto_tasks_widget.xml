@@ -11,6 +11,23 @@
         android:scaleType="fitXY"
         android:src="@drawable/noto_widget_shape" />
 
+    <ImageView
+        android:id="@+id/w_glow"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/noto_widget_glow" />
+
+    <ImageView
+        android:id="@+id/w_edge"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/noto_widget_edge" />
+
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'noto_skins.dart';
 import 'noto_extras.dart';
 import 'noto_features.dart';
 import 'noto_models.dart';
@@ -74,14 +75,14 @@ class SettingsPage extends StatelessWidget {
                   return Tooltip(
                     message: accent.name,
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: skinRadius(8),
                       onTap: () => Navigator.pop(sheetContext, index),
                       child: Container(
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
                           color: accent.color,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: skinRadius(8),
                           border: Border.all(
                             color: active
                                 ? Theme.of(context).colorScheme.onSurface
@@ -247,6 +248,61 @@ class SettingsPage extends StatelessWidget {
     return options.first.$2;
   }
 
+  /// Skins: mudam o formato, a fonte e às vezes as cores do app inteiro.
+  Widget _skinRow(BuildContext context) {
+    final current = NotoSkin.safeIndex(store.skin);
+    final skin = NotoSkin.all[current];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: 104,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.only(right: 8, bottom: 4, top: 2),
+            itemCount: NotoSkin.all.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 14),
+            itemBuilder: (_, i) => Semantics(
+              button: true,
+              selected: i == current,
+              label: 'Skin ${NotoSkin.all[i].name}',
+              child: GestureDetector(
+                onTap: () {
+                  store.skin = i;
+                  store.save();
+                },
+                child: Column(
+                  children: [
+                    SkinPreview(skin: NotoSkin.all[i], selected: i == current),
+                    const SizedBox(height: 6),
+                    Text(
+                      NotoSkin.all[i].name,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: i == current
+                            ? FontWeight.w800
+                            : FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          skin.palette != null
+              ? '${skin.description}. Essa skin tem cores próprias.'
+              : '${skin.description}.',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .6),
+          ),
+        ),
+      ],
+    );
+  }
+
   Future<int?> _choose(
     BuildContext context,
     String title,
@@ -358,7 +414,7 @@ class SettingsPage extends StatelessWidget {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: bg,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: skinRadius(18),
                 border: Border.all(
                   color: active ? accent : fg.withValues(alpha: .12),
                   width: active ? 3 : 1,
@@ -639,6 +695,9 @@ class SettingsPage extends StatelessWidget {
   List<Widget> _appearanceItems(BuildContext context) {
     final hasWallpaper = store.customWallpaper != null || store.wallpaper > 0;
     return [
+      const SectionTitle('Skin do app'),
+      _skinRow(context),
+      const SizedBox(height: 24),
       const SectionTitle('Temas prontos'),
       _presetRow(context),
       const SizedBox(height: 24),
@@ -816,6 +875,25 @@ class SettingsPage extends StatelessWidget {
         onChanged: (value) {
           store.showShortcutsBar = value;
           store.save();
+        },
+      ),
+      const SizedBox(height: 24),
+      const SectionTitle('Widgets'),
+      NotoTile(
+        icon: Icons.widgets_outlined,
+        title: 'Estilo dos widgets',
+        subtitle: widgetStyles[store.widgetStyle.clamp(0, widgetStyles.length - 1)],
+        onTap: () async {
+          final value = await _choose(
+            context,
+            'Estilo dos widgets',
+            [for (var i = 0; i < widgetStyles.length; i++) (i, widgetStyles[i])],
+            store.widgetStyle,
+          );
+          if (value != null) {
+            store.widgetStyle = value;
+            await store.save();
+          }
         },
       ),
       const SizedBox(height: 24),
@@ -1259,9 +1337,9 @@ class _CategoryCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
         color: cs.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: skinRadius(20),
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: skinRadius(20),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
@@ -1272,7 +1350,7 @@ class _CategoryCard extends StatelessWidget {
                   height: 46,
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: .16),
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius: skinRadius(15),
                   ),
                   child: Icon(icon, color: color),
                 ),

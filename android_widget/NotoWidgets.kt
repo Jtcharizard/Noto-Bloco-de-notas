@@ -12,30 +12,81 @@ import es.antonborri.home_widget.HomeWidgetProvider
 import java.util.Calendar
 import java.util.Locale
 
-/** Cores dos widgets: seguem a cor de destaque escolhida no app. */
+/**
+ * Visual dos widgets. O app manda as cores prontas (estilo escolhido em
+ * Ajustes: noite, claro, cor viva, vidro, pixel ou seguindo a skin).
+ */
 object NotoWidgetStyle {
     private fun color(data: SharedPreferences, key: String, fallback: Long): Int =
         (data.getString(key, null)?.toLongOrNull() ?: fallback).toInt()
 
+    private fun square(data: SharedPreferences) = data.getString("widget_square", "0") == "1"
+
     fun background(views: RemoteViews, data: SharedPreferences, imageId: Int) {
         val bg = color(data, "widget_bg", 0xF21C1430)
+        val sq = square(data)
+        views.setImageViewResource(imageId, if (sq) R.drawable.noto_widget_shape_square else R.drawable.noto_widget_shape)
         views.setInt(imageId, "setColorFilter", bg or 0xFF000000.toInt())
         views.setInt(imageId, "setImageAlpha", Color.alpha(bg))
+        // Brilho no canto, na cor de destaque.
+        val glow = color(data, "widget_glow", 0x557C3AED)
+        views.setImageViewResource(R.id.w_glow, if (sq) R.drawable.noto_widget_glow_square else R.drawable.noto_widget_glow)
+        views.setInt(R.id.w_glow, "setColorFilter", glow or 0xFF000000.toInt())
+        views.setInt(R.id.w_glow, "setImageAlpha", Color.alpha(glow))
+        // Contorno fino de vidro (grosso e quadrado no estilo pixel).
+        val edge = color(data, "widget_edge", 0x24FFFFFF)
+        views.setImageViewResource(R.id.w_edge, if (sq) R.drawable.noto_widget_edge_square else R.drawable.noto_widget_edge)
+        views.setInt(R.id.w_edge, "setColorFilter", edge or 0xFF000000.toInt())
+        views.setInt(R.id.w_edge, "setImageAlpha", Color.alpha(edge))
+    }
+
+    /** Fundo do widget de nota: só a forma + contorno fino. Sem o glow
+     * radial empilhado por cima, que esticava e lavava o visual. Os outros
+     * widgets continuam usando background() e não mudam. */
+    fun backgroundNote(views: RemoteViews, data: SharedPreferences) {
+        val bg = color(data, "widget_bg", 0xF21C1430)
+        val sq = square(data)
+        views.setImageViewResource(R.id.widget_bg, if (sq) R.drawable.noto_widget_shape_square else R.drawable.noto_widget_shape)
+        views.setInt(R.id.widget_bg, "setColorFilter", bg or 0xFF000000.toInt())
+        views.setInt(R.id.widget_bg, "setImageAlpha", Color.alpha(bg))
+        // Contorno fino de vidro (grosso e quadrado no estilo pixel).
+        val edge = color(data, "widget_edge", 0x24FFFFFF)
+        views.setImageViewResource(R.id.w_edge, if (sq) R.drawable.noto_widget_edge_square else R.drawable.noto_widget_edge)
+        views.setInt(R.id.w_edge, "setColorFilter", edge or 0xFF000000.toInt())
+        views.setInt(R.id.w_edge, "setImageAlpha", Color.alpha(edge))
+    }
+
+    /** Barrinha de destaque do widget de nota, na cor de destaque. */
+    fun accentBar(views: RemoteViews, data: SharedPreferences, barId: Int) {
+        val accent = color(data, "widget_accent", 0xFF7C3AED)
+        views.setInt(barId, "setBackgroundColor", accent)
     }
 
     fun button(views: RemoteViews, data: SharedPreferences, imageId: Int, textId: Int, soft: Boolean = false) {
-        val accent = color(data, "widget_accent", 0xFF7C3AED)
-        views.setInt(imageId, "setColorFilter", accent or 0xFF000000.toInt())
-        views.setInt(imageId, "setImageAlpha", if (soft) 70 else 255)
+        val fill = color(data, "widget_button", color(data, "widget_accent", 0xFF7C3AED).toLong() and 0xFFFFFFFFL)
+        views.setImageViewResource(
+            imageId,
+            if (square(data)) R.drawable.noto_widget_shape_small_square else R.drawable.noto_widget_shape_small,
+        )
+        views.setInt(imageId, "setColorFilter", fill or 0xFF000000.toInt())
+        views.setInt(imageId, "setImageAlpha", if (soft) 60 else 255)
         views.setTextColor(
             textId,
-            if (soft) Color.WHITE else color(data, "widget_on_accent", 0xFFFFFFFF),
+            if (soft) color(data, "widget_text", 0xFFFFFFFF) else color(data, "widget_on_button", color(data, "widget_on_accent", 0xFFFFFFFF).toLong() and 0xFFFFFFFFL),
         )
     }
 
     fun tag(views: RemoteViews, data: SharedPreferences, vararg textIds: Int) {
         val soft = color(data, "widget_accent_soft", 0xFFC4A6FF)
         textIds.forEach { views.setTextColor(it, soft) }
+    }
+
+    /** Texto principal e texto de apoio na cor do estilo. */
+    fun text(views: RemoteViews, data: SharedPreferences, main: IntArray, secondary: IntArray = intArrayOf()) {
+        val ink = color(data, "widget_text", 0xFFFFFFFF)
+        val soft = color(data, "widget_text_soft", 0xFFE8E3ED)
+        main.forEach { views.setTextColor(it, ink) }
+        secondary.forEach { views.setTextColor(it, soft) }
     }
 
     fun open(context: Context, uri: String): PendingIntent =
@@ -72,6 +123,7 @@ class NotoTodayWidgetProvider : HomeWidgetProvider() {
             NotoWidgetStyle.background(views, widgetData, R.id.today_bg)
             NotoWidgetStyle.tag(views, widgetData, R.id.today_weekday)
             NotoWidgetStyle.button(views, widgetData, R.id.today_button_bg, R.id.today_button_text)
+            NotoWidgetStyle.text(views, widgetData, intArrayOf(R.id.today_day), intArrayOf(R.id.today_month))
             views.setTextViewText(R.id.today_weekday, weekdaysPt[now.get(Calendar.DAY_OF_WEEK) - 1])
             views.setTextViewText(R.id.today_day, now.get(Calendar.DAY_OF_MONTH).toString())
             views.setTextViewText(R.id.today_month, "de " + monthsPt[now.get(Calendar.MONTH)])
@@ -97,6 +149,7 @@ class NotoTasksWidgetProvider : HomeWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.noto_tasks_widget)
             NotoWidgetStyle.background(views, widgetData, R.id.tasks_bg)
             NotoWidgetStyle.tag(views, widgetData, R.id.tasks_tag, R.id.tasks_count)
+            NotoWidgetStyle.text(views, widgetData, intArrayOf(R.id.tasks_list))
             views.setTextViewText(R.id.tasks_count, widgetData.getString("tasks_count", "0"))
             views.setTextViewText(
                 R.id.tasks_list,

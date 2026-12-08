@@ -8,6 +8,7 @@ import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -48,10 +49,68 @@ class MainActivity : FlutterActivity() {
                                 call.argument<String>("title") ?: "",
                             ),
                     )
+                } else if (call.method == "popupAllowed") {
+                    result.success(NotoPopupService.canDraw(this))
+                } else if (call.method == "askPopupPermission") {
+                    // Android não pergunta num aviso: abre a tela "Sobrepor a outros apps".
+                    runCatching {
+                        startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:$packageName"),
+                            ),
+                        )
+                    }
+                    result.success(null)
+                } else if (call.method == "openPopup") {
+                    val ok = NotoPopupService.canDraw(this)
+                    if (ok) {
+                        val start = Intent(this, NotoPopupService::class.java)
+                            .setAction(NotoPopupService.ACTION_OPEN)
+                            .putExtra("id", call.argument<String>("id") ?: "")
+                            .putExtra("title", call.argument<String>("title") ?: "")
+                            .putExtra("body", call.argument<String>("body") ?: "")
+                            .putExtra("bg", (call.argument<Number>("bg") ?: 0xFFFFFFFF).toInt())
+                            .putExtra("fg", (call.argument<Number>("fg") ?: 0xFF000000).toInt())
+                            .putExtra("accent", (call.argument<Number>("accent") ?: 0xFF7C3AED).toInt())
+                        startPopupService(start)
+                        if (call.argument<Boolean>("leave") == true) moveTaskToBack(true)
+                    }
+                    result.success(ok)
+                } else if (call.method == "takePopupEdits") {
+                    result.success(NotoPopupService.takeEdits(this))
+                } else if (call.method == "openPopupIds") {
+                    result.success(NotoPopupService.openIds(this))
+                } else if (call.method == "refreshPopup") {
+                    if (NotoPopupService.canDraw(this)) {
+                        startPopupService(
+                            Intent(this, NotoPopupService::class.java)
+                                .setAction(NotoPopupService.ACTION_REFRESH)
+                                .putExtra("id", call.argument<String>("id") ?: "")
+                                .putExtra("title", call.argument<String>("title") ?: "")
+                                .putExtra("body", call.argument<String>("body") ?: ""),
+                        )
+                    }
+                    result.success(null)
+                } else if (call.method == "closePopup") {
+                    startPopupService(
+                        Intent(this, NotoPopupService::class.java)
+                            .setAction(NotoPopupService.ACTION_CLOSE)
+                            .putExtra("id", call.argument<String>("id")),
+                    )
+                    result.success(null)
                 } else {
                     result.notImplemented()
                 }
             }
+        }
+    }
+
+    private fun startPopupService(intent: Intent) {
+        try {
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+        } catch (e: Exception) {
+            // Sem permissão para o serviço: a nota continua no app.
         }
     }
 

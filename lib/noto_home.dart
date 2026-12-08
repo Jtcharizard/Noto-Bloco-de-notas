@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'noto_skins.dart';
 import 'noto_editor.dart';
 import 'noto_extras.dart';
 import 'noto_features.dart';
@@ -141,7 +142,7 @@ class _HomeShellState extends State<HomeShell> {
     Widget action(String id, IconData icon, String label, {bool danger = false}) =>
         Expanded(
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: skinRadius(14),
             onTap: () => id == 'more' ? _moreBulk(chosen) : _bulk(id),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
@@ -169,7 +170,7 @@ class _HomeShellState extends State<HomeShell> {
       color: cs.surfaceContainerHigh,
       elevation: 6,
       shadowColor: Colors.black38,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(top: skinRad(24)),
       child: SafeArea(
         top: false,
         child: Padding(
@@ -654,6 +655,9 @@ class _HomeShellState extends State<HomeShell> {
       }
     }
     if (note == null || !mounted) return;
+    // Vindo de uma nota popup: pega o texto mais novo antes de abrir.
+    await widget.store.applyPopupEdits();
+    if (!mounted) return;
     if (note.locked) {
       final ok = await unlockVault(context, widget.store);
       if (!ok || !mounted) return;
@@ -2526,6 +2530,20 @@ class _HomeShellState extends State<HomeShell> {
                 },
                 child: FloatingActionButton.extended(
                   onPressed: _createNote,
+                  foregroundColor:
+                      Theme.of(context).colorScheme.primary.computeLuminance() >
+                          .4
+                      ? const Color(0xFF111111)
+                      : Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: skinRadius(16),
+                    side: NotoSkin.current.hardShadow
+                        ? BorderSide(
+                            color: Theme.of(context).colorScheme.onSurface,
+                            width: NotoSkin.current.border,
+                          )
+                        : BorderSide.none,
+                  ),
                   tooltip: widget.store.plusAction == 2
                       ? 'Nova lista (segure para nota em branco)'
                       : 'Nova nota (segure para lista de tarefas)',
@@ -2606,7 +2624,7 @@ class _HomeHero extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: skinRadius(26),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -2704,9 +2722,9 @@ class _HomeHero extends StatelessWidget {
                   if (recent != null && onOpen != null)
                     Material(
                       color: cs.primary.withValues(alpha: .16),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: skinRadius(20),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: skinRadius(20),
                         onTap: () => onOpen!(recent!),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
@@ -2744,9 +2762,9 @@ class _HomeHero extends StatelessWidget {
                   for (final item in items)
                     Material(
                       color: cs.surface.withValues(alpha: .55),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: skinRadius(20),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: skinRadius(20),
                         onTap: item.$3 ? onTasks : null,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
@@ -2846,7 +2864,7 @@ class _Pill extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
                     decoration: BoxDecoration(
                       color: fg.withValues(alpha: .14),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: skinRadius(10),
                     ),
                     child: Text(
                       '$count',
@@ -2885,9 +2903,9 @@ class _HubTile extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Material(
       color: cs.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: skinRadius(20),
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: skinRadius(20),
         onTap: onTap,
         child: Stack(
           children: [
@@ -2917,7 +2935,7 @@ class _HubTile extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(
                     color: cs.primary,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: skinRadius(10),
                   ),
                   child: Text(
                     badge!,
@@ -3011,7 +3029,7 @@ class _TopAction extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: skinRadius(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 3),
         child: Row(
@@ -3090,7 +3108,7 @@ class _TodayLine extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 11),
               decoration: BoxDecoration(
                 color: cs.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: skinRadius(20),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -3143,7 +3161,7 @@ class _TipCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
       decoration: BoxDecoration(
         color: cs.primaryContainer,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: skinRadius(14),
       ),
       child: Row(
         children: [
@@ -3185,7 +3203,7 @@ class _SwipeBackground extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 18),
     decoration: BoxDecoration(
       color: color.withValues(alpha: .22),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: skinRadius(16),
     ),
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -3290,12 +3308,18 @@ class _NoteCard extends StatelessWidget {
         : NotoAppearance.textColors[NotoAppearance.safeTextColorIndex(
             note.textColor,
           )];
+    // Nota colorida (cores claras): texto escuro, mesmo no tema escuro.
     final contentColor =
-        customTextColor ?? (hasWallpaper ? Colors.white : cs.onSurface);
+        customTextColor ??
+        (hasWallpaper
+            ? Colors.white
+            : note.color != 0 && noteColor.computeLuminance() > .45
+            ? const Color(0xFF1A1A1F)
+            : cs.onSurface);
     final contentSecondary = contentColor.withValues(alpha: .72);
     final metadataColor = hasWallpaper
         ? Colors.white70
-        : cs.onSurface.withValues(alpha: .58);
+        : contentColor.withValues(alpha: .58);
     // Sem título, a primeira linha vira o título; a prévia mostra o resto.
     var bodyLines = readablePreview(note.body)
         .split('\n')
@@ -3335,16 +3359,18 @@ class _NoteCard extends StatelessWidget {
 
     final card = Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: skinRadius(radius),
         clipBehavior: Clip.antiAlias,
         child: Ink(
           decoration: BoxDecoration(
             color: background,
-            borderRadius: BorderRadius.circular(radius),
+            borderRadius: skinRadius(radius),
             border: Border.all(
-              width: selected ? 2.5 : 1,
+              width: selected ? 2.5 : NotoSkin.current.border,
               color: selected
                   ? cs.primary
+                  : NotoSkin.current.hardShadow || NotoSkin.current.glow
+                  ? cs.outlineVariant
                   : style != 0
                   ? Colors.transparent
                   : hasWallpaper
@@ -3474,7 +3500,7 @@ class _NoteCard extends StatelessWidget {
                                   SizedBox(
                                     width: 34,
                                     child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(4),
+                                      borderRadius: skinRadius(4),
                                       child: LinearProgressIndicator(
                                         value: done / total,
                                         minHeight: 4,
@@ -3577,10 +3603,18 @@ class _NoteCard extends StatelessWidget {
       child: Stack(
         fit: StackFit.passthrough,
         children: [
-          if (style == 1)
+          if (skinShadow(cs.outlineVariant, cs.primary).isNotEmpty)
             DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(radius),
+                borderRadius: skinRadius(radius),
+                boxShadow: skinShadow(cs.outlineVariant, cs.primary),
+              ),
+              child: card,
+            )
+          else if (style == 1)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: skinRadius(radius),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: .16),
@@ -3599,7 +3633,7 @@ class _NoteCard extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: cs.primary.withValues(alpha: .10),
-                    borderRadius: BorderRadius.circular(radius),
+                    borderRadius: skinRadius(radius),
                   ),
                 ),
               ),

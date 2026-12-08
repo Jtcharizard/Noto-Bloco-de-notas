@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import 'noto_models.dart';
+import 'noto_skins.dart';
 import 'noto_store.dart';
 
 class NotoPalette {
@@ -13,10 +14,18 @@ class NotoPalette {
   static const paperSoft = Color(0xFFFFFFFF);
 }
 
-ThemeData notoTheme(AppStore store, Brightness brightness) {
-  final selectedAccent = NotoAppearance
-      .accents[NotoAppearance.safeAccentIndex(store.accent)]
-      .color;
+ThemeData notoTheme(AppStore store, Brightness requested) {
+  final skin = NotoSkin.all[NotoSkin.safeIndex(store.skin)];
+  NotoSkin.current = skin;
+  final pal = skin.palette;
+  final brightness = pal == null
+      ? requested
+      : pal.dark
+      ? Brightness.dark
+      : Brightness.light;
+  final selectedAccent = pal?.accent ??
+      NotoAppearance.accents[NotoAppearance.safeAccentIndex(store.accent)]
+          .color;
   final dark = brightness == Brightness.dark;
   // No claro, cores muito luminosas (amarelo, lima, ciano) escurecem um pouco
   // para o texto colorido continuar legível; no escuro, clareiam levemente.
@@ -28,19 +37,29 @@ ThemeData notoTheme(AppStore store, Brightness brightness) {
   Color tint(Color base, double amount) =>
       Color.alphaBlend(selectedAccent.withValues(alpha: amount), base);
   final black = dark && store.pureBlack;
-  final surface = black
+  final surface = pal != null
+      ? pal.surface
+      : black
       ? Colors.black
       : dark
       ? tint(const Color(0xFF121216), .05)
       : tint(NotoPalette.paper, .035);
-  final raised = black
+  final raised = pal != null
+      ? pal.raised
+      : black
       ? tint(const Color(0xFF0E0E10), .06)
       : dark
       ? tint(const Color(0xFF1D1D23), .08)
       : NotoPalette.paperSoft;
-  final text = dark ? const Color(0xFFF4F4F7) : NotoPalette.ink;
-  final muted = dark ? const Color(0xFFB4B4BE) : const Color(0xFF5E5E68);
-  final line = dark
+  final text = pal?.text ?? (dark ? const Color(0xFFF4F4F7) : NotoPalette.ink);
+  final muted = pal?.muted ??
+      (dark ? const Color(0xFFB4B4BE) : const Color(0xFF5E5E68));
+  // Pixel e brutalista: bordas na cor do texto, bem marcadas.
+  final line = pal != null
+      ? pal.line
+      : skin.hardShadow
+      ? text.withValues(alpha: .85)
+      : dark
       ? tint(const Color(0xFF34343C), .12)
       : tint(const Color(0xFFDCDCE2), .10);
 
@@ -69,7 +88,7 @@ ThemeData notoTheme(AppStore store, Brightness brightness) {
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
-    fontFamily: NotoAppearance.familyAt(store.font),
+    fontFamily: skin.font ?? NotoAppearance.familyAt(store.font),
   );
 
   return base.copyWith(
@@ -95,8 +114,8 @@ ThemeData notoTheme(AppStore store, Brightness brightness) {
       color: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: line),
+        borderRadius: skinRadius(10),
+        side: BorderSide(color: line, width: skin.border),
       ),
     ),
     dividerTheme: DividerThemeData(color: line, thickness: 1, space: 1),
@@ -114,8 +133,8 @@ ThemeData notoTheme(AppStore store, Brightness brightness) {
     chipTheme: base.chipTheme.copyWith(
       backgroundColor: Colors.transparent,
       selectedColor: accent.withValues(alpha: .10),
-      side: BorderSide(color: line),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+      side: BorderSide(color: line, width: skin.border),
+      shape: RoundedRectangleBorder(borderRadius: skinRadius(7)),
       padding: const EdgeInsets.symmetric(horizontal: 4),
       labelStyle: TextStyle(
         color: text,
@@ -135,7 +154,7 @@ ThemeData notoTheme(AppStore store, Brightness brightness) {
         backgroundColor: accent,
         foregroundColor: scheme.onPrimary,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: skinRadius(8)),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         textStyle: const TextStyle(fontWeight: FontWeight.w700),
       ),
@@ -144,27 +163,27 @@ ThemeData notoTheme(AppStore store, Brightness brightness) {
       elevation: 1,
       foregroundColor: scheme.onPrimary,
       backgroundColor: accent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: RoundedRectangleBorder(borderRadius: skinRadius(10)),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       showDragHandle: false,
       backgroundColor: raised,
       modalBackgroundColor: raised,
       surfaceTintColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: skinRad(14)),
       ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: raised,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: skinRadius(12)),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: dark ? const Color(0xFFEAE3DB) : NotoPalette.ink,
       contentTextStyle: TextStyle(color: dark ? NotoPalette.ink : Colors.white),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      shape: RoundedRectangleBorder(borderRadius: skinRadius(8)),
     ),
   );
 }

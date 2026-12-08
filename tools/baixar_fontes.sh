@@ -62,6 +62,28 @@ curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/greatvibes/Gre
 curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf' -o assets/fonts/JetBrainsMono.ttf
 curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/baloo2/Baloo2%5Bwght%5D.ttf' -o assets/fonts/Baloo2.ttf
 
+# 4.5: mais 20 fontes (4 pixeladas)
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/vt323/VT323-Regular.ttf' -o assets/fonts/VT323.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/silkscreen/Silkscreen-Regular.ttf' -o assets/fonts/Silkscreen.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/pixelifysans/PixelifySans%5Bwght%5D.ttf' -o assets/fonts/PixelifySans.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/jersey10/Jersey10-Regular.ttf' -o assets/fonts/Jersey10.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/bitter/Bitter%5Bwght%5D.ttf' -o assets/fonts/Bitter.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/lilitaone/LilitaOne-Regular.ttf' -o assets/fonts/LilitaOne.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/apache/chewy/Chewy-Regular.ttf' -o assets/fonts/Chewy.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/gloriahallelujah/GloriaHallelujah.ttf' -o assets/fonts/GloriaHallelujah.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/courgette/Courgette-Regular.ttf' -o assets/fonts/Courgette.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/sacramento/Sacramento-Regular.ttf' -o assets/fonts/Sacramento.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/spacemono/SpaceMono-Regular.ttf' -o assets/fonts/SpaceMono.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/archivoblack/ArchivoBlack-Regular.ttf' -o assets/fonts/ArchivoBlack.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/barlow/Barlow-Regular.ttf' -o assets/fonts/Barlow.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/kanit/Kanit-Regular.ttf' -o assets/fonts/Kanit.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/comicneue/ComicNeue-Regular.ttf' -o assets/fonts/ComicNeue.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/apache/specialelite/SpecialElite-Regular.ttf' -o assets/fonts/SpecialElite.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/bungee/Bungee-Regular.ttf' -o assets/fonts/Bungee.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/monoton/Monoton-Regular.ttf' -o assets/fonts/Monoton.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/mulish/Mulish%5Bwght%5D.ttf' -o assets/fonts/Mulish.ttf
+curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/yesevaone/YesevaOne-Regular.ttf' -o assets/fonts/YesevaOne.ttf
+
 if [ "$1" = "--leve" ]; then
   pip install --quiet fonttools brotli >/dev/null 2>&1 || pip install --quiet --break-system-packages fonttools
   python3 tools/fontes_leves.py assets/fonts/*.ttf

@@ -13,12 +13,16 @@ import 'package:timezone/timezone.dart' as tz;
 import 'noto_features.dart';
 import 'noto_models.dart';
 import 'noto_rich_editor.dart';
+import 'noto_skins.dart';
 import 'noto_smart.dart';
 
 final notifications = FlutterLocalNotificationsPlugin();
 
 /// Pedidos para abrir uma nota (ex.: toque na notificação de um lembrete).
 final noteOpenRequests = StreamController<String>.broadcast();
+
+/// Notas que mudaram por uma nota popup (o editor aberto recarrega o texto).
+final popupEditedNotes = StreamController<String>.broadcast();
 
 /// Nota pedida pela notificação que abriu o app do zero.
 String? pendingNoteOpen;
@@ -152,6 +156,12 @@ class AppStore extends ChangeNotifier {
   /// Estilo dos cards: 0 = borda, 1 = sombra, 2 = liso.
   int cardStyle = 0;
 
+  /// Skin do app (NotoSkin.all): 0 = padrão, 1 = pixelada...
+  int skin = 0;
+
+  /// Estilo dos widgets (widgetStyles): 0 = igual ao app.
+  int widgetStyle = 0;
+
   /// Confete quando a última tarefa da lista é marcada.
   bool celebrate = true;
 
@@ -220,6 +230,45 @@ class AppStore extends ChangeNotifier {
   DateTime? vaultBlockedUntil;
 
   static const _secureChannel = MethodChannel('noto/share');
+
+  /// Traz para as notas o que foi escrito nas notas popup.
+  Future<void> applyPopupEdits() async {
+    try {
+      final raw = await _secureChannel.invokeMethod<String>('takePopupEdits');
+      if (raw == null || raw.length < 3) return;
+      final edits = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+      final changed = applyPopupEditsTo(notes, edits);
+      if (changed.isEmpty) return;
+      await save();
+      for (final id in changed) {
+        popupEditedNotes.add(id);
+      }
+    } catch (_) {
+      /* Sem notas popup nesta plataforma. */
+    }
+  }
+
+  /// Ao sair do app, as janelas abertas recebem o texto mais novo das notas.
+  Future<void> refreshOpenPopups() async {
+    try {
+      final ids = await _secureChannel.invokeListMethod<String>('openPopupIds');
+      if (ids == null || ids.isEmpty) return;
+      for (final note in notes) {
+        if (!ids.contains(note.id)) continue;
+        if (note.locked || note.deletedAt != null) {
+          await _secureChannel.invokeMethod('closePopup', {'id': note.id});
+          continue;
+        }
+        await _secureChannel.invokeMethod('refreshPopup', {
+          'id': note.id,
+          'title': note.title,
+          'body': note.body,
+        });
+      }
+    } catch (_) {
+      /* Sem notas popup nesta plataforma. */
+    }
+  }
 
   void vaultScreenOpened() {
     vaultScreensOpen++;
@@ -439,6 +488,8 @@ class AppStore extends ChangeNotifier {
     glassCards = prefs.getBool('glassCards') ?? false;
     roundChecks = prefs.getBool('roundChecks') ?? false;
     cardStyle = (prefs.getInt('cardStyle') ?? 0).clamp(0, 2).toInt();
+    skin = prefs.getInt('skin') ?? 0;
+    widgetStyle = prefs.getInt('widgetStyle') ?? 0;
     celebrate = prefs.getBool('celebrate') ?? true;
     folderEmojis.clear();
     try {
@@ -536,6 +587,13 @@ class AppStore extends ChangeNotifier {
 
     loaded = true;
     notifyListeners();
+    // O widget 2x2 mostra a nota escolhida (ou a mais recente) logo ao
+    // abrir o app, sem precisar editar uma nota primeiro para sincronizar.
+    try {
+      await _syncWidget();
+    } catch (_) {
+      /* Widget indisponível: as notas já foram carregadas. */
+    }
     runDailyResets();
   }
 
@@ -655,6 +713,8 @@ class AppStore extends ChangeNotifier {
     await prefs.setBool('glassCards', glassCards);
     await prefs.setBool('roundChecks', roundChecks);
     await prefs.setInt('cardStyle', cardStyle);
+    await prefs.setInt('skin', skin);
+    await prefs.setInt('widgetStyle', widgetStyle);
     await prefs.setBool('celebrate', celebrate);
     await prefs.setString('folderEmojis', jsonEncode(folderEmojis));
     await prefs.setInt('plusAction', plusAction);
@@ -914,25 +974,11 @@ class AppStore extends ChangeNotifier {
           : '',
     );
 
-    // Cores dos widgets seguem a cor de destaque do app.
-    final accentColor = NotoAppearance
-        .accents[accent.clamp(0, NotoAppearance.accents.length - 1).toInt()]
-        .color;
-    final widgetBg = Color.alphaBlend(
-      accentColor.withValues(alpha: .22),
-      const Color(0xFF141218),
-    ).withValues(alpha: .94);
-    String argb(Color c) => '${c.toARGB32()}';
-    await HomeWidget.saveWidgetData<String>('widget_bg', argb(widgetBg));
-    await HomeWidget.saveWidgetData<String>('widget_accent', argb(accentColor));
-    await HomeWidget.saveWidgetData<String>(
-      'widget_accent_soft',
-      argb(Color.lerp(accentColor, Colors.white, .45)!),
-    );
-    await HomeWidget.saveWidgetData<String>(
-      'widget_on_accent',
-      argb(accentColor.computeLuminance() > .5 ? Colors.black : Colors.white),
-    );
+    // Visual dos widgets: estilo escolhido nos Ajustes (ou seguindo a skin).
+    final colors = widgetColors(this);
+    for (final entry in colors.entries) {
+      await HomeWidget.saveWidgetData<String>(entry.key, entry.value);
+    }
 
     for (final name in const [
       'NotoWidgetProvider',
@@ -940,6 +986,7 @@ class AppStore extends ChangeNotifier {
       'NotoTodayWidgetProvider',
       'NotoTasksWidgetProvider',
       'NotoActionsWidgetProvider',
+      'NotoQuickWidgetProvider',
     ]) {
       await HomeWidget.updateWidget(name: name, androidName: name);
     }
@@ -1250,3 +1297,9 @@ class AppStore extends ChangeNotifier {
     return copy;
   }
 }
+
+Map<String, String> widgetColors(AppStore store) => widgetColorsFor(
+  style: store.widgetStyle,
+  skinIndex: store.skin,
+  accentIndex: store.accent,
+);
