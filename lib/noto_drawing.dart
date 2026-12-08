@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Um traço do desenho: pontos, cor, espessura e se é borracha.
@@ -124,7 +125,9 @@ class _DrawingPageState extends State<DrawingPage> {
     if (path == null || path.isEmpty) return;
     try {
       final bytes = await File(path).readAsBytes();
-      final image = await ui.decodeImageFromList(bytes);
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      final image = frame.image;
       if (mounted) setState(() => _background = image);
     } catch (_) {
       /* Desenho antigo corrompido: começa em branco mesmo assim. */
