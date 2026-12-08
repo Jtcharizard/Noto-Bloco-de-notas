@@ -990,14 +990,16 @@ class _HomeShellState extends State<HomeShell> {
                 subtitle: 'Cria a nota com o texto copiado',
                 onTap: () => Navigator.pop(sheetContext, 'paste'),
               ),
-            if (widget.store.templates.isNotEmpty)
-              _CreateRow(
-                title: 'Usar um modelo',
-                subtitle: widget.store.templates.length == 1
-                    ? '1 modelo salvo'
-                    : '${widget.store.templates.length} modelos salvos',
-                onTap: () => Navigator.pop(sheetContext, 'template'),
-              ),
+            // Os modelos prontos sempre existem, então a opção aparece
+            // mesmo sem nenhum modelo salvo (antes ela sumia e os modelos
+            // prontos ficavam inalcançáveis).
+            _CreateRow(
+              title: 'Usar um modelo',
+              subtitle: widget.store.templates.isEmpty
+                  ? '${starterTemplates.length} modelos prontos'
+                  : '${widget.store.templates.length} ${widget.store.templates.length == 1 ? 'modelo salvo' : 'modelos salvos'} + ${starterTemplates.length} prontos',
+              onTap: () => Navigator.pop(sheetContext, 'template'),
+            ),
           ],
         ),
       ),

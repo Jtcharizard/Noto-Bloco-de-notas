@@ -4,6 +4,7 @@ import 'noto_mixed_editor.dart';
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,6 +26,7 @@ import 'noto_power_tools.dart';
 import 'noto_store.dart';
 import 'noto_theme.dart';
 import 'noto_dictation.dart';
+import 'noto_drawing.dart';
 import 'noto_vault.dart';
 import 'noto_extras.dart';
 import 'noto_smart.dart';
@@ -75,6 +77,9 @@ class _EditorPageState extends State<EditorPage>
   bool _countsAsVault = false;
   bool readOnly = false;
 
+  /// Caminho do desenho da nota (note.editor['drawing']): null = sem desenho.
+  String? _drawingPath;
+
   /// Nota protegida: abre só para ler, até tocar em "Editar".
   bool protectedNote = false;
 
@@ -107,6 +112,7 @@ class _EditorPageState extends State<EditorPage>
     }
     final metadata = widget.note.editor;
     hideDone = metadata['hideDone'] == true;
+    _drawingPath = metadata['drawing'] as String?;
     protectedNote = metadata['protected'] == true;
     readOnly = protectedNote;
     resetDaily = metadata['resetDaily'] == true;
@@ -214,6 +220,7 @@ class _EditorPageState extends State<EditorPage>
     if (resetDaily) 'resetDaily': true,
     if (resetDaily) 'lastReset': widget.note.editor['lastReset'] ?? dayKey(DateTime.now()),
     if (widget.note.editor['daily'] != null) 'daily': widget.note.editor['daily'],
+    if (_drawingPath != null) 'drawing': _drawingPath,
     'cursor': body.selection.isValid ? body.selection.extentOffset : 0,
     'scroll': editorScroll.hasClients ? editorScroll.offset : 0,
   };
@@ -1692,6 +1699,7 @@ class _EditorPageState extends State<EditorPage>
           [
             const _MenuAction('search', Icons.find_replace_rounded, 'Buscar e trocar'),
             const _MenuAction('focus', Icons.fullscreen_rounded, 'Modo foco'),
+            const _MenuAction('draw', Icons.brush_outlined, 'Desenhar'),
             _MenuAction(
               'protect',
               protectedNote ? Icons.lock_open_rounded : Icons.edit_off_outlined,
@@ -1803,6 +1811,8 @@ class _EditorPageState extends State<EditorPage>
         await _showExport();
       case 'template':
         await _saveAsTemplate();
+      case 'draw':
+        await _openDrawing();
       case 'duplicate':
         await _duplicate();
       case 'vault':
@@ -2209,7 +2219,8 @@ class _EditorPageState extends State<EditorPage>
           .trim()
           .isNotEmpty ||
       tables.isNotEmpty ||
-      codeBlocks.isNotEmpty;
+      codeBlocks.isNotEmpty ||
+      _drawingPath != null;
 
   String get _countableText => body.text
       .replaceAll(RegExp(r'^\s*(?:[-*]\s*)?\[[ xX]\]', multiLine: true), '')
@@ -3003,6 +3014,84 @@ class _EditorPageState extends State<EditorPage>
     }
   }
 
+  /// Abre a tela de desenho. O desenho salvo vira uma imagem da nota;
+  /// '' devolvido pela tela apaga o desenho que a nota já tinha.
+  Future<void> _openDrawing() async {
+    _syncModel();
+    final result = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DrawingPage(
+          noteId: widget.note.id,
+          existingPath: _drawingPath,
+          accent: Theme.of(context).colorScheme.primary,
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    final old = _drawingPath;
+    _drawingPath = result.isEmpty ? null : result;
+    if (old != null && old != result) {
+      try {
+        await File(old).delete();
+      } catch (_) {}
+      FileCache.forget(old);
+    }
+    _syncModel();
+    await widget.store.save();
+    setState(() {});
+  }
+
+  /// O desenho da nota, no topo do conteúdo: toca para desenhar de novo.
+  Widget _drawingPreview() {
+    final path = _drawingPath!;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Stack(
+        children: [
+          GestureDetector(
+            onTap: _openDrawing,
+            child: ClipRRect(
+              borderRadius: skinRadius(10),
+              child: Container(
+                color: Colors.white,
+                constraints: const BoxConstraints(maxHeight: 220),
+                width: double.infinity,
+                child: Image.file(File(path), fit: BoxFit.contain),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 6,
+            right: 6,
+            child: Material(
+              color: Colors.black54,
+              shape: const CircleBorder(),
+              child: IconButton(
+                tooltip: 'Apagar desenho',
+                iconSize: 18,
+                icon: const Icon(Icons.close_rounded, color: Colors.white),
+                onPressed: () async {
+                  final old = _drawingPath;
+                  _drawingPath = null;
+                  if (old != null) {
+                    try {
+                      await File(old).delete();
+                    } catch (_) {}
+                    FileCache.forget(old);
+                  }
+                  _syncModel();
+                  await widget.store.save();
+                  setState(() {});
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _showOrganize() async {
     final folderController = TextEditingController(text: widget.note.folder);
     final tagsController = TextEditingController(
@@ -3670,6 +3759,9 @@ class _EditorPageState extends State<EditorPage>
                             _metaChips(fg),
                           ],
                           SizedBox(height: focusMode ? 18 : 12),
+                          if (_drawingPath != null &&
+                              FileCache.exists(_drawingPath))
+                            _drawingPreview(),
                           Expanded(
                             child: widget.note.checklist
                                 ? AbsorbPointer(

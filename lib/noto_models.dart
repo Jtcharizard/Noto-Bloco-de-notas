@@ -262,6 +262,20 @@ class NotoAppearance {
     NotoAccent('Magenta', Color(0xFFD946EF)),
     NotoAccent('Violeta', Color(0xFFA855F7)),
     NotoAccent('Índigo', Color(0xFF6366F1)),
+    // 4.5.3: mais 13 cores vívidas (no final, para não mudar os índices salvos).
+    NotoAccent('Rosa neon', Color(0xFFFF2E63)),
+    NotoAccent('Verde neon', Color(0xFF00E676)),
+    NotoAccent('Azul neon', Color(0xFF2979FF)),
+    NotoAccent('Amarelo neon', Color(0xFFFFEA00)),
+    NotoAccent('Laranja neon', Color(0xFFFF9100)),
+    NotoAccent('Vermelho vivo', Color(0xFFFF1744)),
+    NotoAccent('Roxo elétrico', Color(0xFF651FFF)),
+    NotoAccent('Azul petróleo vivo', Color(0xFF0097A7)),
+    NotoAccent('Coral', Color(0xFFFF6E40)),
+    NotoAccent('Menta vivo', Color(0xFF00E5A0)),
+    NotoAccent('Lilás vivo', Color(0xFFD500F9)),
+    NotoAccent('Dourado', Color(0xFFFFC400)),
+    NotoAccent('Pink vivo', Color(0xFFFF4081)),
   ];
 
   static const fonts = <NotoFont>[
@@ -364,6 +378,19 @@ class NotoAppearance {
     Color(0xFFE4E7AB),
     Color(0xFFE1D5C8),
     Color(0xFFD8DDE3),
+    // 4.5.3: mais 10 cores vívidas para colorir a nota (no final, para não
+    // mudar os índices salvos). Vivas, mas claras o bastante para o texto
+    // escuro continuar legível.
+    Color(0xFFFFD600),
+    Color(0xFFFFAB40),
+    Color(0xFFFF8A65),
+    Color(0xFFFF80AB),
+    Color(0xFFB388FF),
+    Color(0xFF82B1FF),
+    Color(0xFF84FFFF),
+    Color(0xFF69F0AE),
+    Color(0xFFB2FF59),
+    Color(0xFFA7FFEB),
   ];
 
   static const textColors = <Color>[
@@ -376,6 +403,14 @@ class NotoAppearance {
     Color(0xFFCE93D8),
     Color(0xFFA5D6A7),
     Color(0xFFFFAB91),
+    // 4.5.3: mais 6 cores vívidas para texto/marca-texto (no final, para não
+    // mudar os índices salvos).
+    Color(0xFFFF2E63),
+    Color(0xFF00E676),
+    Color(0xFF2979FF),
+    Color(0xFFFFEA00),
+    Color(0xFF651FFF),
+    Color(0xFFFF1744),
   ];
 
   static const wallpaperPaths = <String>[

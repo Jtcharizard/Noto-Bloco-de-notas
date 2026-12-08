@@ -471,7 +471,10 @@ class TrashPage extends StatelessWidget {
   );
 }
 
-Future<void> exportBackup(BuildContext context, AppStore store) async {
+/// Monta o conteúdo do backup (.noto): notas, modelos, ajustes e imagens.
+/// Usado pelo backup manual (que compartilha o arquivo) e pelo automático
+/// (que grava o arquivo na pasta do app).
+Future<Map<String, dynamic>> buildBackupData(AppStore store) async {
   final images = <String, String>{};
   for (final note in store.notes) {
     final path = note.customWallpaper;
@@ -482,6 +485,14 @@ Future<void> exportBackup(BuildContext context, AppStore store) async {
     if (cover != null && await File(cover).exists()) {
       images['cover_${note.id}'] = base64Encode(await File(cover).readAsBytes());
     }
+    final drawing = note.editor['drawing'];
+    if (drawing is String &&
+        drawing.isNotEmpty &&
+        await File(drawing).exists()) {
+      images['drawing_${note.id}'] = base64Encode(
+        await File(drawing).readAsBytes(),
+      );
+    }
   }
   if (store.customWallpaper != null &&
       await File(store.customWallpaper!).exists()) {
@@ -490,7 +501,7 @@ Future<void> exportBackup(BuildContext context, AppStore store) async {
     );
   }
 
-  final data = {
+  return {
     'format': 'noto-backup',
     'version': 3,
     'createdAt': DateTime.now().toIso8601String(),
@@ -541,7 +552,10 @@ Future<void> exportBackup(BuildContext context, AppStore store) async {
     },
     'images': images,
   };
+}
 
+Future<void> exportBackup(BuildContext context, AppStore store) async {
+  final data = await buildBackupData(store);
   final dir = await getTemporaryDirectory();
   final file = File(
     '${dir.path}/Noto-backup-${DateFormat('yyyy-MM-dd').format(DateTime.now())}.noto',
@@ -555,6 +569,49 @@ Future<void> exportBackup(BuildContext context, AppStore store) async {
     store.lastBackupAt = DateTime.now();
     await store.save();
   }
+}
+
+/// Backup automático: grava o backup num arquivo dentro da pasta do app
+/// (não abre o compartilhamento, para não interromper ninguém) e mantém
+/// só os 5 mais recentes. Devolve true quando conseguiu gravar.
+/// O backup manual não grava em pasta nenhuma (só compartilha o arquivo),
+/// então os automáticos vivem na pasta própria `noto-backups`.
+Future<bool> runAutoBackup(AppStore store) async {
+  try {
+    final dir = await getApplicationDocumentsDirectory();
+    final backups = Directory('${dir.path}/noto-backups');
+    if (!await backups.exists()) await backups.create(recursive: true);
+    final stamp = DateFormat('yyyy-MM-dd-HHmm').format(DateTime.now());
+    final file = File('${backups.path}/Noto-backup-auto-$stamp.noto');
+    await file.writeAsString(jsonEncode(await buildBackupData(store)));
+    // Mantém só os 5 backups automáticos mais recentes.
+    final autos = (await backups.list().toList())
+        .whereType<File>()
+        .where(
+          (f) => f.path.split('/').last.startsWith('Noto-backup-auto-'),
+        )
+        .toList()
+      ..sort((a, b) => b.path.compareTo(a.path));
+    for (final old in autos.skip(5)) {
+      try {
+        await old.delete();
+      } catch (_) {}
+    }
+    store.lastAutoBackupAt = DateTime.now();
+    store.lastBackupAt = DateTime.now();
+    await store.save();
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Roda o backup automático se estiver ligado e já passou o intervalo.
+/// Nunca joga erro para quem chamou: se falhar, tenta de novo na
+/// próxima abertura do app.
+Future<void> maybeRunAutoBackup(AppStore store) async {
+  if (!store.autoBackupDue) return;
+  await runAutoBackup(store);
 }
 
 Future<void> importBackup(BuildContext context, AppStore store) async {
@@ -588,6 +645,12 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
         final file = File('${dir.path}/restored_cover_${note.id}.jpg');
         await file.writeAsBytes(base64Decode(cover));
         note.coverImage = file.path;
+      }
+      final drawing = images['drawing_${note.id}'];
+      if (drawing != null) {
+        final file = File('${dir.path}/restored_drawing_${note.id}.png');
+        await file.writeAsBytes(base64Decode(drawing));
+        note.editor['drawing'] = file.path;
       }
     }
     final templates = data['templates'] is List

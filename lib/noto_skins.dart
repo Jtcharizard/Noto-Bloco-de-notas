@@ -4,9 +4,10 @@ import 'noto_models.dart';
 
 /// Skins mudam a "cara" do app inteiro: cantos, bordas, sombras, fonte e,
 /// em algumas, as cores. São o único conjunto de aparências do app (desde
-/// a 4.5.2 os antigos "Temas prontos" viraram skins aqui). O tema
-/// claro/escuro e a cor de destaque continuam valendo nas skins que não
-/// têm paleta própria.
+/// a 4.5.2 os antigos "Temas prontos" viraram skins aqui). A cor de
+/// destaque da paleta da skin é só o padrão: quando o usuário escolhe uma
+/// cor em Ajustes > Cor de destaque, a escolha dele vence a da skin
+/// (ver `accentCustom` em AppStore e `notoTheme`).
 class NotoSkin {
   const NotoSkin({
     required this.name,
@@ -713,28 +714,38 @@ Map<String, String> widgetColorsFor({
   required int style,
   required int skinIndex,
   required int accentIndex,
+  bool accentCustom = false,
 }) {
   final skin = NotoSkin.all[NotoSkin.safeIndex(skinIndex)];
   final pal = skin.palette;
-  final accent = pal?.accent ??
-      NotoAppearance
-          .accents[accentIndex.clamp(0, NotoAppearance.accents.length - 1)]
-          .color;
+  // Mesmo regra do app (notoTheme): a cor escolhida pelo usuário vence a
+  // cor da skin quando ele já escolheu uma; até lá, vale a da skin.
+  final accent = accentCustom
+      ? NotoAppearance
+            .accents[accentIndex.clamp(0, NotoAppearance.accents.length - 1)]
+            .color
+      : pal?.accent ??
+          NotoAppearance
+              .accents[
+                  accentIndex.clamp(0, NotoAppearance.accents.length - 1)]
+              .color;
   final onAccent =
       accent.computeLuminance() > .5 ? const Color(0xFF111111) : Colors.white;
   var mode = style.clamp(0, widgetStyles.length - 1);
   var square = mode == 5;
   Color bg, text, soft, tag, button, onButton, glow, edge;
   if (mode == 0 && pal != null) {
-    // Segue a skin: as cores dela, quadrado se for pixelada.
+    // Segue a skin: as cores dela, quadrado se for pixelada. Mas se o
+    // usuário escolheu uma cor de destaque, ela vence a da skin também aqui.
+    final skinAccent = accentCustom ? accent : pal.accent;
     square = skin.isPixel;
     bg = pal.surface.withValues(alpha: .96);
     text = pal.text;
     soft = pal.muted;
-    tag = pal.accent;
-    button = pal.accent;
+    tag = skinAccent;
+    button = skinAccent;
     onButton = pal.dark ? pal.surface : Colors.white;
-    glow = pal.accent.withValues(alpha: pal.dark ? .30 : .18);
+    glow = skinAccent.withValues(alpha: pal.dark ? .30 : .18);
     edge = pal.line.withValues(alpha: square ? .9 : .45);
   } else {
     if (mode == 0) {

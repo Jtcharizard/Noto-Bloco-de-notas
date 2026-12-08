@@ -23,19 +23,27 @@ ThemeData notoTheme(AppStore store, Brightness requested) {
       : pal.dark
       ? Brightness.dark
       : Brightness.light;
-  final selectedAccent = pal?.accent ??
+  final userAccent =
       NotoAppearance.accents[NotoAppearance.safeAccentIndex(store.accent)]
           .color;
+  // A cor escolhida em "Cor de destaque" vence sempre que o usuário já
+  // escolheu uma (store.accentCustom). Até lá, a skin manda na cor — é o
+  // padrão dela que aparece. A skin continua mandando em fundo, superfície,
+  // texto, bordas, fonte e cantos; só o destaque (primary) troca de dono.
+  final selectedAccent = store.accentCustom ? userAccent : (pal?.accent ?? userAccent);
   final dark = brightness == Brightness.dark;
-  // No claro, cores muito luminosas (amarelo, lima, ciano) escurecem um pouco
-  // para o texto colorido continuar legível; no escuro, clareiam levemente.
+  // Ajuste mínimo, só para legibilidade: no claro, só as cores muito
+  // luminosas (amarelo, lima) escurecem 10%; no escuro, clareia 8%.
+  // Vermelho (0xFFEF4444, luminância ~0.23) não é tocado em nenhum dos dois,
+  // então aparece vermelho de verdade nos botões. Antes era 28% para preto
+  // no claro e 18% para branco no escuro, e o vermelho virava outra cor.
   final accent = dark
-      ? Color.lerp(selectedAccent, Colors.white, .18)!
-      : selectedAccent.computeLuminance() > .3
-      ? Color.lerp(selectedAccent, Colors.black, .28)!
+      ? Color.lerp(selectedAccent, Colors.white, .08)!
+      : selectedAccent.computeLuminance() > .55
+      ? Color.lerp(selectedAccent, Colors.black, .10)!
       : selectedAccent;
   Color tint(Color base, double amount) =>
-      Color.alphaBlend(selectedAccent.withValues(alpha: amount), base);
+      Color.alphaBlend(accent.withValues(alpha: amount), base);
   final black = dark && store.pureBlack;
   final surface = pal != null
       ? pal.surface
@@ -64,7 +72,7 @@ ThemeData notoTheme(AppStore store, Brightness requested) {
       : tint(const Color(0xFFDCDCE2), .10);
 
   final generated = ColorScheme.fromSeed(
-    seedColor: selectedAccent,
+    seedColor: accent,
     brightness: brightness,
   );
   final scheme = generated.copyWith(
@@ -142,6 +150,37 @@ ThemeData notoTheme(AppStore store, Brightness requested) {
         fontWeight: FontWeight.w600,
       ),
     ),
+    // Controles de seleção seguem a cor de destaque escolhida, em vez de
+    // depender só dos padrões do Material: checkbox, rádio, switch, slider
+    // e barra de progresso ficam vermelhos quando o destaque é vermelho.
+    checkboxTheme: CheckboxThemeData(
+      fillColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected) ? accent : null,
+      ),
+      checkColor: WidgetStateProperty.all(scheme.onPrimary),
+    ),
+    radioTheme: RadioThemeData(
+      fillColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected) ? accent : null,
+      ),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ? scheme.onPrimary : null,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected) ? accent : null,
+      ),
+    ),
+    sliderTheme: SliderThemeData(
+      activeTrackColor: accent,
+      thumbColor: accent,
+      inactiveTrackColor: accent.withValues(alpha: .25),
+      valueIndicatorColor: accent,
+      valueIndicatorTextStyle: TextStyle(color: scheme.onPrimary),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: accent),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: accent,

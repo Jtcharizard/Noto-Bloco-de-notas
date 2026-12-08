@@ -53,7 +53,69 @@ class SettingsPage extends StatelessWidget {
     }
   }
 
+  String _autoBackupLabel() {
+    final when = store.autoBackup == 0
+        ? 'Desligado'
+        : store.autoBackup == 1
+        ? 'Todo dia'
+        : 'Toda semana';
+    final last = store.lastAutoBackupAt == null
+        ? 'Último backup automático: nunca'
+        : 'Último backup automático: '
+            '${DateFormat('dd/MM/yyyy HH:mm').format(store.lastAutoBackupAt!)}';
+    return '$when · $last';
+  }
+
+  Future<void> _pickAutoBackup(BuildContext context) async {
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      useSafeArea: true,
+      builder: (sheetContext) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const _SheetHeader('Backup automático'),
+          RadioListTile<int>(
+            value: 0,
+            groupValue: store.autoBackup,
+            title: const Text('Desligado'),
+            onChanged: (value) => Navigator.pop(sheetContext, value),
+          ),
+          RadioListTile<int>(
+            value: 1,
+            groupValue: store.autoBackup,
+            title: const Text('Todo dia'),
+            subtitle: const Text('Faz sozinho ao abrir o app, se já passou 1 dia'),
+            onChanged: (value) => Navigator.pop(sheetContext, value),
+          ),
+          RadioListTile<int>(
+            value: 2,
+            groupValue: store.autoBackup,
+            title: const Text('Toda semana'),
+            subtitle: const Text('Faz sozinho ao abrir o app, se já passou 1 semana'),
+            onChanged: (value) => Navigator.pop(sheetContext, value),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: Text(
+              store.lastAutoBackupAt == null
+                  ? 'Último backup automático: nunca'
+                  : 'Último backup automático: '
+                      '${DateFormat('dd/MM/yyyy HH:mm').format(store.lastAutoBackupAt!)}',
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (selected != null) {
+      store.autoBackup = selected;
+      await store.save();
+    }
+  }
+
   Future<void> _pickAccent(BuildContext context) async {
+    // Retorna o índice da cor escolhida, ou -1 para voltar a usar a cor
+    // da skin (desfaz a escolha manual).
     final selected = await showModalBottomSheet<int>(
       context: context,
       useSafeArea: true,
@@ -64,6 +126,23 @@ class SettingsPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const _SheetHeader('Cor de destaque'),
+            ListTile(
+              leading: Icon(
+                Icons.palette_outlined,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              title: const Text('Cor da skin'),
+              subtitle: const Text(
+                'Volta a usar a cor de destaque da skin atual',
+              ),
+              trailing: !store.accentCustom
+                  ? Icon(
+                      Icons.check_rounded,
+                      color: Theme.of(context).colorScheme.primary,
+                    )
+                  : null,
+              onTap: () => Navigator.pop(sheetContext, -1),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Wrap(
@@ -71,7 +150,7 @@ class SettingsPage extends StatelessWidget {
                 runSpacing: 12,
                 children: List.generate(NotoAppearance.accents.length, (index) {
                   final accent = NotoAppearance.accents[index];
-                  final active = index == store.accent;
+                  final active = store.accentCustom && index == store.accent;
                   return Tooltip(
                     message: accent.name,
                     child: InkWell(
@@ -110,7 +189,13 @@ class SettingsPage extends StatelessWidget {
       ),
     );
     if (selected != null) {
-      store.accent = selected;
+      if (selected < 0) {
+        store.accentCustom = false;
+      } else {
+        store.accent = selected;
+        // A partir daqui a cor escolhida vence a cor da skin em todo o app.
+        store.accentCustom = true;
+      }
       await store.save();
     }
   }
@@ -300,7 +385,7 @@ class SettingsPage extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           skin.palette != null
-              ? 'Essa skin tem cores próprias: Tema e Cor de destaque só valem nas skins sem cores próprias.'
+              ? 'Essa skin tem cores próprias para fundo, texto e bordas. A cor de destaque que você escolher vale sempre; para voltar à cor da skin, toque em "Cor da skin" na escolha de cor.'
               : 'Tema, cor de destaque e fonte dos ajustes abaixo valem com essa skin.',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .6),
@@ -623,9 +708,14 @@ class SettingsPage extends StatelessWidget {
       ),
       NotoTile(
         icon: Icons.circle,
-        iconColor: NotoAppearance.accents[store.accent].color,
+        iconColor: store.accentCustom
+            ? NotoAppearance.accents[store.accent].color
+            : (NotoSkin.current.palette?.accent ??
+                  NotoAppearance.accents[store.accent].color),
         title: 'Cor de destaque',
-        subtitle: NotoAppearance.accents[store.accent].name,
+        subtitle: store.accentCustom
+            ? NotoAppearance.accents[store.accent].name
+            : 'Cor da skin',
         onTap: () => _pickAccent(context),
       ),
       SwitchListTile(
@@ -1065,6 +1155,12 @@ class SettingsPage extends StatelessWidget {
             ? 'Você ainda não fez nenhum backup'
             : 'Último: ${DateFormat('dd/MM/yyyy').format(store.lastBackupAt!)}',
         onTap: () => exportBackup(context, store),
+      ),
+      NotoTile(
+        icon: Icons.backup_outlined,
+        title: 'Backup automático',
+        subtitle: _autoBackupLabel(),
+        onTap: () => _pickAutoBackup(context),
       ),
       NotoTile(
         icon: Icons.settings_backup_restore_rounded,

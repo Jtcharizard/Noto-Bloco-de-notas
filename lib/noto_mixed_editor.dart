@@ -395,7 +395,9 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
                     child: Icon(
                       Icons.drag_indicator_rounded,
                       size: 18,
-                      color: cs.onSurface.withValues(alpha: .28),
+                      // Alça de arrastar na cor de destaque (antes era cinza
+                      // fixo, onSurface com alpha .28, e nunca mudava).
+                      color: cs.primary.withValues(alpha: .75),
                     ),
                   ),
                 ),

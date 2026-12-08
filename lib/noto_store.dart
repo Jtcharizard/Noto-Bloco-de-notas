@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import 'noto_features.dart';
+import 'noto_library.dart';
 import 'noto_models.dart';
 import 'noto_rich_editor.dart';
 import 'noto_skins.dart';
@@ -112,6 +113,13 @@ class AppStore extends ChangeNotifier {
 
   ThemeMode mode = ThemeMode.system;
   int accent = 0;
+
+  /// O usuário já escolheu uma cor de destaque em Ajustes. Quando é true,
+  /// a cor escolhida vence a cor da skin (que só vale como padrão até lá).
+  /// False por padrão, então quem nunca escolheu continua vendo a cor da
+  /// skin — nenhuma configuração salva muda sozinha.
+  bool accentCustom = false;
+
   int font = 0;
   double fontSize = 17;
   int layoutMode = 0;
@@ -334,6 +342,23 @@ class AppStore extends ChangeNotifier {
   DateTime? lastBackupAt;
   DateTime? backupNudgeDismissedAt;
 
+  /// Backup automático: 0 = desligado, 1 = todo dia, 2 = toda semana.
+  int autoBackup = 0;
+
+  /// Último backup feito sozinho (o manual também atualiza lastBackupAt).
+  DateTime? lastAutoBackupAt;
+
+  /// Já passou o intervalo do backup automático desde o último backup
+  /// (manual ou automático)? Só vale quando está ligado.
+  bool get autoBackupDue {
+    if (autoBackup == 0) return false;
+    final last = lastBackupAt;
+    final interval = autoBackup == 1
+        ? const Duration(days: 1)
+        : const Duration(days: 7);
+    return last == null || DateTime.now().difference(last) >= interval;
+  }
+
   /// Lembrar de fazer backup: com várias notas e 30 dias sem backup.
   bool get shouldNudgeBackup {
     final now = DateTime.now();
@@ -437,6 +462,7 @@ class AppStore extends ChangeNotifier {
           .clamp(0, NotoAppearance.accents.length - 1)
           .toInt();
     }
+    accentCustom = prefs.getBool('accentCustom') ?? false;
 
     font = (prefs.getInt('font') ?? 0)
         .clamp(0, NotoAppearance.fonts.length - 1)
@@ -461,6 +487,10 @@ class AppStore extends ChangeNotifier {
     lastBackupAt = DateTime.tryParse(prefs.getString('lastBackupAt') ?? '');
     backupNudgeDismissedAt = DateTime.tryParse(
       prefs.getString('backupNudgeDismissedAt') ?? '',
+    );
+    autoBackup = (prefs.getInt('autoBackup') ?? 0).clamp(0, 2).toInt();
+    lastAutoBackupAt = DateTime.tryParse(
+      prefs.getString('lastAutoBackupAt') ?? '',
     );
     vaultPinHash = prefs.getString('vaultPinHash');
     vaultSalt = prefs.getString('vaultSalt') ?? '';
@@ -594,6 +624,9 @@ class AppStore extends ChangeNotifier {
     } catch (_) {
       /* Widget indisponível: as notas já foram carregadas. */
     }
+    // Backup automático: roda sozinho em segundo plano, sem travar a tela.
+    // Se falhar, só não marca como feito — o app continua normal.
+    unawaited(maybeRunAutoBackup(this));
     runDailyResets();
   }
 
@@ -656,6 +689,7 @@ class AppStore extends ChangeNotifier {
     }
     await prefs.setInt('mode', mode.index);
     await prefs.setInt('accent', accent);
+    await prefs.setBool('accentCustom', accentCustom);
     await prefs.setInt('font', font);
     await prefs.setDouble('fontSize', fontSize);
     await prefs.setInt('layoutMode', layoutMode);
@@ -688,6 +722,7 @@ class AppStore extends ChangeNotifier {
     for (final entry in {
       'lastBackupAt': lastBackupAt,
       'backupNudgeDismissedAt': backupNudgeDismissedAt,
+      'lastAutoBackupAt': lastAutoBackupAt,
     }.entries) {
       if (entry.value == null) {
         await prefs.remove(entry.key);
@@ -695,6 +730,7 @@ class AppStore extends ChangeNotifier {
         await prefs.setString(entry.key, entry.value!.toIso8601String());
       }
     }
+    await prefs.setInt('autoBackup', autoBackup);
     await prefs.setString('vaultQuestion', vaultQuestion);
     await prefs.setBool('homeShowToday', homeShowToday);
     await prefs.setBool('pureBlack', pureBlack);
@@ -1302,4 +1338,5 @@ Map<String, String> widgetColors(AppStore store) => widgetColorsFor(
   style: store.widgetStyle,
   skinIndex: store.skin,
   accentIndex: store.accent,
+  accentCustom: store.accentCustom,
 );
