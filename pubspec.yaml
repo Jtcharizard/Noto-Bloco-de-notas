@@ -1,7 +1,7 @@
 name: bloco_personalizavel
 description: Bloco de notas offline com temas e fontes personalizaveis.
 publish_to: none
-version: 4.4.2+34
+version: 4.5.0+35
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -220,6 +220,66 @@ flutter:
     - family: Baloo2
       fonts:
         - asset: assets/fonts/Baloo2.ttf
+    - family: VT323
+      fonts:
+        - asset: assets/fonts/VT323.ttf
+    - family: Silkscreen
+      fonts:
+        - asset: assets/fonts/Silkscreen.ttf
+    - family: PixelifySans
+      fonts:
+        - asset: assets/fonts/PixelifySans.ttf
+    - family: Jersey10
+      fonts:
+        - asset: assets/fonts/Jersey10.ttf
+    - family: Bitter
+      fonts:
+        - asset: assets/fonts/Bitter.ttf
+    - family: LilitaOne
+      fonts:
+        - asset: assets/fonts/LilitaOne.ttf
+    - family: Chewy
+      fonts:
+        - asset: assets/fonts/Chewy.ttf
+    - family: GloriaHallelujah
+      fonts:
+        - asset: assets/fonts/GloriaHallelujah.ttf
+    - family: Courgette
+      fonts:
+        - asset: assets/fonts/Courgette.ttf
+    - family: Sacramento
+      fonts:
+        - asset: assets/fonts/Sacramento.ttf
+    - family: SpaceMono
+      fonts:
+        - asset: assets/fonts/SpaceMono.ttf
+    - family: ArchivoBlack
+      fonts:
+        - asset: assets/fonts/ArchivoBlack.ttf
+    - family: Barlow
+      fonts:
+        - asset: assets/fonts/Barlow.ttf
+    - family: Kanit
+      fonts:
+        - asset: assets/fonts/Kanit.ttf
+    - family: ComicNeue
+      fonts:
+        - asset: assets/fonts/ComicNeue.ttf
+    - family: SpecialElite
+      fonts:
+        - asset: assets/fonts/SpecialElite.ttf
+    - family: Bungee
+      fonts:
+        - asset: assets/fonts/Bungee.ttf
+    - family: Monoton
+      fonts:
+        - asset: assets/fonts/Monoton.ttf
+    - family: Mulish
+      fonts:
+        - asset: assets/fonts/Mulish.ttf
+    - family: YesevaOne
+      fonts:
+        - asset: assets/fonts/YesevaOne.ttf
 
 flutter_launcher_icons:
   android: true
