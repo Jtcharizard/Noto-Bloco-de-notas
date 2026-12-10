@@ -1,7 +1,7 @@
 name: bloco_personalizavel
 description: Bloco de notas offline com temas e fontes personalizaveis.
 publish_to: none
-version: 4.5.3+38
+version: 4.6.0+40
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -300,4 +300,4 @@ flutter_launcher_icons:
   android: true
   image_path: assets/app_icon.png
   adaptive_icon_background: "#9B93FF"
-  adaptive_icon_foreground: assets/app_icon.png
+  adaptive_icon_foreground: assets/app_icon.png 
