@@ -1,11 +1,13 @@
 name: Gerar APK do Noto
 
+
 on:
   workflow_dispatch:
   push:
     branches: [main, master]
   pull_request:
     branches: [main, master]
+
 
 jobs:
   android:
@@ -16,6 +18,7 @@ jobs:
     steps:
       - name: Baixar projeto
         uses: actions/checkout@v5
+
 
       - name: Extrair Noto 4.5.4 do ZIP
         if: true
@@ -34,14 +37,17 @@ jobs:
           cp -a "$project_dir"/. .
           grep '^version:' pubspec.yaml
 
+
       - name: Preparar Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
+
       - name: Instalar fontes do aplicativo
         run: bash tools/baixar_fontes.sh --leve
+
 
       - name: Gerar estrutura Android
         run: |
