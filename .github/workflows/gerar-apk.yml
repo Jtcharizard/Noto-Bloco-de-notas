@@ -24,12 +24,12 @@ jobs:
         if: true
         run: |
           set -euo pipefail
-          test -f Noto-4.6.4.zip
+          test -f Noto-4.7.0.zip
           mkdir -p "$RUNNER_TEMP/noto-454"
-          unzip -q Noto-4.6.4.zip -d "$RUNNER_TEMP/noto-454"
+          unzip -q Noto-4.7.0.zip -d "$RUNNER_TEMP/noto-454"
           project_dir="$(find "$RUNNER_TEMP/noto-454" -type f -name pubspec.yaml -print -quit | xargs -r dirname)"
           if [ -z "$project_dir" ] || [ ! -f "$project_dir/pubspec.yaml" ]; then
-            echo "::error::Não encontrei pubspec.yaml dentro de Noto-4.6.4.zip"
+            echo "::error::Não encontrei pubspec.yaml dentro de Noto-4.7.0.zip"
             exit 1
           fi
           echo "Projeto encontrado em: $project_dir"
