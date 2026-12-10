@@ -6,6 +6,7 @@ version: 4.6.0+40
 environment:
   sdk: '>=3.4.0 <4.0.0'
 
+
 dependencies:
   flutter:
     sdk: flutter
@@ -26,6 +27,7 @@ dependencies:
   quick_actions: ^1.1.0
   markdown: ^7.2.2
 
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -34,11 +36,13 @@ dev_dependencies:
   path_provider_platform_interface: ^2.1.2
   plugin_platform_interface: ^2.1.8
 
+
 # O pacote pdf ainda usa archive 3.x; versões novas do image exigem archive 4.
 dependency_overrides:
   image: 4.3.0
   # 2.5.0 passou a usar JNI e quebra no APK otimizado (o app travava ao abrir).
   shared_preferences_android: 2.4.28
+
 
 flutter:
   uses-material-design: true

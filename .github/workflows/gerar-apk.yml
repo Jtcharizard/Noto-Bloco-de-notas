@@ -61,4 +61,198 @@ jobs:
           sed -i '/<application/i\    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />' android/app/src/main/AndroidManifest.xml
           sed -i '/<\/manifest>/i\    <queries>\n        <intent><action android:name="android.speech.RecognitionService" /></intent>\n        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>\n        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="http" /></intent>\n        <intent><action android:name="android.intent.action.DIAL" /><data android:scheme="tel" /></intent>\n        <intent><action android:name="android.intent.action.SENDTO" /><data android:scheme="mailto" /></intent>\n    </queries>' android/app/src/main/AndroidManifest.xml
           sed -i '/<application/i\    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />' android/app/src/main/AndroidManifest.xml
-          sed -i '/<\/application>/i\        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />\n        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">\n            <intent-filter>\n                <action android:name="android.intent.action.BOOT_COMPLETED" />\n                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n                <action android:name="android.intent.action.QUICKBOOT_POWERON" />\n                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />\n            </intent-filter>\n        </rece
+          sed -i '/<\/application>/i\        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />\n        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">\n            <intent-filter>\n                <action android:name="android.intent.action.BOOT_COMPLETED" />\n                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n                <action android:name="android.intent.action.QUICKBOOT_POWERON" />\n                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />\n            </intent-filter>\n        </receiver>' android/app/src/main/AndroidManifest.xml 
+          sed -i '0,/<\/activity>/s//    <intent-filter><action android:name="es.antonborri.home_widget.action.LAUNCH" \/><\/intent-filter>\n            <intent-filter><action android:name="android.intent.action.SEND" \/><category android:name="android.intent.category.DEFAULT" \/><data android:mimeType="text\/*" \/><\/intent-filter>\n        <\/activity>/' android/app/src/main/AndroidManifest.xml
+          sed -i '/<\/application>/i\        <receiver android:name=".NotoWidgetProvider" android:exported="true" android:label="Noto · Nota">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/noto_widget_info" />\n        </receiver>\n        <receiver android:name=".NotoQuickWidgetProvider" android:exported="true" android:label="Noto · Nova nota">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/noto_quick_widget_info" />\n        </receiver>\n        <receiver android:name=".NotoSummaryWidgetProvider" android:exported="true" android:label="Noto · Resumo do dia">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/noto_summary_widget_info" />\n        </receiver>\n        <receiver android:name=".NotoTodayWidgetProvider" android:exported="true" android:label="Noto · Hoje">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/noto_today_widget_info" />\n        </receiver>\n        <receiver android:name=".NotoTasksWidgetProvider" android:exported="true" android:label="Noto · Tarefas">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/noto_tasks_widget_info" />\n        </receiver>\n        <receiver android:name=".NotoActionsWidgetProvider" android:exported="true" android:label="Noto · Atalhos">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/noto_actions_widget_info" />\n        </receiver>' android/app/src/main/AndroidManifest.xml
+          sed -i '/<\/application>/i\        <service android:name=".NotoPopupService" android:exported="false" android:foregroundServiceType="specialUse">\n            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Notas editáveis flutuantes sobre outros apps" />\n        </service>' android/app/src/main/AndroidManifest.xml
+          grep -q 'NotoPopupService' android/app/src/main/AndroidManifest.xml
+          mkdir -p android/app/src/main/res/layout android/app/src/main/res/xml android/app/src/main/res/drawable
+          cp android_widget/NotoWidgetProvider.kt android/app/src/main/kotlin/com/example/bloco_personalizavel/
+          cp android_widget/NotoQuickWidgetProvider.kt android/app/src/main/kotlin/com/example/bloco_personalizavel/
+          cp android_widget/MainActivity.kt android/app/src/main/kotlin/com/example/bloco_personalizavel/MainActivity.kt
+          grep -q 'android.intent.action.SEND' android/app/src/main/AndroidManifest.xml
+          grep -q 'ScheduledNotificationBootReceiver' android/app/src/main/AndroidManifest.xml
+          cat android/app/src/main/AndroidManifest.xml
+          cp android_widget/noto_widget.xml android/app/src/main/res/layout/
+          cp android_widget/noto_quick_widget.xml android/app/src/main/res/layout/
+          cp android_widget/noto_widget_bg.xml android/app/src/main/res/drawable/
+          cp android_widget/noto_widget_info.xml android/app/src/main/res/xml/
+          cp android_widget/noto_quick_widget_info.xml android/app/src/main/res/xml/
+          cp android_widget/NotoSummaryWidgetProvider.kt android/app/src/main/kotlin/com/example/bloco_personalizavel/
+          cp android_widget/noto_summary_widget.xml android/app/src/main/res/layout/
+          cp android_widget/noto_summary_widget_info.xml android/app/src/main/res/xml/
+          cp android_widget/noto_widget_button.xml android/app/src/main/res/drawable/
+          cp android_widget/NotoWidgets.kt android/app/src/main/kotlin/com/example/bloco_personalizavel/
+          cp android_widget/NotoPopupService.kt android/app/src/main/kotlin/com/example/bloco_personalizavel/
+          cp android_widget/noto_widget_shape.xml android_widget/noto_widget_shape_small.xml android/app/src/main/res/drawable/
+          cp android_widget/noto_widget_shape_square.xml android_widget/noto_widget_shape_small_square.xml android_widget/noto_widget_edge.xml android_widget/noto_widget_edge_square.xml android_widget/noto_widget_glow.xml android_widget/noto_widget_glow_square.xml android/app/src/main/res/drawable/
+          cp android_widget/noto_today_widget.xml android_widget/noto_tasks_widget.xml android_widget/noto_actions_widget.xml android/app/src/main/res/layout/
+          cp android_widget/noto_today_widget_info.xml android_widget/noto_tasks_widget_info.xml android_widget/noto_actions_widget_info.xml android/app/src/main/res/xml/
+          mkdir -p android/app/src/main/res/values
+          cp android_widget/noto_widget_strings.xml android/app/src/main/res/values/
+          grep -q 'NotoSummaryWidgetProvider' android/app/src/main/AndroidManifest.xml
+          grep -q 'NotoActionsWidgetProvider' android/app/src/main/AndroidManifest.xml
+          sed -i '/compileOptions {/a\        isCoreLibraryDesugaringEnabled = true' android/app/build.gradle.kts
+          printf '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n' >> android/app/build.gradle.kts
+          # Assinatura fixa do Noto: o arquivo da chave vem do passo "Preparar chave fixa".
+          grep -q 'signingConfigs.getByName("debug")' android/app/build.gradle.kts
+          sed -i 's/signingConfigs.getByName("debug")/signingConfigs.getByName("noto")/' android/app/build.gradle.kts
+          sed -i '0,/    buildTypes {/s//    signingConfigs {\n        create("noto") {\n            storeFile = file(System.getenv("NOTO_KEYSTORE") ?: "noto-sem-chave.keystore")\n            storePassword = "android"\n            keyAlias = "androiddebugkey"\n            keyPassword = "android"\n        }\n    }\n\n    buildTypes {/' android/app/build.gradle.kts
+          grep -n -A8 'signingConfigs {' android/app/build.gradle.kts
+          # Regras para a otimização do APK não remover código que os plugins chamam
+          # por fora do Kotlin/Java (JNI, reflexão). O Flutter lê este arquivo sozinho.
+          cp android_widget/proguard-rules.pro android/app/proguard-rules.pro
+          # O ZIP 4.5.4 contém a implementação nativa completa (serviço de popup
+          # e drawables dos widgets). O template do Flutter recria a pasta android;
+          # restaura Kotlin e recursos nativos originais depois dessa geração.
+          if [ -d "$NOTO454_DIR/android/app/src/main/kotlin" ]; then
+            cp -a "$NOTO454_DIR/android/app/src/main/kotlin/." android/app/src/main/kotlin/
+          fi
+          if [ -d "$NOTO454_DIR/android/app/src/main/res" ]; then
+            cp -a "$NOTO454_DIR/android/app/src/main/res/." android/app/src/main/res/
+          fi
+
+      - name: Baixar dependencias
+        run: |
+          set -o pipefail
+          flutter pub get 2>&1 | tee step.log || { grep -vE "^\s*$" step.log | tail -15 | sed 's/^/::error::/'; exit 1; }
+          grep -A3 'shared_preferences_android:' pubspec.lock | sed 's/^/::notice::/' | head -4
+
+      - name: Aplicar icone do Noto
+        run: |
+          set -o pipefail
+          dart run flutter_launcher_icons 2>&1 | tee step.log || { grep -E "(error|warning) •|Error:|Expected:|Actual:|Because|EXCEPTION|Test failed|\[E\]|FAILURE|What went wrong|^e: |^> |Unresolved|Could not" step.log | tail -40 | sed 's/^/::error::/'; exit 1; }
+
+      - name: Verificar codigo
+        run: |
+          set -o pipefail
+          flutter analyze --no-fatal-infos 2>&1 | tee step.log || { grep -E "(error|warning) •|Error:|Expected:|Actual:|Because|EXCEPTION|Test failed|\[E\]|FAILURE|What went wrong|^e: |^> |Unresolved|Could not" step.log | tail -40 | sed 's/^/::error::/'; exit 1; }
+
+      - name: Rodar testes
+        run: |
+          set -o pipefail
+          flutter test --reporter expanded 2>&1 | tee step.log || { grep -E "(error|warning) •|Error:|Expected:|Actual:|Because|EXCEPTION|Test failed|\[E\]|FAILURE|What went wrong|^e: |^> |Unresolved|Could not" step.log | tail -40 | sed 's/^/::error::/'; exit 1; }
+
+      - name: Preparar chave fixa de assinatura
+        env:
+          NOTO_KEY_PASSWORD: ${{ secrets.NOTO_KEY_PASSWORD }}
+        run: |
+          if [ -z "$NOTO_KEY_PASSWORD" ]; then
+            echo "::error::Falta o segredo NOTO_KEY_PASSWORD no repositório. Sem ele o APK não instala por cima da versão anterior."
+            exit 1
+          fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in android_widget/noto.keystore.enc -out "$RUNNER_TEMP/noto.keystore" -pass env:NOTO_KEY_PASSWORD
+          echo "NOTO_KEYSTORE=$RUNNER_TEMP/noto.keystore" >> "$GITHUB_ENV"
+
+      - name: Desligar Lint incompatível com o JDK do runner
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/noto-sem-lint.gradle" <<'GRADLE'
+          gradle.beforeProject { project ->
+            project.tasks.configureEach { task ->
+              if (task.name.startsWith("lint")) {
+                task.enabled = false
+              }
+            }
+          }
+          GRADLE
+
+      - name: Compilar APK
+        run: |
+          set -o pipefail
+          flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/simbolos 2>&1 | tee step.log || { grep -E "(error|warning) •|Error:|Expected:|Actual:|Because|EXCEPTION|Test failed|\[E\]|FAILURE|What went wrong|^e: |^> |Unresolved|Could not" step.log | tail -40 | sed 's/^/::error::/'; exit 1; }
+
+      - name: Conferir a assinatura
+        run: python3 android_widget/check_signature.py build/app/outputs/flutter-apk/app-*-release.apk
+
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Noto-APK
+          path: build/app/outputs/flutter-apk/app-*-release.apk
+          retention-days: 30
+
+      - name: Guardar versões das dependências
+        uses: actions/upload-artifact@v4
+        with:
+          name: pubspec-lock
+          path: pubspec.lock
+
+  emulador:
+    # Abre o APK num Android virtual para achar travamentos que só aparecem no aparelho.
+    needs: android
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v5
+
+      - name: Baixar APK do build
+        uses: actions/download-artifact@v4
+        with:
+          name: Noto-APK
+          path: apk
+
+      - name: Baixar versões das dependências
+        uses: actions/download-artifact@v4
+        with:
+          name: pubspec-lock
+          path: lock
+
+      - name: Liberar aceleração do emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Rodar no Android virtual
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash tools/emulador.sh
+
+      - name: Publicar diagnóstico
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p diagnostico && cp lock/pubspec.lock diagnostico/ || true
+          ls -la diagnostico || exit 0
+          grep -E "E flutter|FATAL EXCEPTION|Unhandled Exception" diagnostico/logcat-noto.txt | head -8 | sed 's/^/::warning::/' || true
+          gh release delete diagnostico -y --cleanup-tag || true
+          gh release create diagnostico diagnostico/* --target "$GITHUB_SHA" --title "Diagnóstico (emulador)" --notes "Prints e log do teste no Android virtual." --prerelease
+
+  publicar:
+    # Só publica o APK depois que ele abriu de verdade no Android virtual.
+    needs: emulador
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v5
+
+      - name: Baixar APK do build
+        uses: actions/download-artifact@v4
+        with:
+          name: Noto-APK
+          path: apk
+
+      - name: Publicar APK para download sem login
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(grep '^version:' pubspec.yaml | sed 's/version: //; s/+.*//')
+          cp apk/app-arm64-v8a-release.apk "Noto-$version.apk"
+          cp apk/app-armeabi-v7a-release.apk "Noto-$version-celulares-antigos.apk"
+          keytool -printcert -jarfile "Noto-$version.apk" | grep -m1 SHA256 | sed 's/^/::notice::Assinatura /'
+          gh release delete "v$version" -y --cleanup-tag || true
+          gh release create "v$version" "Noto-$version.apk" "Noto-$version-celulares-antigos.apk" --target "$GITHUB_SHA" --title "Noto $version" --notes "Baixe Noto-$version.apk e abra no celular. Se não instalar, seu aparelho é mais antigo: use o arquivo celulares-antigos." --prerelease
