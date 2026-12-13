@@ -56,6 +56,66 @@ enum WritingFxShape {
 
   /// Pinguinhos de chuva, para a skin Chuva.
   rain,
+
+  /// Moldura de letreiro de neon.
+  sign,
+
+  /// Bolha de sabão que enche e estoura.
+  bubble,
+
+  /// Ondas na água, para skins de mar.
+  ripple,
+
+  /// Sol nascendo atrás da linha do horizonte.
+  sunset,
+
+  /// Folha de samambaia abrindo, para a Floresta.
+  fern,
+
+  /// Planeta com anel em órbita, para o Espaço.
+  orbit,
+
+  /// Estrela de quatro pontas com brilho.
+  star,
+
+  /// Lua crescente se desenhando.
+  crescent,
+
+  /// Bola de chiclete que estica.
+  gum,
+
+  /// Ramo de flor balançando, para a Lavanda.
+  sprig,
+
+  /// Vapor subindo, para o Café.
+  steam,
+
+  /// Par de folhas, para a Menta.
+  leaf,
+
+  /// Céu de prédios com janelas acendendo, para a Cidade.
+  skyline,
+
+  /// Lasca de cristal, para o Gelo.
+  crystal,
+
+  /// Rodela de fruta cítrica, para o Limão.
+  citrus,
+
+  /// Vulcão com lava subindo.
+  volcano,
+
+  /// Floco de neve de seis pontas, para o Inverno.
+  snow,
+
+  /// Concha de praia com ondinha.
+  shell,
+
+  /// Junco balançando no brejo, para o Pântano.
+  reed,
+
+  /// Balão subindo com o fio balançando.
+  balloon,
 }
 
 class WritingFxStyle {
@@ -100,7 +160,7 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
         steps: 5,
       );
     case 'Game Boy':
-      return WritingFxStyle(
+      return const WritingFxStyle(
         WritingFxShape.lcd,
         const Color(0xFF0F380F),
         second: const Color(0xFF306230),
@@ -108,7 +168,7 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
         steps: 6,
       );
     case 'Terminal':
-      return WritingFxStyle(
+      return const WritingFxStyle(
         WritingFxShape.terminal,
         const Color(0xFF39FF14),
         second: const Color(0xFF7CFC7C),
@@ -128,6 +188,112 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
         second: cs.outline,
         weight: .8,
       );
+    case 'Meia-noite':
+      return WritingFxStyle(
+        WritingFxShape.crescent,
+        accent,
+        second: second,
+        glow: 7,
+      );
+    case 'Chiclete':
+      return WritingFxStyle(
+        WritingFxShape.gum,
+        const Color(0xFFFF2E88),
+        second: Colors.white,
+        weight: 1.1,
+      );
+    case 'Lavanda':
+      return const WritingFxStyle(
+        WritingFxShape.sprig,
+        const Color(0xFF8B5CF6),
+        second: const Color(0xFFD8B4FE),
+        weight: 1,
+      );
+    case 'Café':
+      return WritingFxStyle(
+        WritingFxShape.steam,
+        accent,
+        second: const Color(0xFFF5E6D3),
+        weight: 1,
+      );
+    case 'Menta':
+      return WritingFxStyle(
+        WritingFxShape.leaf,
+        accent,
+        second: const Color(0xFF34D399),
+        weight: 1,
+      );
+    case 'Cidade':
+      return WritingFxStyle(
+        WritingFxShape.skyline,
+        accent,
+        second: const Color(0xFFF4F1E6),
+        weight: 1,
+        steps: 4,
+      );
+    case 'Gelo':
+      return const WritingFxStyle(
+        WritingFxShape.crystal,
+        const Color(0xFF38BDF8),
+        second: const Color(0xFFEAF7FF),
+        weight: .9,
+      );
+    case 'Limão':
+      return WritingFxStyle(
+        WritingFxShape.citrus,
+        accent,
+        second: const Color(0xFFF7FF8A),
+        weight: 1,
+      );
+    case 'Vulcão':
+      return WritingFxStyle(
+        WritingFxShape.volcano,
+        accent,
+        second: const Color(0xFFFFD08A),
+        glow: 12,
+      );
+    case 'Inverno':
+      return const WritingFxStyle(
+        WritingFxShape.snow,
+        const Color(0xFFBFDBFE),
+        second: Colors.white,
+        weight: .9,
+      );
+    case 'Praia':
+      return WritingFxStyle(
+        WritingFxShape.shell,
+        accent,
+        second: const Color(0xFFE0F2FE),
+        weight: 1,
+      );
+    case 'Pântano':
+      return WritingFxStyle(
+        WritingFxShape.reed,
+        const Color(0xFFA3E635),
+        second: accent,
+        glow: 8,
+      );
+    case 'Balões':
+      return WritingFxStyle(
+        WritingFxShape.balloon,
+        accent,
+        second: second,
+        weight: 1,
+      );
+    case 'Bolha':
+      return WritingFxStyle(
+        WritingFxShape.bubble,
+        accent,
+        second: second,
+        weight: 1,
+      );
+    case 'Oceano':
+      return const WritingFxStyle(
+        WritingFxShape.ripple,
+        const Color(0xFF38BDF8),
+        second: const Color(0xFFEAFCFF),
+        weight: 1,
+      );
     case 'Brutalista':
       return WritingFxStyle(
         WritingFxShape.stamp,
@@ -144,21 +310,16 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
         shadow: const Color(0xFF111111),
         weight: 1.4,
       );
-    case 'Abóbora':
-      return WritingFxStyle(
-        WritingFxShape.zigzag,
-        accent,
-        second: second,
-        weight: 1.1,
+    case 'Floresta':
+      return const WritingFxStyle(
+        WritingFxShape.fern,
+        Color(0xFF86EFAC),
+        second: Color(0xFF166534),
+        weight: 1,
       );
     case 'Caderno':
-    case 'Café':
     case 'Deserto':
     case 'Sakura':
-    case 'Vinho':
-    case 'Floresta':
-    case 'Inverno':
-    case 'Praia':
     case 'Outono':
       return WritingFxStyle(
         WritingFxShape.ink,
@@ -168,17 +329,10 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
       );
     case 'Neon':
       return WritingFxStyle(
-        WritingFxShape.neon,
+        WritingFxShape.sign,
         accent,
-        second: second,
+        second: const Color(0xFF00E5FF),
         glow: 14,
-      );
-    case 'Vulcão':
-      return WritingFxStyle(
-        WritingFxShape.neon,
-        accent,
-        second: const Color(0xFFFFD08A),
-        glow: 16,
       );
     case 'Aurora Boreal':
       return WritingFxStyle(
@@ -187,40 +341,19 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
         second: const Color(0xFF9D4EDD),
         glow: 12,
       );
-    case 'Pântano':
-      return WritingFxStyle(
-        WritingFxShape.neon,
-        const Color(0xFFC1FF72),
-        second: accent,
-        glow: 10,
-      );
-    case 'Noite Estrelada':
-      return WritingFxStyle(
-        WritingFxShape.neon,
-        accent,
-        second: second,
-        glow: 9,
-      );
-    case 'Oceano':
-      return WritingFxStyle(
-        WritingFxShape.neon,
-        accent,
-        second: const Color(0xFF7FE8FF),
-        glow: 9,
-      );
     case 'Espaço':
       return WritingFxStyle(
-        WritingFxShape.neon,
+        WritingFxShape.orbit,
         accent,
         second: const Color(0xFFE8ECFF),
         glow: 11,
       );
-    case 'Cidade':
+    case 'Noite Estrelada':
       return WritingFxStyle(
-        WritingFxShape.neon,
+        WritingFxShape.star,
         accent,
-        second: const Color(0xFFFF8C42),
-        glow: 8,
+        second: const Color(0xFFFFF3B0),
+        glow: 11,
       );
     case 'Chuva':
       return WritingFxStyle(
@@ -229,45 +362,11 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
         second: const Color(0xFFE6F1FA),
         weight: .9,
       );
-    case 'Balões':
-      return WritingFxStyle(
-        WritingFxShape.blob,
-        accent,
-        second: second,
-        weight: 1,
-      );
-    case 'Bolha':
-    case 'Chiclete':
-    case 'Lavanda':
-    case 'Menta':
-    case 'Gelo':
-    case 'Limão':
-    case 'Uva':
-      return WritingFxStyle(
-        WritingFxShape.blob,
-        accent,
-        second: second,
-        weight: 1,
-      );
     case 'Pôr do Sol':
       return WritingFxStyle(
-        WritingFxShape.wave,
+        WritingFxShape.sunset,
         accent,
         second: const Color(0xFFFFB4A2),
-        glow: 7,
-      );
-    case 'Cereja':
-      return WritingFxStyle(
-        WritingFxShape.wave,
-        accent,
-        second: const Color(0xFFFFC2CD),
-        glow: 6,
-      );
-    case 'Meia-noite':
-      return WritingFxStyle(
-        WritingFxShape.wave,
-        accent,
-        second: second,
         glow: 7,
       );
     default:
@@ -424,6 +523,46 @@ class _WritingFxPainter extends CustomPainter {
         _bracket(canvas, s, grow, alpha);
       case WritingFxShape.rain:
         _rain(canvas, s, grow, alpha);
+      case WritingFxShape.sign:
+        _sign(canvas, s, grow, alpha);
+      case WritingFxShape.bubble:
+        _bubble(canvas, s, grow, alpha);
+      case WritingFxShape.ripple:
+        _ripple(canvas, s, grow, alpha);
+      case WritingFxShape.sunset:
+        _sunset(canvas, s, grow, alpha);
+      case WritingFxShape.fern:
+        _fern(canvas, s, grow, alpha);
+      case WritingFxShape.orbit:
+        _orbit(canvas, s, grow, alpha);
+      case WritingFxShape.star:
+        _star(canvas, s, grow, alpha);
+      case WritingFxShape.crescent:
+        _crescent(canvas, s, grow, alpha);
+      case WritingFxShape.gum:
+        _gum(canvas, s, grow, alpha);
+      case WritingFxShape.sprig:
+        _sprig(canvas, s, grow, alpha);
+      case WritingFxShape.steam:
+        _steam(canvas, s, grow, alpha);
+      case WritingFxShape.leaf:
+        _leaf(canvas, s, grow, alpha);
+      case WritingFxShape.skyline:
+        _skyline(canvas, s, steps, alpha);
+      case WritingFxShape.crystal:
+        _crystal(canvas, s, grow, alpha);
+      case WritingFxShape.citrus:
+        _citrus(canvas, s, grow, alpha);
+      case WritingFxShape.volcano:
+        _volcano(canvas, s, grow, alpha);
+      case WritingFxShape.snow:
+        _snow(canvas, s, grow, alpha);
+      case WritingFxShape.shell:
+        _shell(canvas, s, grow, alpha);
+      case WritingFxShape.reed:
+        _reed(canvas, s, grow, alpha);
+      case WritingFxShape.balloon:
+        _balloon(canvas, s, grow, alpha);
     }
     canvas.restore();
   }
@@ -675,6 +814,538 @@ class _WritingFxPainter extends CustomPainter {
         ),
       );
     }
+  }
+
+  // Letreiro de neon: moldura que acende com um piscar e um ponto no meio.
+  void _sign(Canvas canvas, double s, double grow, double alpha) {
+    final w = (14 + 14 * grow) * s;
+    final rect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(0, 2 * s, w, 10 * s),
+      Radius.circular(3 * s),
+    );
+    final flick = .7 + .3 * math.sin(t * math.pi * 9).abs();
+    if (style.glow > 0) {
+      canvas.drawRRect(
+        rect,
+        _paint(style.main, 5 * s, alpha * .35 * flick, glow: style.glow * s),
+      );
+    }
+    canvas.drawRRect(rect, _paint(style.main, 1.8 * s, alpha * flick));
+    if (style.second != null) {
+      final dot = Paint()
+        ..color = style.second!.withValues(alpha: alpha * flick)
+        ..style = PaintingStyle.fill;
+      canvas.drawCircle(Offset(w * .5, 7 * s), 2 * s, dot);
+      canvas.drawLine(
+        Offset(w * .5, -1 * s),
+        Offset(w * .5, 1.6 * s),
+        _paint(style.second!, 1.2 * s, alpha * flick),
+      );
+    }
+  }
+
+  /// Bolha de sabão: anel que enche e estoura no fim.
+  void _bubble(Canvas canvas, double s, double grow, double alpha) {
+    final r = (3 + 7 * grow) * s;
+    final center = Offset(r + 2 * s, 6 * s);
+    final pop = t > .82 ? (1 - (t - .82) / .18).clamp(0.0, 1.0) : 1.0;
+    final ring = _paint(style.main, 1.6 * s * style.weight, alpha * pop);
+    canvas.drawCircle(center, r * (t > .82 ? 1 + (1 - pop) * .4 : 1), ring);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: center.translate(-r * .4, -r * .42),
+        width: r * .5 * pop,
+        height: r * .3 * pop,
+      ),
+      Paint()
+        ..color = (style.second ?? Colors.white)
+            .withValues(alpha: alpha * .8 * pop)
+        ..style = PaintingStyle.fill,
+    );
+  }
+
+  /// Ondas na água: anéis achatados que abrem e uma crista na frente.
+  void _ripple(Canvas canvas, double s, double grow, double alpha) {
+    for (var i = 0; i < 3; i++) {
+      final k = (grow - i * .2).clamp(0.0, 1.0);
+      if (k <= 0) continue;
+      final w = (8 + 24 * k) * s;
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(w * .5, 7 * s),
+          width: w,
+          height: (2.5 + 5 * k) * s,
+        ),
+        _paint(style.main, 1.4 * s, alpha * (1 - k) * .9),
+      );
+    }
+    final crest = Path()
+      ..moveTo(0, 7 * s)
+      ..quadraticBezierTo(10 * s, 1.5 * s, 20 * s, 7 * s)
+      ..quadraticBezierTo(28 * s, 11 * s, 36 * s, 7 * s);
+    canvas.drawPath(
+      crest,
+      _paint(style.second ?? style.main, 2 * s * style.weight, alpha),
+    );
+  }
+
+  /// Sol nascendo: metade do sol atrás da linha do horizonte.
+  void _sunset(Canvas canvas, double s, double grow, double alpha) {
+    final r = (4 + 5 * grow) * s;
+    final center = Offset(10 * s, 9 * s);
+    final sun = Paint()
+      ..color = style.main.withValues(alpha: alpha)
+      ..style = PaintingStyle.fill;
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, 0, 40 * s, 9 * s));
+    canvas.drawCircle(center, r, sun);
+    canvas.restore();
+    canvas.drawLine(
+      Offset(0, 9 * s),
+      Offset((16 + 18 * grow) * s, 9 * s),
+      _paint(style.second ?? style.main, 1.8 * s, alpha),
+    );
+    if (grow > .5) {
+      for (var i = 0; i < 3; i++) {
+        final a = math.pi + i * math.pi / 4;
+        canvas.drawLine(
+          center + Offset(math.cos(a), math.sin(a)) * r * 1.3,
+          center + Offset(math.cos(a), math.sin(a)) * r * 1.8,
+          _paint(style.main, 1.2 * s, alpha * .7),
+        );
+      }
+    }
+  }
+
+  /// Samambaia: haste curvada com folhinhas dos dois lados.
+  void _fern(Canvas canvas, double s, double grow, double alpha) {
+    final len = (16 + 16 * grow) * s;
+    final stem = Path()
+      ..moveTo(0, 10 * s)
+      ..quadraticBezierTo(len * .4, 8 * s, len, 2 * s);
+    canvas.drawPath(stem, _paint(style.main, 1.4 * s, alpha));
+    final leaf = _paint(style.main, 1.2 * s, alpha * .9);
+    for (var i = 1; i <= 4; i++) {
+      final k = i / 4;
+      final x = len * k;
+      final y = 10 * s - 8 * s * k * k;
+      canvas.drawLine(Offset(x, y), Offset(x - 2.2 * s, y - 4.4 * s), leaf);
+      canvas.drawLine(Offset(x, y), Offset(x + 3 * s, y - 3.4 * s), leaf);
+      canvas.drawLine(Offset(x - 1 * s, y - 2 * s), Offset(x - 3.4 * s, y - 5 * s), leaf);
+      canvas.drawLine(Offset(x + 1 * s, y - 1.6 * s), Offset(x + 3.4 * s, y - 4.4 * s), leaf);
+    }
+  }
+
+  /// Planeta com anel: o anel gira e uma lua pequena o acompanha.
+  void _orbit(Canvas canvas, double s, double grow, double alpha) {
+    final center = Offset(12 * s, 6 * s);
+    final rx = (7 + 5 * grow) * s;
+    final ry = rx * .38;
+    canvas.drawOval(
+      Rect.fromCenter(center: center, width: rx * 2, height: ry * 2),
+      _paint(style.second ?? style.main, 1.2 * s, alpha * .8),
+    );
+    canvas.drawCircle(
+      center,
+      (3 + 1.5 * grow) * s,
+      Paint()
+        ..color = style.main.withValues(alpha: alpha)
+        ..style = PaintingStyle.fill,
+    );
+    final a = grow * math.pi * 2;
+    canvas.drawCircle(
+      center + Offset(math.cos(a) * rx, math.sin(a) * ry),
+      1.5 * s,
+      Paint()
+        ..color = (style.second ?? style.main).withValues(alpha: alpha)
+        ..style = PaintingStyle.fill,
+    );
+  }
+
+  /// Estrela de quatro pontas que abre com brilho.
+  void _star(Canvas canvas, double s, double grow, double alpha) {
+    final r = (3 + 5 * grow) * s;
+    final c = Offset(9 * s, 6 * s);
+    final path = Path()
+      ..moveTo(c.dx, c.dy - r)
+      ..quadraticBezierTo(c.dx + r * .18, c.dy - r * .18, c.dx + r, c.dy)
+      ..quadraticBezierTo(c.dx + r * .18, c.dy + r * .18, c.dx, c.dy + r)
+      ..quadraticBezierTo(c.dx - r * .18, c.dy + r * .18, c.dx - r, c.dy)
+      ..quadraticBezierTo(c.dx - r * .18, c.dy - r * .18, c.dx, c.dy - r)
+      ..close();
+    if (style.glow > 0) {
+      canvas.drawPath(
+        path,
+        _paint(style.main, 4 * s, alpha * .4, glow: style.glow * s),
+      );
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = style.main.withValues(alpha: alpha)
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawCircle(
+      c,
+      1.2 * s,
+      Paint()
+        ..color = (style.second ?? Colors.white).withValues(alpha: alpha)
+        ..style = PaintingStyle.fill,
+    );
+  }
+
+  /// Lua crescente se desenhando, feito de dois círculos.
+  void _crescent(Canvas canvas, double s, double grow, double alpha) {
+    final r = (4 + 4 * grow) * s;
+    final outer = Path()
+      ..addOval(Rect.fromCircle(center: Offset(8 * s, 6 * s), radius: r));
+    final inner = Path()
+      ..addOval(
+        Rect.fromCircle(center: Offset(11 * s, 5 * s), radius: r * .92),
+      );
+    final moon = Path.combine(PathOperation.difference, outer, inner);
+    if (style.glow > 0) {
+      canvas.drawPath(
+        moon,
+        _paint(style.main, 3.4 * s, alpha * .45, glow: style.glow * s),
+      );
+    }
+    canvas.drawPath(
+      moon,
+      Paint()
+        ..color = style.main.withValues(alpha: alpha)
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawCircle(
+      Offset(11 * s, 2.4 * s),
+      1.2 * s,
+      Paint()
+        ..color = (style.second ?? Colors.white).withValues(alpha: alpha * .9)
+        ..style = PaintingStyle.fill,
+    );
+  }
+
+  /// Bola de chiclete: massa macia com listra branca que estica.
+  void _gum(Canvas canvas, double s, double grow, double alpha) {
+    final rx = (6 + 9 * grow) * s;
+    final wobble = 1 + .12 * math.sin(t * math.pi * 6);
+    final rect = Rect.fromCenter(
+      center: Offset(rx * .7, 6 * s),
+      width: rx * 2,
+      height: rx * 1.35 * wobble,
+    );
+    canvas.drawOval(
+      rect,
+      Paint()
+        ..color = style.main.withValues(alpha: alpha)
+        ..style = PaintingStyle.fill,
+    );
+    final stripe = Path()
+      ..moveTo(rect.left + rx * .4, rect.center.dy)
+      ..quadraticBezierTo(
+        rect.center.dx,
+        rect.top + rx * .2,
+        rect.right - rx * .4,
+        rect.center.dy,
+      );
+    canvas.drawPath(
+      stripe,
+      _paint(style.second ?? Colors.white, 1.6 * s, alpha * .9),
+    );
+  }
+
+  /// Ramo de lavanda: haste com botões no topo, balançando.
+  void _sprig(Canvas canvas, double s, double grow, double alpha) {
+    final sway = math.sin(t * math.pi * 4) * 2 * s;
+    final top = Offset((6 + 10 * grow) * s + sway, 1.5 * s);
+    final base = Offset(2 * s, 10 * s);
+    final stem = Path()
+      ..moveTo(base.dx, base.dy)
+      ..quadraticBezierTo(5 * s + sway * .4, 5 * s, top.dx, top.dy);
+    canvas.drawPath(stem, _paint(style.second ?? style.main, 1.4 * s, alpha));
+    for (var i = 0; i < 4; i++) {
+      final k = i / 3;
+      final o = Offset.lerp(Offset(5 * s, 5 * s), top, k)!;
+      canvas.drawOval(
+        Rect.fromCenter(center: o, width: 2.6 * s, height: 4 * s),
+        Paint()
+          ..color = style.main.withValues(alpha: alpha * (.7 + .3 * k))
+          ..style = PaintingStyle.fill,
+      );
+    }
+  }
+
+  /// Vapor do café: duas linhas onduladas subindo do copo.
+  void _steam(Canvas canvas, double s, double grow, double alpha) {
+    canvas.drawLine(
+      Offset(0, 10 * s),
+      Offset((14 + 12 * grow) * s, 10 * s),
+      _paint(style.second ?? style.main, 1.6 * s, alpha * .9),
+    );
+    for (var i = 0; i < 2; i++) {
+      final x = (4 + i * 7) * s;
+      final path = Path()..moveTo(x, 8 * s);
+      final lift = (4 + 5 * grow) * s;
+      path.cubicTo(
+        x - 2.4 * s,
+        8 * s - lift * .35,
+        x + 2.4 * s,
+        8 * s - lift * .65,
+        x,
+        8 * s - lift,
+      );
+      canvas.drawPath(path, _paint(style.main, 1.3 * s, alpha * .8));
+    }
+  }
+
+  /// Par de folhas de menta num cabinho curto.
+  void _leaf(Canvas canvas, double s, double grow, double alpha) {
+    final len = (6 + 8 * grow) * s;
+    canvas.drawLine(
+      Offset(2 * s, 10 * s),
+      Offset(2 * s, 10 * s - len),
+      _paint(style.second ?? style.main, 1.3 * s, alpha),
+    );
+    final top = Offset(2 * s, 10 * s - len);
+    final leaf = Paint()
+      ..color = style.main.withValues(alpha: alpha * .9)
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(
+      Path()
+        ..moveTo(top.dx, top.dy)
+        ..quadraticBezierTo(top.dx - 7 * s, top.dy - 2 * s, top.dx - 4 * s, top.dy + 4 * s)
+        ..quadraticBezierTo(top.dx - 1 * s, top.dy + 3 * s, top.dx, top.dy)
+        ..close(),
+      leaf,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(top.dx, top.dy + 4 * s)
+        ..quadraticBezierTo(top.dx + 7 * s, top.dy + 2 * s, top.dx + 4 * s, top.dy + 8 * s)
+        ..quadraticBezierTo(top.dx + 1 * s, top.dy + 7 * s, top.dx, top.dy + 4 * s)
+        ..close(),
+      Paint()..color = (style.second ?? style.main).withValues(alpha: alpha * .85)..style = PaintingStyle.fill,
+    );
+  }
+
+  /// Céu da cidade: prédios surgindo e janelas acendendo em blocos.
+  void _skyline(Canvas canvas, double s, double steps, double alpha) {
+    const heights = [7.0, 12.0, 9.0, 5.0];
+    const widths = [6.0, 7.0, 6.0, 5.0];
+    var x = 0.0;
+    for (var i = 0; i < heights.length; i++) {
+      if ((i + 1) / heights.length > steps) break;
+      final h = heights[i] * s;
+      final w = widths[i] * s;
+      final base = 11 * s;
+      canvas.drawRect(
+        Rect.fromLTWH(x, base - h, w, h),
+        Paint()
+          ..color = style.main.withValues(alpha: alpha * .9)
+          ..style = PaintingStyle.fill,
+      );
+      for (var wy = 0; wy < 3; wy++) {
+        for (var wx = 0; wx < 2; wx++) {
+          canvas.drawRect(
+            Rect.fromLTWH(x + 1.4 * s + wx * 3 * s, base - h + 1.5 * s + wy * 2.6 * s, 1.3 * s, 1.3 * s),
+            Paint()
+              ..color = (style.second ?? Colors.white).withValues(alpha: alpha * .85)
+              ..style = PaintingStyle.fill,
+          );
+        }
+      }
+      x += w + 1.5 * s;
+    }
+    canvas.drawLine(
+      Offset(0, 11 * s),
+      Offset(x, 11 * s),
+      _paint(style.main, 1.2 * s, alpha),
+    );
+  }
+
+  /// Lasca de cristal: losango com facetas.
+  void _crystal(Canvas canvas, double s, double grow, double alpha) {
+    final r = (4 + 6 * grow) * s;
+    final c = Offset(9 * s, 6 * s);
+    final shard = Path()
+      ..moveTo(c.dx, c.dy - r * 1.4)
+      ..lineTo(c.dx + r * .8, c.dy)
+      ..lineTo(c.dx, c.dy + r)
+      ..lineTo(c.dx - r * .8, c.dy)
+      ..close();
+    canvas.drawPath(shard, _paint(style.main, 1.4 * s, alpha));
+    canvas.drawLine(
+      Offset(c.dx, c.dy - r * 1.4),
+      Offset(c.dx, c.dy + r),
+      _paint(style.second ?? style.main, 1 * s, alpha * .75),
+    );
+    canvas.drawLine(
+      Offset(c.dx - r * .8, c.dy),
+      Offset(c.dx + r * .8, c.dy),
+      _paint(style.second ?? style.main, 1 * s, alpha * .75),
+    );
+  }
+
+  /// Rodela de limão: casca, gomos e um brilho.
+  void _citrus(Canvas canvas, double s, double grow, double alpha) {
+    final r = (4 + 5 * grow) * s;
+    final c = Offset(9 * s, 6 * s);
+    canvas.drawCircle(c, r, _paint(style.main, 1.4 * s, alpha));
+    canvas.drawCircle(c, r * .78, _paint(style.second ?? style.main, 1 * s, alpha * .8));
+    for (var i = 0; i < 6; i++) {
+      final a = i / 6 * math.pi * 2;
+      canvas.drawLine(
+        c,
+        c + Offset(math.cos(a), math.sin(a)) * r * .78,
+        _paint(style.second ?? style.main, .9 * s, alpha * .7),
+      );
+    }
+  }
+
+  /// Vulcão: montanha com lava subindo e brilho na cratera.
+  void _volcano(Canvas canvas, double s, double grow, double alpha) {
+    final w = (14 + 10 * grow) * s;
+    final top = 3 * s;
+    final mountain = Path()
+      ..moveTo(-2 * s, 11 * s)
+      ..lineTo(w * .45, top)
+      ..lineTo(w * .55, top)
+      ..lineTo(w + 2 * s, 11 * s)
+      ..close();
+    canvas.drawPath(
+      mountain,
+      Paint()
+        ..color = style.main.withValues(alpha: alpha * .35)
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawPath(mountain, _paint(style.main, 1.4 * s, alpha));
+    final lava = Path()
+      ..moveTo(w * .46, top)
+      ..quadraticBezierTo(w * .4, 5 * s, w * .3, 9 * s);
+    if (style.glow > 0) {
+      canvas.drawPath(
+        lava,
+        _paint(style.second ?? style.main, 4 * s, alpha * .5, glow: style.glow * s),
+      );
+    }
+    canvas.drawPath(
+      lava,
+      _paint(style.second ?? style.main, 1.8 * s, alpha),
+    );
+    canvas.drawLine(
+      Offset(w * .42, top - 3 * s * grow),
+      Offset(w * .5, top),
+      _paint(style.second ?? style.main, 1.2 * s, alpha * .8),
+    );
+  }
+
+  /// Floco de neve de seis pontas.
+  void _snow(Canvas canvas, double s, double grow, double alpha) {
+    final r = (3 + 6 * grow) * s;
+    final c = Offset(9 * s, 6 * s);
+    for (var i = 0; i < 6; i++) {
+      final a = i / 6 * math.pi * 2;
+      final tip = c + Offset(math.cos(a), math.sin(a)) * r;
+      canvas.drawLine(c, tip, _paint(style.main, 1.2 * s, alpha));
+      final mid = c + Offset(math.cos(a), math.sin(a)) * r * .55;
+      for (final side in [-1.0, 1.0]) {
+        final b = a + side * .8;
+        canvas.drawLine(
+          mid,
+          mid + Offset(math.cos(b), math.sin(b)) * r * .35,
+          _paint(style.second ?? style.main, .9 * s, alpha * .8),
+        );
+      }
+    }
+  }
+
+  /// Concha da praia: leque com nervuras e uma onda na base.
+  void _shell(Canvas canvas, double s, double grow, double alpha) {
+    final r = (5 + 6 * grow) * s;
+    final c = Offset(9 * s, 9 * s);
+    final shell = Path()
+      ..moveTo(c.dx, c.dy)
+      ..arcTo(Rect.fromCircle(center: c, radius: r), math.pi, math.pi, false)
+      ..close();
+    canvas.drawPath(
+      shell,
+      Paint()
+        ..color = style.main.withValues(alpha: alpha * .3)
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawPath(shell, _paint(style.main, 1.3 * s, alpha));
+    for (var i = 1; i <= 3; i++) {
+      final a = math.pi + i / 4 * math.pi;
+      canvas.drawLine(
+        c,
+        c + Offset(math.cos(a), math.sin(a)) * r,
+        _paint(style.second ?? style.main, .8 * s, alpha * .7),
+      );
+    }
+    final wave = Path()
+      ..moveTo(0, 9 * s)
+      ..quadraticBezierTo(4 * s, 6.5 * s, 8 * s, 9 * s);
+    canvas.drawPath(
+      wave,
+      _paint(style.second ?? style.main, 1.4 * s, alpha * .8),
+    );
+  }
+
+  /// Junco do brejo: duas hastes com espiga e brilho na ponta.
+  void _reed(Canvas canvas, double s, double grow, double alpha) {
+    final sway = math.sin(t * math.pi * 5) * 1.6 * s;
+    for (var i = 0; i < 2; i++) {
+      final x = (5 + i * 6) * s;
+      final h = (6 + 6 * grow) * s + i * 1.5 * s;
+      final top = Offset(x + sway * (i == 0 ? 1 : .7), 10 * s - h);
+      canvas.drawLine(
+        Offset(x, 10 * s),
+        top,
+        _paint(style.main, 1.3 * s, alpha),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: top.translate(0, -2 * s), width: 2.4 * s, height: 4.4 * s),
+        Paint()
+          ..color = style.main.withValues(alpha: alpha)
+          ..style = PaintingStyle.fill,
+      );
+      if (style.glow > 0) {
+        canvas.drawCircle(
+          top.translate(0, -4 * s),
+          1.4 * s,
+          _paint(style.second ?? style.main, 2.4 * s, alpha * .8, glow: style.glow * s),
+        );
+      }
+    }
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(8 * s, 10.5 * s), width: 14 * s, height: 2.4 * s),
+      _paint(style.second ?? style.main, 1 * s, alpha * .6),
+    );
+  }
+
+  /// Balão subindo: cesto, fio balançando e o balão em si.
+  void _balloon(Canvas canvas, double s, double grow, double alpha) {
+    final lift = 4 * s * (1 - grow);
+    final c = Offset(8 * s, 5 * s - lift);
+    final r = (3.4 + 2 * grow) * s;
+    final balloon = Path()
+      ..addOval(Rect.fromCenter(center: c, width: r * 1.7, height: r * 2.1));
+    canvas.drawPath(balloon, _paint(style.main, 1.4 * s, alpha));
+    canvas.drawLine(
+      c.translate(0, r),
+      c.translate(math.sin(t * math.pi * 4) * 1.2 * s, r + 3.4 * s),
+      _paint(style.second ?? style.main, .9 * s, alpha * .8),
+    );
+    canvas.drawRect(
+      Rect.fromCenter(
+        center: c.translate(0, r + 4.2 * s),
+        width: 2.4 * s,
+        height: 1.8 * s,
+      ),
+      Paint()
+        ..color = (style.second ?? style.main).withValues(alpha: alpha)
+        ..style = PaintingStyle.fill,
+    );
   }
 
   @override

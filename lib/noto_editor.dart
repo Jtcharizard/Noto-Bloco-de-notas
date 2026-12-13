@@ -110,6 +110,10 @@ class _EditorPageState extends State<EditorPage>
   /// Fundo reagindo à escrita (4.10.0): intensidade da cena da skin,
   /// de 0 (respirando) a 1 (auge). Repouso em 0,25, o ritmo normal.
   final ValueNotifier<double> _bgIntensity = ValueNotifier(.25);
+
+  /// Um toque a cada letra: o fundo da skin acende e abre um anel de
+  /// energia no ponto do cursor (4.10.6).
+  final ValueNotifier<int> _bgKick = ValueNotifier(0);
   Timer? _bgDecay;
   int _lastBodyLength = 0;
 
@@ -287,6 +291,7 @@ class _EditorPageState extends State<EditorPage>
       if (title.text.length > _titleChars) _lastTypedField = 1;
       if (body.text.length > _bodyChars) _lastTypedField = 0;
       if (widget.store.writingFx) writingFx.pulse();
+      if (widget.store.livingBackground) _bgKick.value++;
     }
     _titleChars = title.text.length;
     _bodyChars = body.text.length;
@@ -304,6 +309,9 @@ class _EditorPageState extends State<EditorPage>
     }
     setState(() {});
   }
+
+  /// Centro do cursor, para a cena do fundo reagir ali.
+  Offset? _caretFocus() => _caretRect()?.center;
 
   /// Posição do cursor na tela, para a marca desenhar ali.
   Rect? _caretRect() {
@@ -3844,6 +3852,7 @@ class _EditorPageState extends State<EditorPage>
     body.removeListener(_watchTyping);
     _bgDecay?.cancel();
     _bgIntensity.dispose();
+    _bgKick.dispose();
     writingFx.dispose();
     editorScroll.dispose();
     title.dispose();
@@ -4002,6 +4011,10 @@ class _EditorPageState extends State<EditorPage>
                 intensity: widget.store.livingBackground
                     ? _bgIntensity
                     : null,
+                // Um toque por letra: o fundo acende no cursor e abre
+                // anéis de energia na cor do tema.
+                kick: widget.store.livingBackground ? _bgKick : null,
+                focus: _caretFocus,
               ),
             if (selectedWallpaper != null)
               ImageFiltered(

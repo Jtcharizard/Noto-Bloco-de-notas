@@ -17,16 +17,16 @@ jobs:
       - name: Baixar projeto
         uses: actions/checkout@v5
 
-      - name: Extrair Noto 4.10.5 do ZIP
+      - name: Extrair Noto 4.10.6 do ZIP
         if: true
         run: |
           set -euo pipefail
-          test -f Noto-4.10.5.zip
-          mkdir -p "$RUNNER_TEMP/noto-415"
-          unzip -q Noto-4.10.5.zip -d "$RUNNER_TEMP/noto-415"
-          project_dir="$(find "$RUNNER_TEMP/noto-415" -type f -name pubspec.yaml -print -quit | xargs -r dirname)"
+          test -f Noto-4.10.6.zip
+          mkdir -p "$RUNNER_TEMP/noto-416"
+          unzip -q Noto-4.10.6.zip -d "$RUNNER_TEMP/noto-416"
+          project_dir="$(find "$RUNNER_TEMP/noto-416" -type f -name pubspec.yaml -print -quit | xargs -r dirname)"
           if [ -z "$project_dir" ] || [ ! -f "$project_dir/pubspec.yaml" ]; then
-            echo "::error::Não encontrei pubspec.yaml dentro de Noto-4.10.5.zip"
+            echo "::error::Não encontrei pubspec.yaml dentro de Noto-4.10.6.zip"
             exit 1
           fi
           echo "Projeto encontrado em: $project_dir"

@@ -6,6 +6,10 @@ import 'package:flutter/scheduler.dart';
 
 import 'noto_skins.dart';
 
+/// Família de cena, para o fundo reagir à escrita do jeito certo:
+/// água abre ondas, céu acende, chão pulsa.
+enum _SceneMood { water, light, ground }
+
 /// Cenas de fundo das skins (4.7.1): cada skin tem uma cena própria que
 /// preenche a tela inteira, com cores fixas do tema (não usa a cor de
 /// destaque, para o limão ser amarelo e a floresta ser verde sempre).
@@ -19,6 +23,8 @@ class SkinScenePainter extends CustomPainter {
     required this.surface,
     required this.raised,
     required this.muted,
+    this.energy = 0,
+    this.focus,
     int? period,
   }) : period = period ?? dayPeriod(DateTime.now());
 
@@ -29,6 +35,14 @@ class SkinScenePainter extends CustomPainter {
   final Color surface;
   final Color raised;
   final Color muted;
+
+  /// Faísca da escrita (0 a 1): 1 no instante da letra, cai sozinho
+  /// depois. A cena responde com um anel de energia no ponto do cursor,
+  /// como se o fundo sentisse a caneta.
+  final double energy;
+
+  /// Onde a pessoa está escrevendo, nas coordenadas da cena.
+  final Offset? focus;
 
   /// 0 = manhã, 1 = tarde, 2 = noite: a Pixelada e a Floresta mudam
   /// de arte conforme a hora do dia.
@@ -70,14 +84,80 @@ class SkinScenePainter extends CustomPainter {
 
   void _glow(Canvas c, Offset center, double r, Color color) {
     if (r <= 0) return;
+    // A escrita acende a cena um pouco: todo brilho cresce com a faísca.
+    final rr = r * (1 + energy * .35);
+    final lit = color.withValues(
+      alpha: (color.a * (1 + energy * .5)).clamp(0.0, 1.0),
+    );
     c.drawCircle(
       center,
-      r,
+      rr,
       Paint()
         ..shader = RadialGradient(
-          colors: [color, color.withValues(alpha: 0)],
-        ).createShader(Rect.fromCircle(center: center, radius: r)),
+          colors: [lit, lit.withValues(alpha: 0)],
+        ).createShader(Rect.fromCircle(center: center, radius: rr)),
     );
+  }
+
+  /// Como o fundo sente a escrita: água abre ondas, céu acende, chão pulsa.
+  _SceneMood get _mood {
+    switch (scene) {
+      case SkinScene.sea:
+      case SkinScene.beach:
+      case SkinScene.rain:
+      case SkinScene.swamp:
+      case SkinScene.frost:
+        return _SceneMood.water;
+      case SkinScene.calm:
+      case SkinScene.pixelSky:
+      case SkinScene.lcd:
+      case SkinScene.neonSign:
+      case SkinScene.soap:
+      case SkinScene.synthwave:
+      case SkinScene.space:
+      case SkinScene.starryNight:
+      case SkinScene.moonClouds:
+      case SkinScene.aurora:
+      case SkinScene.balloons:
+        return _SceneMood.light;
+      default:
+        return _SceneMood.ground;
+    }
+  }
+
+  /// Anéis de energia no ponto onde a pessoa escreveu. Cada família de
+  /// cena responde do seu jeito, mas sempre com a cor do tema.
+  void _reaction(Canvas c, Size s) {
+    final e = energy.clamp(0.0, 1.0);
+    if (e <= .01) return;
+    final at = focus ?? Offset(s.width * .5, s.height * .55);
+    final mood = _mood;
+    final tone = mood == _SceneMood.light ? text : accent;
+    _glow(c, at, s.width * .32 * (.5 + e), tone.withValues(alpha: .16 * e));
+    final rings = mood == _SceneMood.water ? 3 : 2;
+    for (var i = 0; i < rings; i++) {
+      final k = (e - i * .12).clamp(0.0, 1.0);
+      if (k <= 0) continue;
+      final r = s.width * (.1 + (1 - e) * .24) * (1 + i * .55);
+      final paint = _stroke(
+        tone.withValues(alpha: .38 * e * (1 - i * .22)),
+        1.6,
+      );
+      switch (mood) {
+        case _SceneMood.water:
+          c.drawOval(
+            Rect.fromCenter(center: at, width: r * 2, height: r * .8),
+            paint,
+          );
+        case _SceneMood.light:
+          c.drawCircle(at, r * .62, paint);
+        case _SceneMood.ground:
+          c.drawRect(
+            Rect.fromCenter(center: at, width: r * 1.5, height: r * .95),
+            paint,
+          );
+      }
+    }
   }
 
   /// Faixa ondulada preenchida até o fim da tela (mar, dunas, morros).
@@ -215,6 +295,7 @@ class SkinScenePainter extends CustomPainter {
       case SkinScene.balloons:
         _balloons(canvas, size);
     }
+    if (energy > 0) _reaction(canvas, size);
     canvas.restore();
   }
 
@@ -1680,7 +1761,9 @@ class SkinScenePainter extends CustomPainter {
       old.text != text ||
       old.surface != surface ||
       old.raised != raised ||
-      old.muted != muted;
+      old.muted != muted ||
+      old.energy != energy ||
+      old.focus != focus;
 }
 
 
@@ -1697,10 +1780,19 @@ class SkinSceneBackground extends StatefulWidget {
     required this.skin,
     this.scrim = 0,
     this.intensity,
+    this.kick,
+    this.focus,
   });
   final NotoSkin skin;
   final double scrim;
   final ValueListenable<double>? intensity;
+
+  /// Cada letra escrita soma um no contador: a cena acende na hora.
+  final ValueListenable<int>? kick;
+
+  /// Onde o cursor está (coordenadas da tela), para o anel de energia
+  /// aparecer no ponto da escrita.
+  final Offset? Function()? focus;
 
   @override
   State<SkinSceneBackground> createState() => _SkinSceneBackgroundState();
@@ -1716,11 +1808,43 @@ class _SkinSceneBackgroundState extends State<SkinSceneBackground>
   final ValueNotifier<double> _phase = ValueNotifier(0);
   Duration? _lastTick;
 
+  /// Faísca da escrita: sobe para 1 a cada letra e cai sozinha.
+  double _energy = 0;
+  Offset? _focusGlobal;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.kick?.addListener(_onKick);
+  }
+
+  @override
+  void didUpdateWidget(SkinSceneBackground old) {
+    super.didUpdateWidget(old);
+    if (old.kick != widget.kick) {
+      old.kick?.removeListener(_onKick);
+      widget.kick?.addListener(_onKick);
+    }
+  }
+
+  void _onKick() {
+    _focusGlobal = widget.focus?.call() ?? _focusGlobal;
+    _energy = 1;
+    // Cena parada (blocos, papel) também acende: precisa do relógio
+    // rodando enquanto a faísca existe.
+    if (mounted && widget.skin.staticBackground) setState(() {});
+  }
+
   void _tick(Duration elapsed) {
     final last = _lastTick;
     _lastTick = elapsed;
     if (last == null) return;
     final dt = (elapsed - last).inMicroseconds / 1000000;
+    if (_energy > 0) {
+      _energy = math.max(0, _energy - dt * .9);
+      // Cena parada só precisa do relógio enquanto a faísca existe.
+      if (_energy == 0 && widget.skin.staticBackground) setState(() {});
+    }
     final level = widget.intensity?.value.clamp(0.0, 1.0).toDouble();
     // Repouso (0,25) anda no ritmo normal da cena; digitando rápido
     // acelera até pouco mais que o dobro, nunca além disso.
@@ -1731,6 +1855,7 @@ class _SkinSceneBackgroundState extends State<SkinSceneBackground>
 
   @override
   void dispose() {
+    widget.kick?.removeListener(_onKick);
     _ticker.dispose();
     _phase.dispose();
     super.dispose();
@@ -1742,7 +1867,8 @@ class _SkinSceneBackgroundState extends State<SkinSceneBackground>
     final cs = Theme.of(context).colorScheme;
     final pal = skin.palette;
     final reduce = MediaQuery.of(context).disableAnimations;
-    if (!reduce && !skin.staticBackground) {
+    final moving = !reduce && (!skin.staticBackground || _energy > .001);
+    if (moving) {
       if (!_ticker.isActive) {
         _lastTick = null;
         _ticker.start();
@@ -1751,6 +1877,13 @@ class _SkinSceneBackgroundState extends State<SkinSceneBackground>
       _ticker.stop();
     }
     final surface = pal?.surface ?? cs.surface;
+    // Posição do cursor agora, nas coordenadas desta cena.
+    Offset? focusLocal;
+    final focus = _focusGlobal;
+    if (focus != null) {
+      final box = context.findRenderObject() as RenderBox?;
+      if (box != null && box.hasSize) focusLocal = box.globalToLocal(focus);
+    }
     return IgnorePointer(
       child: Stack(
         fit: StackFit.expand,
@@ -1768,6 +1901,8 @@ class _SkinSceneBackgroundState extends State<SkinSceneBackground>
                   surface: surface,
                   raised: pal?.raised ?? cs.surfaceContainer,
                   muted: pal?.muted ?? cs.outline,
+                  energy: reduce ? 0 : _energy,
+                  focus: focusLocal,
                 ),
               ),
             ),

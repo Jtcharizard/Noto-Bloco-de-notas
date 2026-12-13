@@ -942,7 +942,7 @@ void showAboutNoto(BuildContext context) => showAboutDialog(
   context: context,
   applicationName: 'Noto',
   // Manter igual à versão do pubspec.yaml (o número antes do +).
-  applicationVersion: '4.10.5',
+  applicationVersion: '4.10.6',
   applicationIcon: ClipRRect(
     borderRadius: skinRadius(18),
     child: Image.asset('assets/noto_mark.png', width: 68, height: 68),

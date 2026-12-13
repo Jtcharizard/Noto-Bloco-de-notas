@@ -1107,7 +1107,8 @@ class SettingsPage extends StatelessWidget {
         contentPadding: EdgeInsets.zero,
         title: const Text('Fundo reagindo à escrita'),
         subtitle: const Text(
-          'A cena da skin acelera conforme você digita e acalma quando para',
+          'A cena da skin acende no cursor a cada letra, acelera conforme '
+          'você digita e acalma quando para',
         ),
         value: store.livingBackground,
         onChanged: (value) {

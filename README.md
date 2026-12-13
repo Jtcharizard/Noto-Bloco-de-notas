@@ -43,6 +43,11 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
 
+## Novidades da v4.10.6
+
+- **Marca de cada skin, feita para o tema:** as skins que já tinham a marca certa continuam iguais (pixel, game boy, terminal, brutalista, caderno, código, grafite, aurora, deserto, sakura, chuva, outono). As outras ganharam um desenho próprio: letreiro de neon, bolha de sabão, onda no mar, sol nascendo, samambaia, planeta em órbita, estrela, lua crescente, bola de chiclete, ramo de lavanda, vapor de café, folha de menta, prédios acesos, cristal, rodela de limão, vulcão, floco de neve, concha, junco e balão. Nada de partículas: cada marca é um desenho pequeno que abre e some.
+- **Fundo vivo de verdade:** cada letra agora acende a cena da skin no ponto do cursor e abre um anel de energia na cor do tema. Água responde com ondas, céu com brilho, chão com um pulso. A cena também acelera enquanto você digita e acalma quando para. Vale para notas com tema próprio e dá para desligar em Ajustes > Aparência.
+
 ## Novidades da v4.10.5
 
 - **Marca ao escrever:** a cada letra aparece uma marca pequena logo abaixo do cursor, desenhada no estilo da skin da nota. Onda nas skins leves, blocos na Pixelada, LCD no Game Boy, cursor de bloco no Terminal, brilho no Neon, carimbo no Brutalista, tinta no Caderno, bolha nas redondinhas, zigue-zague na Abóbora, cantoneira no Código e chuvisco na Chuva. Ela fica atrás do texto e some sozinha. Dá para desligar em Ajustes > Aparência.
