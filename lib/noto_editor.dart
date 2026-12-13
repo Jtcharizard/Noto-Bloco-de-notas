@@ -3998,11 +3998,10 @@ class _EditorPageState extends State<EditorPage>
         body: Stack(
           fit: StackFit.expand,
           children: [
-            // Nota com tema próprio: a cena animada desse tema vira o
-            // fundo da nota (um véu da cor do tema mantém o texto legível).
-            if (selectedWallpaper == null &&
-                noteColor == null &&
-                widget.note.skin != null)
+            // A cena animada da skin vira o fundo da nota (a dela ou a do
+            // app, quando ela segue o app). Um véu da cor do tema mantém
+            // o texto legível.
+            if (selectedWallpaper == null && noteColor == null)
               SkinSceneBackground(
                 skin: _noteSkin,
                 scrim: .5,

@@ -43,6 +43,11 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
 
+## Novidades da v4.10.7
+
+- **A cena aparece em todas as notas:** notas que seguem a skin do app também ganham o fundo animado, com a cena da skin do app reagindo à escrita.
+- **A animação em si responde:** digitar deixa a cena mais forte, não só mais rápida. Na Chuva cai mais chuva e mais grosso, no Inverno caem mais flocos, na Sakura e no Outono caem mais pétalas e folhas, no Oceano passa mais peixe e sobem mais bolhas, no Espaço e na Cidade acendem mais estrelas e janelas, e assim em cada skin. Quando você para, tudo volta devagar ao normal.
+
 ## Novidades da v4.10.6
 
 - **Marca de cada skin, feita para o tema:** as skins que já tinham a marca certa continuam iguais (pixel, game boy, terminal, brutalista, caderno, código, grafite, aurora, deserto, sakura, chuva, outono). As outras ganharam um desenho próprio: letreiro de neon, bolha de sabão, onda no mar, sol nascendo, samambaia, planeta em órbita, estrela, lua crescente, bola de chiclete, ramo de lavanda, vapor de café, folha de menta, prédios acesos, cristal, rodela de limão, vulcão, floco de neve, concha, junco e balão. Nada de partículas: cada marca é um desenho pequeno que abre e some.

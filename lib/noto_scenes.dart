@@ -56,6 +56,14 @@ class SkinScenePainter extends CustomPainter {
     return v - v.floorToDouble();
   }
 
+  /// Itens a mais que a escrita acrescenta à cena (até [frac] de acréscimo).
+  /// Na chuva isso vira chuva mais forte, no inverno mais flocos.
+  int _extra(int base, [double frac = 1]) => (base * frac * energy).round();
+
+  /// Quanto a escrita acelera um movimento (até [frac] de acréscimo).
+  double _faster(double base, [double frac = .7]) =>
+      base * (1 + energy * frac);
+
   Color _a(int hex, [double alpha = 1]) =>
       Color(hex).withValues(alpha: alpha);
 
@@ -184,7 +192,10 @@ class SkinScenePainter extends CustomPainter {
 
   void _stars(Canvas c, Size s, int n, double frac, Color color, {double twinkle = 2}) {
     for (var i = 0; i < n; i++) {
-      final tw = .35 + .65 * (.5 + .5 * math.sin(t * _tau * twinkle + i * 1.9));
+      final tw =
+          .35 +
+          .65 *
+              (.5 + .5 * math.sin(t * _tau * _faster(twinkle, .8) + i * 1.9));
       c.drawCircle(
         Offset(_r(i, 11) * s.width, _r(i, 12) * s.height * frac),
         .8 + _r(i, 13) * 1.6,
@@ -339,7 +350,7 @@ class SkinScenePainter extends CustomPainter {
       }
     }
     if (period == 2) {
-      for (var i = 0; i < 40; i++) {
+      for (var i = 0; i < 40 + _extra(30); i++) {
         if ((t * 8 + _r(i, 1) * 8).floor() % 4 == 0) continue;
         c.drawRect(Rect.fromLTWH(q(_r(i, 2) * s.width), q(_r(i, 3) * s.height * .6), px / 2, px / 2),
             _fill(_a(0xFFFFFFFF, .8)));
@@ -356,8 +367,8 @@ class SkinScenePainter extends CustomPainter {
     } else {
       disc(s.width * .66, s.height * .07, 10, 0xFFFFE066, 0xFFFFF3A8);
       // Pássaros em "v" batendo asa.
-      for (var i = 0; i < 4; i++) {
-        final x = q(((_r(i, 6) + t) % 1 * 1.3 - .15) * s.width);
+      for (var i = 0; i < 4 + _extra(5); i++) {
+        final x = q(((_r(i, 6) + t * _faster(1, .7)) % 1 * 1.3 - .15) * s.width);
         final y = q(s.height * (.2 + _r(i, 7) * .2));
         final up = (t * 16 + i).floor().isEven ? -px : 0.0;
         final ink = _fill(_a(0xFF10243F));
@@ -382,7 +393,7 @@ class SkinScenePainter extends CustomPainter {
     for (var layer = 0; layer < 2; layer++) {
       final color = _fill(_a(hillColors[layer]));
       final period2 = px * (layer == 0 ? 56 : 28);
-      final shift = q(t * period2 * (layer + 1));
+      final shift = q(t * _faster(period2 * (layer + 1), .8));
       for (var x = -px; x < s.width + px; x += px) {
         final xx = x + shift;
         final h = q(px * (9 - layer * 4) + (math.sin(xx / period2 * _tau) + 1) * px * 4);
@@ -422,7 +433,7 @@ class SkinScenePainter extends CustomPainter {
     c.drawPath(hills, _fill(_a(mid)));
     c.drawRect(Rect.fromLTWH(0, ground, s.width, s.height - ground), _fill(_a(dark)));
     c.drawRect(Rect.fromLTWH(0, ground, s.width, px), _fill(_a(ink)));
-    final scroll = (t * px * 48).floorToDouble() % (px * 8);
+    final scroll = (t * _faster(px * 48, .9)).floorToDouble() % (px * 8);
     for (var row = 0; row < 4; row++) {
       for (var x = -px * 8 - scroll + (row.isOdd ? px * 4 : 0); x < s.width; x += px * 8) {
         c.drawRect(Rect.fromLTWH(x, ground + px * (2 + row * 2), px * 7, px), _fill(_a(ink, .55)));
@@ -452,7 +463,9 @@ class SkinScenePainter extends CustomPainter {
     const tail = 14;
     for (var i = 0; i * col < s.width; i++) {
       final speed = 1 + (_r(i, 2) * 2).floor();
-      final head = ((t * speed + _r(i, 3)) % 1) * (s.height + tail * col);
+      final head =
+          ((t * _faster(speed.toDouble(), .9) + _r(i, 3)) % 1) *
+          (s.height + tail * col);
       for (var k = 0; k < tail; k++) {
         final y = head - k * col;
         if (y < -col || y > s.height) continue;
@@ -491,7 +504,10 @@ class SkinScenePainter extends CustomPainter {
       }
     }
     void tube(Path p, int color, int seed) {
-      final flick = (t * 30 + seed * 7).floor() % 17 == 0 ? .3 : 1.0;
+      final flick =
+          (t * _faster(30, .8) + seed * 7).floor() % (energy > .4 ? 9 : 17) == 0
+              ? .3
+              : 1.0;
       final pulse = (.8 + .2 * math.sin(t * _tau * 2 + seed)) * flick;
       c.drawPath(p, _stroke(_a(color, .30 * pulse), 22)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16));
       c.drawPath(p, _stroke(_a(color, .9 * pulse), 4));
@@ -573,9 +589,9 @@ class SkinScenePainter extends CustomPainter {
   // Bolha: bolhas de sabão grandes subindo, com borda furta-cor.
   void _soap(Canvas c, Size s) {
     _bg(c, s, const [0xFFD9F3FF, 0xFFBFE6FF, 0xFFE8DCFF]);
-    for (var i = 0; i < 14; i++) {
+    for (var i = 0; i < 14 + _extra(20, 1.4); i++) {
       final speed = 1 + (_r(i, 1) * 2).floor();
-      final rise = (_r(i, 2) + t * speed) % 1;
+      final rise = (_r(i, 2) + t * _faster(speed.toDouble(), .6)) % 1;
       final r = 18 + _r(i, 3) * 48;
       final x = _r(i, 4) * s.width + math.sin(t * _tau * 2 + i) * 18;
       final y = s.height + r - rise * (s.height + r * 2);
@@ -624,9 +640,9 @@ class SkinScenePainter extends CustomPainter {
       c.drawCircle(Offset(size * .55, -size * .1), size * .1, _fill(_a(0xFF02182E)));
       c.restore();
     }
-    for (var i = 0; i < 7; i++) {
+    for (var i = 0; i < 7 + _extra(8); i++) {
       final right = i.isEven;
-      final p = (_r(i, 1) + t * (1 + i % 2)) % 1;
+      final p = (_r(i, 1) + t * _faster(1 + i % 2, .6)) % 1;
       final x = (right ? p : 1 - p) * (s.width + 160) - 80;
       fish(Offset(x, s.height * (.25 + _r(i, 2) * .5) + math.sin(t * _tau * 2 + i) * 10), 10 + _r(i, 3) * 14,
           const [0xFFFFB74D, 0xFF4DD0E1, 0xFFFF8A80, 0xFFFFF176][i % 4], right);
@@ -642,8 +658,8 @@ class SkinScenePainter extends CustomPainter {
       c.drawPath(weed, _stroke(_a(i.isEven ? 0xFF1DB37A : 0xFF12805A, .9), 7));
     }
     c.drawPath(_wave(s, s.height * .95, 8, 1.5, t * _tau, amp2: 3), _fill(_a(0xFF021120)));
-    for (var i = 0; i < 12; i++) {
-      final rise = (_r(i, 5) + t * (1 + i % 2)) % 1;
+    for (var i = 0; i < 12 + _extra(20, 1.4); i++) {
+      final rise = (_r(i, 5) + t * _faster(1 + i % 2, .7)) % 1;
       c.drawCircle(
         Offset(_r(i, 7) * s.width + math.sin(t * _tau * 3 + i) * 8, s.height * (1 - rise)),
         3 + _r(i, 8) * 6,
@@ -709,14 +725,14 @@ class SkinScenePainter extends CustomPainter {
       _glow(c, sun, 220, _a(0xFFFFD9A0, .55));
       c.drawCircle(sun, 34, _fill(_a(0xFFFFE8BE)));
       _pines(c, s, s.height * .70, 70, 1, _a(0xFF3F7F6B));
-      for (var i = 0; i < 4; i++) {
-        final x = ((_r(i, 2) + t) % 1 * 2 - .5) * s.width;
+      for (var i = 0; i < 4 + _extra(3); i++) {
+        final x = ((_r(i, 2) + t * _faster(1, .8)) % 1 * 2 - .5) * s.width;
         _glow(c, Offset(x, s.height * (.66 + i * .07)), s.width * .6, _a(0xFFFFFFFF, .16));
       }
       _pines(c, s, s.height * .84, 90, 2, _a(0xFF24594A));
       _pines(c, s, s.height * .98, 120, 3, _a(0xFF0F3329));
-      for (var i = 0; i < 3; i++) {
-        final p = (t + i / 3) % 1;
+      for (var i = 0; i < 3 + _extra(4); i++) {
+        final p = (t * _faster(1, .8) + i / 3) % 1;
         final o = Offset(p * (s.width + 80) - 40, s.height * (.16 + i * .07));
         final flap = math.sin(t * _tau * 8 + i) * 7;
         c.drawPath(
@@ -750,7 +766,7 @@ class SkinScenePainter extends CustomPainter {
       _pines(c, s, s.height * .70, 70, 1, _a(0xFF2A7D4F));
       _pines(c, s, s.height * .84, 90, 2, _a(0xFF1B5E3A));
       _pines(c, s, s.height * .98, 120, 3, _a(0xFF0D3B24));
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < 5 + _extra(6); i++) {
         final o = Offset(s.width * (.12 + i * .19) + math.sin(t * _tau + i * 2) * 36,
             s.height * (.3 + _r(i, 5) * .35) + math.cos(t * _tau * 2 + i) * 22);
         final flap = math.sin(t * _tau * 10 + i).abs();
@@ -770,8 +786,8 @@ class SkinScenePainter extends CustomPainter {
     _glow(c, Offset(s.width * (.3 + .2 * math.sin(t * _tau)), s.height * .72), s.width * .7, _a(0xFFCFFFE6, .12));
     _pines(c, s, s.height * .84, 90, 2, _a(0xFF0F4A34));
     _pines(c, s, s.height * .98, 120, 3, _a(0xFF052A1D));
-    for (var i = 0; i < 18; i++) {
-      final blink = math.max(0.0, math.sin(t * _tau * 3 + i * 2.1));
+    for (var i = 0; i < 18 + _extra(26); i++) {
+      final blink = math.max(0.0, math.sin(t * _tau * _faster(3, .6) + i * 2.1));
       final o = Offset(
         _r(i, 3) * s.width + math.sin(t * _tau + i) * 26,
         s.height * (.35 + _r(i, 4) * .55) + math.cos(t * _tau + i * 1.3) * 18,
@@ -787,7 +803,7 @@ class SkinScenePainter extends CustomPainter {
     _bg(c, s, const [0xFF050816, 0xFF0B1030, 0xFF1A1245]);
     _glow(c, Offset(s.width * .2, s.height * .32), s.width * .8, _a(0xFF7C4DFF, .25));
     _glow(c, Offset(s.width * .85, s.height * .72), s.width * .7, _a(0xFF22D3EE, .15));
-    _stars(c, s, 90, 1, _a(0xFFFFFFFF, .9), twinkle: 3);
+    _stars(c, s, 90 + _extra(80), 1, _a(0xFFFFFFFF, .9), twinkle: 3);
     final p = Offset(s.width * .7, s.height * .24);
     const r = 60.0;
     c.save();
@@ -831,7 +847,7 @@ class SkinScenePainter extends CustomPainter {
     c.drawCircle(const Offset(6, 0), 5.5, _stroke(_a(0xFFB8C4E8), 1.5));
     c.restore();
     // Cometa.
-    final p2 = (t * 2) % 1;
+    final p2 = (t * _faster(2, .8)) % 1;
     if (p2 < .5) {
       final k = p2 / .5;
       final head = Offset(s.width * (1.05 - k * 1.1), s.height * (.04 + k * .45));
@@ -853,13 +869,13 @@ class SkinScenePainter extends CustomPainter {
       for (var k = 1; k <= 6; k++) {
         final r = k * 13.0 + i * 5;
         final rect = Rect.fromCircle(center: center, radius: r);
-        final a0 = t * _tau * (i.isEven ? 1 : -1) + k * .7;
+        final a0 = t * _tau * _faster(i.isEven ? 1 : -1, .6) + k * .7;
         c.drawArc(rect, a0, 2.2, false, _stroke(_a(k.isEven ? 0xFF7FB2FF : 0xFFBFD9FF, .5), 5));
         c.drawArc(rect, a0 + 3.2, 1.6, false, _stroke(_a(0xFFFFE27A, .35), 4));
       }
     }
-    for (var i = 0; i < 11; i++) {
-      final tw = .6 + .4 * math.sin(t * _tau * 2 + i * 1.9);
+    for (var i = 0; i < 11 + _extra(10); i++) {
+      final tw = .6 + .4 * math.sin(t * _tau * _faster(2, .8) + i * 1.9);
       final o = Offset(_r(i, 1) * s.width, _r(i, 2) * s.height * .6);
       final r = 6 + _r(i, 3) * 8;
       _glow(c, o, r * 4 * tw, _a(0xFFFFE27A, .55));
@@ -893,15 +909,15 @@ class SkinScenePainter extends CustomPainter {
   // passando na frente.
   void _moonClouds(Canvas c, Size s) {
     _bg(c, s, const [0xFF04050A, 0xFF0A0F22, 0xFF121A36]);
-    _stars(c, s, 70, 1, _a(0xFFE8ECF7, .85), twinkle: 3);
+    _stars(c, s, 70 + _extra(60), 1, _a(0xFFE8ECF7, .85), twinkle: 3);
     final moon = Offset(s.width * .7, s.height * .16);
     _glow(c, moon, 200, _a(0xFF93C5FD, .22));
     c.drawCircle(moon, 54, _fill(_a(0xFFEEF2FB)));
     for (final cr in const [[-18.0, -12.0, 11.0], [14.0, 8.0, 15.0], [-6.0, 24.0, 8.0], [22.0, -22.0, 6.0]]) {
       c.drawCircle(moon.translate(cr[0], cr[1]), cr[2], _fill(_a(0xFFC9D2E6)));
     }
-    for (var i = 0; i < 5; i++) {
-      final x = ((_r(i, 3) + t * (1 + i % 2)) % 1 * 1.8 - .4) * s.width;
+    for (var i = 0; i < 5 + _extra(4); i++) {
+      final x = ((_r(i, 3) + t * _faster(1 + i % 2, .8)) % 1 * 1.8 - .4) * s.width;
       _cloud(c, Offset(x, s.height * (.1 + i * .17)), 1.1 + _r(i, 4), _a(0xFF1C2647, .85));
     }
     c.drawPath(_wave(s, s.height * .93, 10, 1, 2, amp2: 4), _fill(_a(0xFF02030A)));
@@ -912,8 +928,8 @@ class SkinScenePainter extends CustomPainter {
   void _gum(Canvas c, Size s) {
     _bg(c, s, const [0xFFFF9ACB, 0xFFFF7DBA, 0xFFFFA6D5]);
     const candy = [0xFFFFFFFF, 0xFF7FE3FF, 0xFFFFE066, 0xFFB388FF, 0xFF7CFFB2];
-    for (var i = 0; i < 34; i++) {
-      final fall = (_r(i, 1) + t * (1 + i % 2)) % 1;
+    for (var i = 0; i < 34 + _extra(40, 1.2); i++) {
+      final fall = (_r(i, 1) + t * _faster(1 + i % 2, .8)) % 1;
       final o = Offset(_r(i, 3) * s.width, fall * (s.height + 30) - 15);
       final a = _r(i, 4) * _tau + t * _tau * 2;
       c.drawLine(o, o + Offset(math.cos(a), math.sin(a)) * 14, _stroke(_a(candy[i % 5], .9), 6));
@@ -955,7 +971,7 @@ class SkinScenePainter extends CustomPainter {
     c.drawRect(Rect.fromLTWH(0, 0, 40, s.height), _fill(_a(0xFF161B22)));
     const lh = 26.0;
     const rows = 40;
-    final scroll = t * lh * rows;
+    final scroll = t * _faster(lh * rows, .9);
     const syntax = [0xFFFF7B72, 0xFF79C0FF, 0xFFA5D6FF, 0xFF7EE787, 0xFFD2A8FF, 0xFFE6EDF3, 0xFFFFA657];
     for (var row = -1; row * lh < s.height + lh; row++) {
       final idx = (row + (scroll / lh).floor()) % rows;
@@ -1010,7 +1026,7 @@ class SkinScenePainter extends CustomPainter {
         }
       }
     }
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 3 + _extra(3); i++) {
       final o = Offset(s.width * (.2 + i * .3) + math.sin(t * _tau + i * 2) * 40, s.height * (.4 + i * .08) + math.cos(t * _tau * 2 + i) * 24);
       final flap = math.sin(t * _tau * 10 + i).abs();
       final wing = _fill(_a(const [0xFFFFB74D, 0xFFFF80AB, 0xFFFFFFFF][i]));
@@ -1024,8 +1040,8 @@ class SkinScenePainter extends CustomPainter {
   void _coffee(Canvas c, Size s) {
     _bg(c, s, const [0xFF2B1A12, 0xFF3A2318, 0xFF24140D]);
     _glow(c, Offset(s.width * .5, s.height * .8), s.width * .9, _a(0xFFD7A05A, .2));
-    for (var i = 0; i < 14; i++) {
-      final o = Offset(_r(i, 1) * s.width, _r(i, 2) * s.height * .75 + math.sin(t * _tau + i) * 8);
+    for (var i = 0; i < 14 + _extra(10); i++) {
+      final o = Offset(_r(i, 1) * s.width, _r(i, 2) * s.height * .75 + math.sin(t * _tau * _faster(1, .7) + i) * 8);
       c.save();
       c.translate(o.dx, o.dy);
       c.rotate(_r(i, 3) * _tau + t * _tau * (i.isEven ? 1 : -1));
@@ -1075,13 +1091,13 @@ class SkinScenePainter extends CustomPainter {
   // Menta: folhas grandes de hortelã caindo girando, com bolhas.
   void _mint(Canvas c, Size s) {
     _bg(c, s, const [0xFFE6FFF2, 0xFFD9FBE9, 0xFFB8F3D6]);
-    for (var i = 0; i < 10; i++) {
-      final rise = (_r(i, 7) + t) % 1;
+    for (var i = 0; i < 10 + _extra(14); i++) {
+      final rise = (_r(i, 7) + t * _faster(1, .8)) % 1;
       final r = 6 + _r(i, 9) * 14;
       c.drawCircle(Offset(_r(i, 8) * s.width, (s.height + 2 * r) * (1 - rise) - r), r, _fill(_a(0xFFFFFFFF, .6)));
     }
-    for (var i = 0; i < 14; i++) {
-      final fall = (_r(i, 1) + t * (1 + i % 2)) % 1;
+    for (var i = 0; i < 14 + _extra(16); i++) {
+      final fall = (_r(i, 1) + t * _faster(1 + i % 2, .7)) % 1;
       final o = Offset(_r(i, 3) * s.width + math.sin(t * _tau * 2 + i) * 36, fall * (s.height + 120) - 60);
       final sz = 1.4 + _r(i, 4) * 1.4;
       c.save();
@@ -1138,7 +1154,10 @@ class SkinScenePainter extends CustomPainter {
       for (var row = 0; row < rows; row++) {
         for (var col = 0; col < 3; col++) {
           final k = i * 100 + row * 10 + col;
-          final lit = ((t * 3 + _r(k, 4)).floor() + (_r(k, 3) * 3).floor()) % 3 != 0;
+          final lit =
+              ((t * 3 + _r(k, 4)).floor() + (_r(k, 3) * 3).floor()) %
+                  (3 + (energy * 2).round()) !=
+              0;
           c.drawRect(
             Rect.fromLTWH(x0 + 9 + col * (bw - 18) / 3, top + 12 + row * 24, (bw - 18) / 3 - 5, 13),
             _fill(_a(lit ? (k % 5 == 0 ? 0xFF9BE7FF : 0xFFFFC857) : 0xFF171C40)),
@@ -1150,9 +1169,9 @@ class SkinScenePainter extends CustomPainter {
     for (var x = -40.0 + (t * 160) % 40; x < s.width; x += 40) {
       c.drawRect(Rect.fromLTWH(x, road + (s.height - road) / 2 - 1, 18, 2.5), _fill(_a(0xFFFFFFFF, .35)));
     }
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 4 + _extra(4); i++) {
       final right = i.isEven;
-      final p = (t * (1 + i % 2) + _r(i, 7)) % 1;
+      final p = (t * _faster(1 + i % 2, .9) + _r(i, 7)) % 1;
       final x = (right ? p : 1 - p) * (s.width + 160) - 80;
       final y = road + (s.height - road) * (right ? .28 : .74);
       final color = right ? 0xFFFFF3C4 : 0xFFFF4D4D;
@@ -1177,7 +1196,7 @@ class SkinScenePainter extends CustomPainter {
     ice.close();
     c.drawPath(ice, Paint()
       ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_a(0xFF7CC4EE), _a(0xFFBDE4F8, .6)]).createShader(Rect.fromLTWH(0, 0, s.width, 120)));
-    for (var i = 0; i < 9; i++) {
+    for (var i = 0; i < 9 + _extra(10); i++) {
       final o = Offset(_r(i, 1) * s.width, s.height * (.2 + _r(i, 2) * .75));
       final r = 26 + _r(i, 3) * 44;
       final paint = _stroke(_a(i.isEven ? 0xFF5BB4E5 : 0xFF8FD0F2, .85), 3);
@@ -1217,7 +1236,7 @@ class SkinScenePainter extends CustomPainter {
     void gear(Offset o, double r, int teeth, double turns) {
       c.save();
       c.translate(o.dx, o.dy);
-      c.rotate(t * _tau * turns);
+      c.rotate(t * _tau * _faster(turns, .8));
       final p = Path();
       for (var i = 0; i < teeth * 2; i++) {
         final a0 = i / (teeth * 2) * _tau;
@@ -1292,8 +1311,8 @@ class SkinScenePainter extends CustomPainter {
         t * _tau * (i.isEven ? 1 : -1) + i,
       );
     }
-    for (var i = 0; i < 10; i++) {
-      final fall = (_r(i, 5) + t * (1 + i % 2)) % 1;
+    for (var i = 0; i < 10 + _extra(12); i++) {
+      final fall = (_r(i, 5) + t * _faster(1 + i % 2, .7)) % 1;
       final o = Offset(_r(i, 6) * s.width, fall * (s.height + 40) - 20);
       c.drawPath(Path()..moveTo(o.dx, o.dy - 12)..quadraticBezierTo(o.dx + 9, o.dy + 4, o.dx, o.dy + 8)..quadraticBezierTo(o.dx - 9, o.dy + 4, o.dx, o.dy - 12), _fill(_a(0xFFFFFFFF, .75)));
     }
@@ -1332,8 +1351,8 @@ class SkinScenePainter extends CustomPainter {
     c.drawPath(_wave(s, s.height * .9, 12, 1.5, t * _tau, amp2: 5), _fill(_a(0xFFE8491D)));
     c.drawPath(_wave(s, s.height * .94, 9, 2, -t * _tau + 1, amp2: 4), _fill(_a(0xFFFF8A3D)));
     c.drawPath(_wave(s, s.height * .975, 6, 3, t * _tau * 2), _fill(_a(0xFFFFD166)));
-    for (var i = 0; i < 26; i++) {
-      final rise = (_r(i, 1) + t * (1 + i % 3)) % 1;
+    for (var i = 0; i < 26 + _extra(48, 1.6); i++) {
+      final rise = (_r(i, 1) + t * _faster(1 + i % 3, .9)) % 1;
       final o = Offset(_r(i, 3) * s.width + math.sin(t * _tau * 2 + i) * 20, s.height * (1 - rise));
       c.drawCircle(o, 2 + _r(i, 4) * 3, _fill(_a(0xFFFFCC80, 1 - rise)));
     }
@@ -1345,10 +1364,10 @@ class SkinScenePainter extends CustomPainter {
     _bg(c, s, const [0xFF010B14, 0xFF02141F, 0xFF073042]);
     _stars(c, s, 60, .8, _a(0xFFFFFFFF, .8));
     const colors = [0xFF3DFFB0, 0xFF22D3EE, 0xFFB388FF];
-    for (var band = 0; band < 3; band++) {
+    for (var band = 0; band < 3 + _extra(2); band++) {
       for (var x = 0.0; x < s.width; x += 6) {
         final k = x / s.width * _tau;
-        final top = s.height * (.06 + band * .1) + math.sin(k * 1.3 + t * _tau + band) * 46 + math.sin(k * 3.1 - t * _tau * 2) * 16;
+        final top = s.height * (.06 + band * .1) + math.sin(k * 1.3 + t * _tau * _faster(1, .5) + band) * (46 + 26 * energy) + math.sin(k * 3.1 - t * _tau * 2) * 16;
         final h = s.height * .3 + math.sin(k * 2 + t * _tau + band * 2) * 70;
         final r = Rect.fromLTWH(x, top, 6.5, h);
         c.drawRect(r, Paint()
@@ -1419,8 +1438,8 @@ class SkinScenePainter extends CustomPainter {
       c.drawCircle(Offset.zero, r, _stroke(_a(0xFF8D5A24), 2.2));
       c.restore();
     }
-    for (var i = 0; i < 40; i++) {
-      final drift = (_r(i, 1) + t * (1 + i % 3)) % 1;
+    for (var i = 0; i < 40 + _extra(70, 1.4); i++) {
+      final drift = (_r(i, 1) + t * _faster(1 + i % 3, .8)) % 1;
       final y = s.height * (.5 + _r(i, 3) * .5) + math.sin(drift * _tau) * 6;
       c.drawLine(Offset(drift * (s.width + 40) - 20, y), Offset(drift * (s.width + 40) - 4, y - 2), _stroke(_a(0xFFFFF3D6, .8), 2));
     }
@@ -1461,8 +1480,8 @@ class SkinScenePainter extends CustomPainter {
         }
       }
     }
-    for (var i = 0; i < 26; i++) {
-      final fall = (_r(i, 2) + t * (1 + i % 2)) % 1;
+    for (var i = 0; i < 26 + _extra(34, 1.2); i++) {
+      final fall = (_r(i, 2) + t * _faster(1 + i % 2, .6)) % 1;
       final o = Offset(
         (_r(i, 4) * 1.4 - fall * .4) * s.width + math.sin(t * _tau * 2 + i) * 22,
         fall * (s.height + 40) - 20,
@@ -1503,17 +1522,18 @@ class SkinScenePainter extends CustomPainter {
     c.drawLine(Offset(s.width * .86, lamp.dy - 10), lamp.translate(0, -10), _stroke(_a(0xFF0B1118), 5));
     _glow(c, lamp, 130, _a(0xFFFFD27F, .35));
     c.drawCircle(lamp, 9, _fill(_a(0xFFFFE9B0)));
-    for (var i = 0; i < 120; i++) {
-      final fall = (_r(i, 1) + t * (2 + i % 3)) % 1;
-      final len = 14 + _r(i, 3) * 18;
+    // Quanto mais forte a escrita, mais grosso e mais rápido o aguaceiro.
+    for (var i = 0; i < 120 + _extra(160, 1.3); i++) {
+      final fall = (_r(i, 1) + t * _faster(2 + i % 3, .6)) % 1;
+      final len = (14 + _r(i, 3) * 18) * (1 + energy * .45);
       final x = _r(i, 2) * (s.width + 100) - fall * 70;
       final y = fall * (s.height + 40) - 20;
       c.drawLine(Offset(x, y), Offset(x - len * .25, y + len), _stroke(_a(0xFF9FD3F5, .3 + .45 * _r(i, 5)), 1.8));
     }
     c.drawRect(Rect.fromLTWH(0, ground, s.width, s.height - ground), _fill(_a(0xFF0F1822)));
     c.drawOval(Rect.fromCenter(center: Offset(lamp.dx, ground + 22), width: 150, height: 22), _fill(_a(0xFFFFD27F, .14)));
-    for (var i = 0; i < 8; i++) {
-      final p = (t * 3 + _r(i, 5)) % 1;
+    for (var i = 0; i < 8 + _extra(10); i++) {
+      final p = (t * _faster(3, .8) + _r(i, 5)) % 1;
       final o = Offset(_r(i, 6) * s.width, ground + 10 + _r(i, 7) * (s.height - ground - 16));
       c.drawOval(Rect.fromCenter(center: o, width: 10 + p * 60, height: 3 + p * 11), _stroke(_a(0xFF9FD3F5, .6 * (1 - p)), 1.5));
     }
@@ -1539,9 +1559,11 @@ class SkinScenePainter extends CustomPainter {
     c.drawRect(Rect.fromLTWH(base.dx - 20, base.dy - 104, 40, 5), _fill(_a(0xFF1E3A5F)));
     c.drawRect(Rect.fromLTWH(base.dx - 13, base.dy - 126, 26, 24), _fill(_a(0xFF1E3A5F)));
     c.drawLine(base.translate(-18, -66), base.translate(18, -66), _stroke(_a(0xFFE53935), 6));
-    for (var i = 0; i < 60; i++) {
+    for (var i = 0; i < 60 + _extra(90, 1.2); i++) {
       final depth = _r(i, 1);
-      final fall = (_r(i, 2) + t * (1 + (depth * 2).floor())) % 1;
+      final fall =
+          (_r(i, 2) + t * _faster((1 + (depth * 2).floor()).toDouble(), .5)) %
+          1;
       final o = Offset(_r(i, 3) * s.width + math.sin(t * _tau * 2 + i) * (10 + depth * 18), fall * (s.height + 30) - 15);
       final r = 2 + depth * 6;
       c.drawCircle(o, r, _fill(_a(0xFFFFFFFF)));
@@ -1577,8 +1599,8 @@ class SkinScenePainter extends CustomPainter {
     tree(Offset(s.width * .2, s.height * .88), 1.4, 2);
     tree(Offset(s.width * .92, s.height * .9), 1.1, 3);
     c.drawPath(_wave(s, s.height * .95, 8, 1.8, 2), _fill(_a(0xFF8F4A14)));
-    for (var i = 0; i < 26; i++) {
-      final fall = (_r(i, 1) + t * (1 + i % 2)) % 1;
+    for (var i = 0; i < 26 + _extra(34, 1.2); i++) {
+      final fall = (_r(i, 1) + t * _faster(1 + i % 2, .6)) % 1;
       final o = Offset(_r(i, 3) * s.width + math.sin(t * _tau * 2 + i) * 34, fall * (s.height + 80) - 40);
       c.save();
       c.translate(o.dx, o.dy);
@@ -1611,7 +1633,7 @@ class SkinScenePainter extends CustomPainter {
       c.drawPath(_wave(s, seaTop + 8 + i * 22, 5, 2 + i * .5, t * _tau * (i.isEven ? 1 : -1) + i, amp2: 2),
           _fill(_a(const [0xFF0EA5E9, 0xFF38BDF8, 0xFF22B8E8, 0xFF7DD3FC][i])));
     }
-    final reach = math.sin(t * _tau) * 14;
+    final reach = math.sin(t * _tau) * (14 + 10 * energy);
     c.drawPath(_wave(s, s.height * .82 + reach, 7, 1.6, -t * _tau), _fill(_a(0xFFFFFFFF, .9)));
     c.drawPath(_wave(s, s.height * .85 + reach * .5, 8, 1, 2), _fill(_a(0xFFF5DEB3)));
     c.drawPath(_wave(s, s.height * .93, 6, 1.4, 4), _fill(_a(0xFFEBCB94)));
@@ -1672,8 +1694,8 @@ class SkinScenePainter extends CustomPainter {
     }
     c.drawRect(Rect.fromLTWH(0, water, s.width, s.height - water), _fill(_a(0xFF16240C)));
     c.drawRect(Rect.fromLTWH(moon.dx - 30, water, 60, s.height - water), _fill(_a(0xFFC6F56B, .12)));
-    for (var i = 0; i < 4; i++) {
-      final p = (t + i / 4) % 1;
+    for (var i = 0; i < 4 + _extra(8); i++) {
+      final p = (t * _faster(1, .9) + i / 4) % 1;
       final o = Offset(s.width * (.2 + _r(i, 6) * .6), water + 20 + _r(i, 7) * (s.height - water - 30));
       c.drawOval(Rect.fromCenter(center: o, width: 20 + p * 90, height: 5 + p * 16), _stroke(_a(0xFFA3E635, .5 * (1 - p)), 1.6));
     }
@@ -1691,8 +1713,8 @@ class SkinScenePainter extends CustomPainter {
       final x = ((_r(i, 2) + t) % 1 * 2 - .5) * s.width;
       _glow(c, Offset(x, s.height * (.74 + i * .05)), s.width * .5, _a(0xFFD8F5B0, .14));
     }
-    for (var i = 0; i < 14; i++) {
-      final blink = math.max(0.0, math.sin(t * _tau * 3 + i * 2.7));
+    for (var i = 0; i < 14 + _extra(22); i++) {
+      final blink = math.max(0.0, math.sin(t * _tau * _faster(3, .6) + i * 2.7));
       final o = Offset(_r(i, 3) * s.width + math.sin(t * _tau + i) * 24, s.height * (.3 + _r(i, 4) * .5));
       _glow(c, o, 16, _a(0xFFB2FF59, .55 * blink));
       c.drawCircle(o, 2.2, _fill(_a(0xFFE9FFB0, blink)));
@@ -1718,7 +1740,7 @@ class SkinScenePainter extends CustomPainter {
       [0xFF9B5DE5, 0xFFFEE440],
       [0xFF2EC4B6, 0xFFFFFFFF],
     ];
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 5 + _extra(5); i++) {
       final r = 26 + _r(i, 2) * 30;
       final o = Offset(
         s.width * (.14 + i * .185) + math.sin(t * _tau + i * 1.7) * 16,
@@ -1767,8 +1789,9 @@ class SkinScenePainter extends CustomPainter {
 }
 
 
-/// Fundo com a cena de uma skin, animado. Usado no editor quando a nota
-/// tem tema próprio. [scrim] cobre a cena com a cor de fundo da skin
+/// Fundo com a cena de uma skin, animado. Usado no editor com a skin da
+/// nota ou, quando ela segue o app, a skin do app. [scrim] cobre a cena
+/// com a cor de fundo da skin
 /// (0 a 1) para o texto continuar fácil de ler.
 ///
 /// [intensity] é o fundo reagindo à escrita (4.10.0): 0 é a cena quase
@@ -1812,6 +1835,13 @@ class _SkinSceneBackgroundState extends State<SkinSceneBackground>
   double _energy = 0;
   Offset? _focusGlobal;
 
+  /// Quanto tempo a cena está parada. Sem escrita nem mudança de ritmo
+  /// por um tempo, o relógio para: economia de bateria e o quadro fica
+  /// congelado até a próxima letra.
+  double _idleSeconds = 0;
+  bool _paused = false;
+  static const _idleLimit = 10.0;
+
   @override
   void initState() {
     super.initState();
@@ -1830,9 +1860,13 @@ class _SkinSceneBackgroundState extends State<SkinSceneBackground>
   void _onKick() {
     _focusGlobal = widget.focus?.call() ?? _focusGlobal;
     _energy = 1;
-    // Cena parada (blocos, papel) também acende: precisa do relógio
-    // rodando enquanto a faísca existe.
-    if (mounted && widget.skin.staticBackground) setState(() {});
+    _idleSeconds = 0;
+    // Cena parada (blocos, papel) também acende, e a que dormiu acorda:
+    // precisa do relógio rodando de novo.
+    if (mounted && (_paused || widget.skin.staticBackground)) {
+      _paused = false;
+      setState(() {});
+    }
   }
 
   void _tick(Duration elapsed) {
@@ -1844,6 +1878,15 @@ class _SkinSceneBackgroundState extends State<SkinSceneBackground>
       _energy = math.max(0, _energy - dt * .9);
       // Cena parada só precisa do relógio enquanto a faísca existe.
       if (_energy == 0 && widget.skin.staticBackground) setState(() {});
+    }
+    final quiet = _energy == 0 &&
+        (widget.intensity?.value ?? .25) <= .251;
+    _idleSeconds = quiet ? _idleSeconds + dt : 0;
+    if (_idleSeconds > _idleLimit) {
+      _paused = true;
+      _idleSeconds = 0;
+      _ticker.stop();
+      _lastTick = null;
     }
     final level = widget.intensity?.value.clamp(0.0, 1.0).toDouble();
     // Repouso (0,25) anda no ritmo normal da cena; digitando rápido
@@ -1867,7 +1910,8 @@ class _SkinSceneBackgroundState extends State<SkinSceneBackground>
     final cs = Theme.of(context).colorScheme;
     final pal = skin.palette;
     final reduce = MediaQuery.of(context).disableAnimations;
-    final moving = !reduce && (!skin.staticBackground || _energy > .001);
+    final moving =
+        !reduce && !_paused && (!skin.staticBackground || _energy > .001);
     if (moving) {
       if (!_ticker.isActive) {
         _lastTick = null;
