@@ -43,6 +43,12 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
 
+## Novidades da v4.10.9
+
+- **Animação sem pulos:** a cena não muda mais de velocidade no meio do ciclo. Antes, cada letra escrita multiplicava a velocidade do desenho e jogava nuvens, chuva e peixes para outro ponto da tela. Agora o ritmo é fixo e a escrita só acrescenta movimento, como mais brilho e mais partículas.
+- **Marca da escrita sem teleporte:** cada letra tem a sua marca. As marcas antigas terminam o traço onde nasceram, em vez de sumir e reaparecer no cursor novo.
+- **Balões subindo de verdade:** os balões do céu sobem devagar e somem antes de voltar, em vez de balançar para cima e para baixo. A marca de balão também ficou certa: o cesto fica no fim do fio.
+
 ## Novidades da v4.10.8
 
 - **Fundo sem reiniciar a cada letra:** a cena agora esquenta aos poucos com a escrita e esfria devagar. O movimento aumenta enquanto você digita, em vez de recomeçar o ciclo a cada tecla.

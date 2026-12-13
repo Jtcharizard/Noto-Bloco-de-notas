@@ -63,9 +63,11 @@ class SkinScenePainter extends CustomPainter {
   /// Na chuva isso vira chuva mais forte, no inverno mais flocos.
   int _extra(int base, [double frac = 1]) => (base * frac * energy).round();
 
-  /// Quanto a escrita acelera um movimento (até [frac] de acréscimo).
-  double _faster(double base, [double frac = .7]) =>
-      base * (1 + energy * frac);
+  /// Ritmo fixo de um movimento da cena. A escrita não muda a velocidade:
+  /// como o tempo é multiplicado na hora do desenho, mudar o ritmo no
+  /// meio do ciclo jogava o desenho para outro ponto (teleporte). Quem
+  /// reage à escrita soma desenho (mais chuva, mais brilho), nunca tempo.
+  double _faster(double base, [double frac = .7]) => base;
 
   Color _a(int hex, [double alpha = 1]) =>
       Color(hex).withValues(alpha: alpha);
@@ -1743,25 +1745,56 @@ class SkinScenePainter extends CustomPainter {
       [0xFF9B5DE5, 0xFFFEE440],
       [0xFF2EC4B6, 0xFFFFFFFF],
     ];
-    for (var i = 0; i < 5 + _extra(5); i++) {
-      final r = 26 + _r(i, 2) * 30;
+    // Balões subindo devagar: cada um percorre a tela de baixo para cima
+    // e some antes de voltar por baixo, então o ciclo não dá salto. Antes
+    // eles subiam e desciam no mesmo lugar (reverso) e os extras nasciam
+    // fora da tela.
+    for (var i = 0; i < 7; i++) {
+      final p = (_r(i, 5) + t * (.30 + _r(i, 6) * .22)) % 1;
+      final r = 22 + _r(i, 2) * 26;
       final o = Offset(
-        s.width * (.14 + i * .185) + math.sin(t * _tau + i * 1.7) * 16,
-        s.height * (.16 + _r(i, 1) * .46) + math.sin(t * _tau + i) * 24,
+        s.width * (.10 + i * .135) + math.sin(t * _tau + i * 1.7) * 12,
+        s.height * (.98 - p * .96),
       );
+      final vis = math
+          .min(1.0, math.min(p / .10, (1 - p) / .14))
+          .clamp(0.0, 1.0);
+      if (vis <= .01) continue;
+      final top = pairs[i % pairs.length][0];
+      final band = pairs[i % pairs.length][1];
       final env = Rect.fromCenter(center: o, width: r * 2, height: r * 2.3);
-      final basket = Rect.fromCenter(center: o.translate(0, r * 1.75), width: r * .5, height: r * .36);
-      final rope = _stroke(_a(0xFF6B4A2B), 1.4);
+      final basket = Rect.fromCenter(
+        center: o.translate(0, r * 1.75),
+        width: r * .5,
+        height: r * .36,
+      );
+      final rope = _stroke(_a(0xFF6B4A2B, vis), 1.4);
       c.drawLine(o.translate(-r * .6, r * .85), basket.topLeft, rope);
       c.drawLine(o.translate(r * .6, r * .85), basket.topRight, rope);
-      c.drawOval(env, _fill(_a(pairs[i][0])));
+      c.drawOval(env, _fill(_a(top, vis)));
       c.save();
       c.clipPath(Path()..addOval(env));
-      c.drawOval(Rect.fromCenter(center: o, width: r * 1.2, height: r * 2.3), _fill(_a(pairs[i][1])));
-      c.drawOval(Rect.fromCenter(center: o, width: r * .45, height: r * 2.3), _fill(_a(pairs[i][0])));
+      c.drawOval(
+        Rect.fromCenter(center: o, width: r * 1.2, height: r * 2.3),
+        _fill(_a(band, vis)),
+      );
+      c.drawOval(
+        Rect.fromCenter(center: o, width: r * .45, height: r * 2.3),
+        _fill(_a(top, vis)),
+      );
       c.restore();
-      c.drawOval(Rect.fromCenter(center: o.translate(-r * .45, -r * .55), width: r * .3, height: r * .5), _fill(_a(0xFFFFFFFF, .45)));
-      c.drawRRect(RRect.fromRectAndRadius(basket, const Radius.circular(3)), _fill(_a(0xFF8D5A2B)));
+      c.drawOval(
+        Rect.fromCenter(
+          center: o.translate(-r * .45, -r * .55),
+          width: r * .3,
+          height: r * .5,
+        ),
+        _fill(_a(0xFFFFFFFF, .45 * vis)),
+      );
+      c.drawRRect(
+        RRect.fromRectAndRadius(basket, const Radius.circular(3)),
+        _fill(_a(0xFF8D5A2B, vis)),
+      );
     }
     for (var i = 0; i < 3; i++) {
       final p = (t + i / 3) % 1;

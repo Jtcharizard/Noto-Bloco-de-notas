@@ -406,13 +406,23 @@ class WritingFxOverlay extends StatefulWidget {
   State<WritingFxOverlay> createState() => _WritingFxOverlayState();
 }
 
+/// Uma marca viva da escrita: onde nasceu e o controlador do seu traço.
+class _FxMark {
+  _FxMark({required this.caret, required this.ctrl});
+
+  final Rect caret;
+  final AnimationController ctrl;
+}
+
 class _WritingFxOverlayState extends State<WritingFxOverlay>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _anim = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 520),
-  );
-  Rect? _caret;
+    with TickerProviderStateMixin {
+  /// Marcas na tela ao mesmo tempo. Cada letra cria a sua e as antigas
+  /// terminam o traço onde nasceram. Antes havia uma só: a letra nova
+  /// reiniciava a animação e a marca pulava para o cursor (teleporte).
+  final List<_FxMark> _marks = [];
+  static const _maxMarks = 7;
+  static const _markMs = 620;
+  Rect? _lastCaret;
 
   @override
   void initState() {
@@ -432,23 +442,41 @@ class _WritingFxOverlayState extends State<WritingFxOverlay>
   void _onPulse() {
     if (!mounted) return;
     final next = widget.caret();
-    if (next != null) _caret = next;
-    _anim.forward(from: 0);
+    if (next != null) _lastCaret = next;
+    final caret = _lastCaret;
+    if (caret == null) return;
+    final ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: _markMs),
+    );
+    final mark = _FxMark(caret: caret, ctrl: ctrl);
+    ctrl.addStatusListener((status) {
+      if (status == AnimationStatus.completed) _retire(mark);
+    });
+    setState(() {
+      _marks.add(mark);
+      while (_marks.length > _maxMarks) {
+        final old = _marks.removeAt(0);
+        old.ctrl.dispose();
+      }
+    });
+    ctrl.forward();
+  }
+
+  void _retire(_FxMark mark) {
+    if (!mounted) return;
+    if (!_marks.remove(mark)) return;
+    mark.ctrl.dispose();
+    setState(() {});
   }
 
   @override
   void dispose() {
     widget.controller.removeListener(_onPulse);
-    _anim.dispose();
+    for (final mark in _marks) {
+      mark.ctrl.dispose();
+    }
     super.dispose();
-  }
-
-  Rect? _localCaret() {
-    final box = context.findRenderObject() as RenderBox?;
-    final rect = _caret;
-    if (box == null || !box.hasSize || rect == null) return null;
-    final topLeft = box.globalToLocal(rect.topLeft);
-    return Rect.fromLTWH(topLeft.dx, topLeft.dy, rect.width, rect.height);
   }
 
   @override
@@ -459,38 +487,73 @@ class _WritingFxOverlayState extends State<WritingFxOverlay>
     );
     return RepaintBoundary(
       child: AnimatedBuilder(
-        animation: _anim,
-        builder: (_, __) => CustomPaint(
-          size: Size.infinite,
-          painter: _WritingFxPainter(
-            style: style,
-            t: _anim.value,
-            caret: _localCaret(),
-            fontSize: widget.fontSize,
-          ),
-        ),
+        animation: Listenable.merge([for (final m in _marks) m.ctrl]),
+        builder: (context, _) {
+          final box = context.findRenderObject() as RenderBox?;
+          final marks = <_FxMarkPaint>[];
+          for (final mark in _marks) {
+            final topLeft = box != null && box.hasSize
+                ? box.globalToLocal(mark.caret.topLeft)
+                : mark.caret.topLeft;
+            marks.add(
+              _FxMarkPaint(
+                Rect.fromLTWH(
+                  topLeft.dx,
+                  topLeft.dy,
+                  mark.caret.width,
+                  mark.caret.height,
+                ),
+                mark.ctrl.value,
+              ),
+            );
+          }
+          return CustomPaint(
+            size: Size.infinite,
+            painter: _WritingFxPainter(
+              style: style,
+              marks: marks,
+              fontSize: widget.fontSize,
+            ),
+          );
+        },
       ),
     );
   }
 }
 
+/// Marca pronta para pintar: posição na tela e quanto do traço apareceu.
+class _FxMarkPaint {
+  const _FxMarkPaint(this.caret, this.t);
+
+  final Rect caret;
+  final double t;
+}
+
 class _WritingFxPainter extends CustomPainter {
   _WritingFxPainter({
     required this.style,
-    required this.t,
-    required this.caret,
+    required this.marks,
     required this.fontSize,
   });
 
   final WritingFxStyle style;
-  final double t;
-  final Rect? caret;
+  final List<_FxMarkPaint> marks;
   final double fontSize;
+
+  /// Instante da marca que está sendo pintada agora (0 a 1). Os desenhos
+  /// de cada skin leem este valor.
+  double t = 0;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final caret = this.caret;
-    if (caret == null || t <= 0 || t >= 1) return;
+    for (final mark in marks) {
+      if (mark.t > 0 && mark.t < 1) _mark(canvas, size, mark);
+    }
+  }
+
+  void _mark(Canvas canvas, Size size, _FxMarkPaint mark) {
+    t = mark.t;
+    final caret = mark.caret;
     final s = (fontSize / 16).clamp(.8, 2.2);
     final grow = Curves.easeOutCubic.transform((t / .45).clamp(0.0, 1.0));
     final fade = t < .55 ? 1.0 : (1 - (t - .55) / .45).clamp(0.0, 1.0);
@@ -1394,25 +1457,25 @@ class _WritingFxPainter extends CustomPainter {
     );
   }
 
-  /// Balão subindo: cesto, fio balançando e o balão em si.
+  /// Balão subindo: o balão só sobe, o fio balança uma vez devagar e o
+  /// cesto fica no fim do fio. Antes o fio balançava rápido e o cesto
+  /// ficava fora do fio.
   void _balloon(Canvas canvas, double s, double grow, double alpha) {
-    final lift = 4 * s * (1 - grow);
+    final lift = 5 * s * grow;
     final c = Offset(8 * s, 5 * s - lift);
-    final r = (3.4 + 2 * grow) * s;
+    final r = (3.2 + 1.8 * grow) * s;
+    final sway = math.sin(t * math.pi) * 1.8 * s;
     final balloon = Path()
       ..addOval(Rect.fromCenter(center: c, width: r * 1.7, height: r * 2.1));
     canvas.drawPath(balloon, _paint(style.main, 1.4 * s, alpha));
+    final basket = c.translate(sway, r + 3.4 * s);
     canvas.drawLine(
       c.translate(0, r),
-      c.translate(math.sin(t * math.pi * 4) * 1.2 * s, r + 3.4 * s),
+      basket,
       _paint(style.second ?? style.main, .9 * s, alpha * .8),
     );
     canvas.drawRect(
-      Rect.fromCenter(
-        center: c.translate(0, r + 4.2 * s),
-        width: 2.4 * s,
-        height: 1.8 * s,
-      ),
+      Rect.fromCenter(center: basket.translate(0, s), width: 2.4 * s, height: 1.8 * s),
       Paint()
         ..color = (style.second ?? style.main).withValues(alpha: alpha)
         ..style = PaintingStyle.fill,
@@ -1421,5 +1484,5 @@ class _WritingFxPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_WritingFxPainter old) =>
-      old.t != t || old.caret != caret || old.style != style;
+      old.marks != marks || old.style != style;
 }
