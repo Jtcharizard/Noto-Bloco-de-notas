@@ -154,7 +154,10 @@ jobs:
       - name: Compilar APK
         run: |
           set -o pipefail
-          flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/simbolos 2>&1 | tee step.log || { grep -E "(error|warning) •|Error:|Expected:|Actual:|Because|EXCEPTION|Test failed|\[E\]|FAILURE|What went wrong|^e: |^> |Unresolved|Could not" step.log | tail -40 | sed 's/^/::error::/'; exit 1; }
+          # O Maven às vezes responde 429 (muitos pedidos) e o Gradle para.
+          # Tenta de novo antes de marcar o build como falha.
+          build() { flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/simbolos 2>&1 | tee step.log; }
+          build || { echo "::warning::Build falhou; tentando de novo em 30 s"; sleep 30; build; } || { grep -E "(error|warning) •|Error:|Expected:|Actual:|Because|EXCEPTION|Test failed|\[E\]|FAILURE|What went wrong|^e: |^> |Unresolved|Could not" step.log | tail -40 | sed 's/^/::error::/'; exit 1; }
 
       - name: Conferir a assinatura
         run: python3 android_widget/check_signature.py build/app/outputs/flutter-apk/app-*-release.apk
