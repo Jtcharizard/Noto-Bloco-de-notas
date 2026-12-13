@@ -70,8 +70,10 @@ class _AllTasksPageState extends State<AllTasksPage> {
     widget.store.save();
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
+      // 2 segundos, como os outros avisos do app, e dispensa arrastando
+      // para o lado (o tema global já deixa o toast flutuante e lateral).
       SnackBar(
-        duration: const Duration(seconds: 3),
+        duration: const Duration(seconds: 2),
         content: Text(item.done ? 'Tarefa reaberta' : 'Feito: ${item.text}'),
         action: SnackBarAction(
           label: 'Desfazer',

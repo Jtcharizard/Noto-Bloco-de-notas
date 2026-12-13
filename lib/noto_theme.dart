@@ -14,9 +14,12 @@ class NotoPalette {
   static const paperSoft = Color(0xFFFFFFFF);
 }
 
-ThemeData notoTheme(AppStore store, Brightness requested) {
-  final skin = NotoSkin.all[NotoSkin.safeIndex(store.skin)];
-  NotoSkin.current = skin;
+/// [skinIndex] desenha o tema com outra skin sem trocar a do app: é o
+/// que o editor faz quando a nota tem skin própria. Sem ele, vale a skin
+/// do app e `NotoSkin.current` é atualizado, como antes.
+ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
+  final skin = NotoSkin.all[NotoSkin.safeIndex(skinIndex ?? store.skin)];
+  if (skinIndex == null) NotoSkin.current = skin;
   final pal = skin.palette;
   final brightness = pal == null
       ? requested
@@ -122,7 +125,7 @@ ThemeData notoTheme(AppStore store, Brightness requested) {
       color: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: skinRadius(10),
+        borderRadius: skinRadiusFor(skin, 10),
         side: BorderSide(color: line, width: skin.border),
       ),
     ),
@@ -142,7 +145,7 @@ ThemeData notoTheme(AppStore store, Brightness requested) {
       backgroundColor: Colors.transparent,
       selectedColor: accent.withValues(alpha: .10),
       side: BorderSide(color: line, width: skin.border),
-      shape: RoundedRectangleBorder(borderRadius: skinRadius(7)),
+      shape: RoundedRectangleBorder(borderRadius: skinRadiusFor(skin, 7)),
       padding: const EdgeInsets.symmetric(horizontal: 4),
       labelStyle: TextStyle(
         color: text,
@@ -193,7 +196,7 @@ ThemeData notoTheme(AppStore store, Brightness requested) {
         backgroundColor: accent,
         foregroundColor: scheme.onPrimary,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: skinRadius(8)),
+        shape: RoundedRectangleBorder(borderRadius: skinRadiusFor(skin, 8)),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         textStyle: const TextStyle(fontWeight: FontWeight.w700),
       ),
@@ -202,7 +205,7 @@ ThemeData notoTheme(AppStore store, Brightness requested) {
       elevation: 1,
       foregroundColor: scheme.onPrimary,
       backgroundColor: accent,
-      shape: RoundedRectangleBorder(borderRadius: skinRadius(10)),
+      shape: RoundedRectangleBorder(borderRadius: skinRadiusFor(skin, 10)),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       showDragHandle: false,
@@ -210,19 +213,23 @@ ThemeData notoTheme(AppStore store, Brightness requested) {
       modalBackgroundColor: raised,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: skinRad(14)),
+        borderRadius: BorderRadius.vertical(top: skinRadFor(skin, 14)),
       ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: raised,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: skinRadius(12)),
+      shape: RoundedRectangleBorder(borderRadius: skinRadiusFor(skin, 12)),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: dark ? const Color(0xFFEAE3DB) : NotoPalette.ink,
       contentTextStyle: TextStyle(color: dark ? NotoPalette.ink : Colors.white),
-      shape: RoundedRectangleBorder(borderRadius: skinRadius(8)),
+      shape: RoundedRectangleBorder(borderRadius: skinRadiusFor(skin, 8)),
+      // Toasts (SnackBars) dispensam arrastando para o lado, não para
+      // baixo. Vale para todos os SnackBars do app: nenhum deles define
+      // a direção, então todos usam a do tema.
+      dismissDirection: DismissDirection.horizontal,
     ),
   );
 }

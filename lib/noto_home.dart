@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'noto_scenes.dart';
 import 'noto_skins.dart';
 import 'noto_editor.dart';
 import 'noto_extras.dart';
@@ -38,6 +40,12 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int sortOrder = 0;
+
+  // Saudação sorteada do período atual (manhã, tarde, noite ou madrugada):
+  // uma por abertura do app, e outra quando pedir nos Ajustes.
+  NotoGreeting _greeting = NotoGreeting.pick();
+  final _searchFocus = FocusNode();
+
   final Set<String> selectedIds = {};
   void _select(Note note) => setState(() {
     HapticFeedback.selectionClick();
@@ -297,7 +305,7 @@ class _HomeShellState extends State<HomeShell> {
   Future<void> _mergeNotes(List<Note> chosen) async {
     if (chosen.length < 2) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Escolha pelo menos 2 notas para juntar.')),
+        const SnackBar(duration: const Duration(seconds: 2), content: Text('Escolha pelo menos 2 notas para juntar.')),
       );
       return;
     }
@@ -328,7 +336,7 @@ class _HomeShellState extends State<HomeShell> {
       folder: ordered.first.folder,
       tags: tags.toList(),
       checklist: ordered.any((n) => n.checklist),
-      font: widget.store.font,
+      font: widget.store.defaultNoteFont,
       editor: {'tables': tables, 'code': code},
     );
     widget.store.notes.add(merged);
@@ -436,7 +444,7 @@ class _HomeShellState extends State<HomeShell> {
     };
     final undoable = action == 'archive' || action == 'trash';
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      SnackBar(duration: const Duration(seconds: 2),
         content: Text(message),
         action: undoable
             ? SnackBarAction(
@@ -484,6 +492,16 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     _loadCollections();
+    _searchFocus.addListener(() {
+      if (!mounted) return;
+      // A busca "abre" quando o campo ganha foco e "fecha" quando perde
+      // o foco com o texto vazio: o botão Voltar fecha a busca antes de sair.
+      if (_searchFocus.hasFocus) {
+        if (!searching) setState(() => searching = true);
+      } else if (query.isEmpty) {
+        if (searching) setState(() => searching = false);
+      }
+    });
     _listenToQuickWidget();
     _listenToShares();
     _setupShortcuts();
@@ -510,7 +528,7 @@ class _HomeShellState extends State<HomeShell> {
     final at = await widget.store.snoozeReminder(request.$1, request.$2);
     if (!mounted || at == null) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      SnackBar(duration: const Duration(seconds: 2),
         content: Text('Lembrete adiado para ${DateFormat('HH:mm').format(at)}'),
       ),
     );
@@ -532,20 +550,9 @@ class _HomeShellState extends State<HomeShell> {
     updatedAt: DateTime.now(),
     checklist: checklist,
     folder: folder ?? 'Geral',
-    font: widget.store.font,
+    font: widget.store.defaultNoteFont,
     color: widget.store.newNoteColor,
   );
-
-  /// Última nota mexida nos últimos 3 dias, para o "Continuar" do topo.
-  Note? _recentForHero(List<Note> active) {
-    Note? best;
-    final limit = DateTime.now().subtract(const Duration(days: 3));
-    for (final note in active) {
-      if (note.locked || note.updatedAt.isBefore(limit)) continue;
-      if (best == null || note.updatedAt.isAfter(best.updatedAt)) best = note;
-    }
-    return best;
-  }
 
   Future<void> _pickAvatar() async {
     final picked = await pickAvatar(
@@ -582,11 +589,138 @@ class _HomeShellState extends State<HomeShell> {
       body: '',
       updatedAt: now,
       folder: 'Diário',
-      font: widget.store.font,
+      font: widget.store.defaultNoteFont,
       color: widget.store.newNoteColor,
       editor: {'daily': key},
     );
     await _openNote(note, isNew: true);
+  }
+
+  /// Barra de baixo da tela inicial: um caminho só para cada coisa —
+  /// Menu, Buscar, nova nota, Tarefas e Ajustes.
+  Widget _homeBar({required int archived, required int trash}) {
+    final cs = Theme.of(context).colorScheme;
+    final skin = NotoSkin.current;
+    final pending = _active
+        .where((n) => !n.locked)
+        .fold<int>(0, (sum, n) => sum + countPendingTasks(n.body));
+    Widget item(String label, Widget icon, VoidCallback onTap) => Expanded(
+      child: Tooltip(
+        message: label,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SizedBox(height: 28, child: Center(child: icon)),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final onPrimary = cs.primary.computeLuminance() > .4
+        ? const Color(0xFF111111)
+        : Colors.white;
+    final list = widget.store.plusAction == 2;
+    return Material(
+      color: cs.surface,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: skin.hardShadow || skin.glow
+                  ? cs.primary
+                  : cs.outlineVariant,
+              width: skin.border,
+            ),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 68,
+            child: Row(
+              children: [
+                item(
+                  'Menu',
+                  const Icon(Icons.apps_rounded),
+                  () => _openHub(archived: archived, trash: trash),
+                ),
+                item('Buscar', const Icon(Icons.search_rounded), () {
+                  setState(() => searching = true);
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) _searchFocus.requestFocus();
+                  });
+                }),
+                Expanded(
+                  child: Center(
+                    child: Tooltip(
+                      message: list
+                          ? 'Nova lista (segure para nota em branco)'
+                          : 'Nova nota (segure para lista de tarefas)',
+                      child: Material(
+                        color: cs.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: skinRadius(16),
+                          side: skin.hardShadow
+                              ? BorderSide(
+                                  color: cs.onSurface,
+                                  width: skin.border,
+                                )
+                              : BorderSide.none,
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: _createNote,
+                          // Segurar o + cria direto o outro tipo de nota.
+                          onLongPress: () {
+                            HapticFeedback.mediumImpact();
+                            _createNote(direct: list ? 'blank' : 'checklist');
+                          },
+                          child: SizedBox(
+                            width: 60,
+                            height: 48,
+                            child: Icon(
+                              Icons.add_rounded,
+                              size: 30,
+                              color: onPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                item(
+                  'Tarefas',
+                  Badge(
+                    isLabelVisible: pending > 0,
+                    label: Text('$pending'),
+                    child: const Icon(Icons.checklist_rounded),
+                  ),
+                  _openTasks,
+                ),
+                item(
+                  'Ajustes',
+                  const Icon(Icons.settings_outlined),
+                  _openSettings,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   void _openTasks() => Navigator.push(
@@ -604,6 +738,7 @@ class _HomeShellState extends State<HomeShell> {
         if (!mounted) return;
         if (type == 'buscar') {
           setState(() => searching = true);
+          _searchFocus.requestFocus();
           return;
         }
         if (type == 'hoje') {
@@ -698,7 +833,7 @@ class _HomeShellState extends State<HomeShell> {
         body: subject.isNotEmpty ? text : body,
         updatedAt: DateTime.now(),
         folder: folder ?? 'Geral',
-        font: widget.store.font,
+        font: widget.store.defaultNoteFont,
       );
       await _openNote(note, isNew: true);
     } catch (_) {
@@ -713,6 +848,7 @@ class _HomeShellState extends State<HomeShell> {
     _snoozes?.cancel();
     _scroll.dispose();
     _searchController.dispose();
+    _searchFocus.dispose();
     _shareChannel.setMethodCallHandler(null);
     super.dispose();
   }
@@ -934,6 +1070,116 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
+  /// Confirma a fonte da nota nova antes de criar: mostra o padrão com
+  /// uma amostra e deixa trocar na hora, entre as 84 fontes do app.
+  /// A troca vale só para esta nota; o padrão continua o mesmo.
+  /// Retorna null quando a pessoa desiste de criar.
+  Future<int?> _confirmNewNoteFont() async {
+    final store = widget.store;
+    var chosen = store.defaultNoteFont;
+    return showModalBottomSheet<int>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setModalState) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              12,
+              20,
+              MediaQuery.viewPaddingOf(sheetContext).bottom + 20,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Fonte da nota nova',
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'A nota já nasce com a fonte padrão. Dá para trocar '
+                  'só desta vez.',
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
+                    borderRadius: skinRadius(14),
+                  ),
+                  child: Text(
+                    'Minha próxima grande ideia',
+                    style: TextStyle(
+                      fontFamily: NotoAppearance.familyAt(chosen),
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.font_download_outlined),
+                  title: Text(NotoAppearance.fonts[chosen].name),
+                  subtitle: chosen == store.defaultNoteFont
+                      ? const Text('Fonte padrão das notas novas')
+                      : const Text('Só para esta nota'),
+                  trailing: TextButton(
+                    onPressed: () async {
+                      final picked = await showModalBottomSheet<int>(
+                        context: context,
+                        isScrollControlled: true,
+                        useSafeArea: true,
+                        builder: (_) =>
+                            FontPickerSheet(selected: chosen),
+                      );
+                      if (picked != null) {
+                        setModalState(() => chosen = picked);
+                      }
+                    },
+                    child: const Text('Trocar fonte'),
+                  ),
+                ),
+                if (chosen != store.defaultNoteFont)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: () =>
+                          setModalState(() => chosen = store.defaultNoteFont),
+                      child: const Text('Voltar para a padrão'),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(sheetContext),
+                        child: const Text('Cancelar'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => Navigator.pop(sheetContext, chosen),
+                        child: const Text('Criar nota'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _createNote({String? direct}) async {
     final shortcut = direct ??
         switch (widget.store.plusAction) {
@@ -1018,7 +1264,7 @@ class _HomeShellState extends State<HomeShell> {
       if (!mounted) return;
       if (pasted.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Não tem texto copiado.')),
+          const SnackBar(duration: const Duration(seconds: 2), content: Text('Não tem texto copiado.')),
         );
         return;
       }
@@ -1039,6 +1285,9 @@ class _HomeShellState extends State<HomeShell> {
     savedFolders.add(targetFolder);
     savedTags.addAll(targetTags);
     await _saveCollections();
+    // A fonte é confirmada aqui, antes de criar: sem ela, não cria nada.
+    final confirmedFont = await _confirmNewNoteFont();
+    if (confirmedFont == null || !mounted) return;
 
     final note = Note(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
@@ -1048,7 +1297,7 @@ class _HomeShellState extends State<HomeShell> {
       folder: targetFolder,
       tags: targetTags,
       checklist: checklist,
-      font: widget.store.font,
+      font: confirmedFont,
       color: widget.store.newNoteColor,
     );
     await _openNote(note, isNew: true);
@@ -1135,10 +1384,14 @@ class _HomeShellState extends State<HomeShell> {
       ),
     );
     if (selected == null || !mounted) return;
+    // O modelo também passa pela confirmação da fonte, como a nota nova.
+    final confirmedFont = await _confirmNewNoteFont();
+    if (confirmedFont == null || !mounted) return;
     final note = widget.store.noteFromTemplate(
       selected,
       folder: folder ?? 'Geral',
       tags: tag == null ? const [] : [tag!],
+      font: confirmedFont,
     );
     await _openNote(note, isNew: true);
   }
@@ -1713,9 +1966,6 @@ class _HomeShellState extends State<HomeShell> {
 
   /// Menu único da tela inicial: tudo que não é nota fica aqui.
   Future<void> _openHub({required int archived, required int trash}) async {
-    final pending = _active
-        .where((n) => !n.locked)
-        .fold<int>(0, (sum, n) => sum + countPendingTasks(n.body));
     final reminders = widget.store.notes
         .where(
           (n) =>
@@ -1765,9 +2015,8 @@ class _HomeShellState extends State<HomeShell> {
                 crossAxisSpacing: 10,
                 childAspectRatio: 1.15,
                 children: [
+                  tile('sort', Icons.sort_rounded, 'Ordenar'),
                   tile('today', Icons.today_rounded, 'Hoje'),
-                  tile('tasks', Icons.checklist_rounded, 'Tarefas',
-                      pending > 0 ? '$pending' : null),
                   tile('reminders', Icons.notifications_active_outlined,
                       'Lembretes', reminders > 0 ? '$reminders' : null),
                   tile('calendar', Icons.calendar_month_outlined, 'Calendário'),
@@ -1779,7 +2028,6 @@ class _HomeShellState extends State<HomeShell> {
                       trash > 0 ? '$trash' : null),
                   tile('templates', Icons.dashboard_customize_outlined, 'Modelos'),
                   tile('backup', Icons.cloud_upload_outlined, 'Backup'),
-                  tile('settings', Icons.settings_outlined, 'Ajustes'),
                 ],
               ),
             ],
@@ -1790,6 +2038,9 @@ class _HomeShellState extends State<HomeShell> {
     );
     if (!mounted) return;
     switch (choice) {
+      case 'sort':
+        final picked = await pickSortOrderSheet(context, sortOrder);
+        if (picked != null && mounted) _applySortOrder(picked);
       case 'today':
         _openToday();
       case 'tasks':
@@ -1823,9 +2074,173 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
+  /// Aplica a ordem escolhida (no menu ⋯ ou nos Ajustes) e guarda para
+  /// as próximas aberturas, no mesmo lugar de antes ('notoSortOrder').
+  Future<void> _applySortOrder(int value) async {
+    setState(() => sortOrder = value);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('notoSortOrder', value);
+  }
+
+  /// Sorteia outra saudação na hora (botão "Trocar a saudação" dos Ajustes).
+  void _reshuffleGreeting() {
+    setState(() => _greeting = NotoGreeting.pick());
+  }
+
+  /// Topo mínimo da tela inicial: avatar, saudação sorteada do horário
+  /// e a frase de baixo. A saudação quebra de linha em vez de cortar.
+  /// Segurar o texto por 2 segundos abre o cofre (antes era no logo).
+  Widget _topGreeting() {
+    final store = widget.store;
+    final name = store.userName.trim();
+    final phrase = store.headerPhrase.trim();
+    final subtitle = store.showGreeting
+        ? (phrase.isNotEmpty ? phrase : _greeting.sub)
+        : null;
+    final title = store.showGreeting
+        ? _greeting.line(name)
+        : (store.homeTitle.trim().isEmpty ? 'Noto' : store.homeTitle.trim());
+    return Row(
+      children: [
+        Tooltip(
+          message: 'Trocar avatar',
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: _pickAvatar,
+            child: _avatarCircle(54),
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: RawGestureDetector(
+            gestures: {
+              LongPressGestureRecognizer:
+                  GestureRecognizerFactoryWithHandlers<
+                    LongPressGestureRecognizer
+                  >(
+                    () => LongPressGestureRecognizer(
+                      duration: const Duration(seconds: 2),
+                    ),
+                    (instance) => instance.onLongPress = () {
+                      HapticFeedback.mediumImpact();
+                      openVault(context, widget.store);
+                    },
+                  ),
+            },
+            child: GestureDetector(
+              // Tocar na saudação volta ao começo da lista.
+              onTap: _scrollToTop,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 2,
+                    softWrap: true,
+                    overflow: TextOverflow.ellipsis,
+                    // Maior, e quebra em duas linhas em vez de cortar
+                    // (fontes largas, como a pixelada, não cabiam).
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontSize: 23,
+                      height: 1.1,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.25,
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: .68),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        // A logo do Noto, grande, no canto do topo. Segurar a logo abre
+        // o cofre (o caminho escondido de sempre).
+        const SizedBox(width: 12),
+        Tooltip(
+          message: 'Noto',
+          child: GestureDetector(
+            onTap: _scrollToTop,
+            onLongPress: () {
+              HapticFeedback.mediumImpact();
+              openVault(context, widget.store);
+            },
+            child: ClipRRect(
+              borderRadius: skinRadius(12),
+              child: Image.asset(
+                'assets/app_icon.png',
+                width: 46,
+                height: 46,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// O avatar redondo do topo, igual ao do cartão antigo: imagem do
+  /// avatar escolhido, emoji, inicial do nome ou a mãozinha.
+  Widget _avatarCircle(double size) {
+    final cs = Theme.of(context).colorScheme;
+    final name = widget.store.userName.trim();
+    final avatar = widget.store.userAvatar.trim();
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          colors: [cs.primary, Color.lerp(cs.primary, cs.tertiary, .6)!],
+        ),
+      ),
+      child: avatarAsset(avatar) != null
+          ? Padding(
+              padding: const EdgeInsets.all(5),
+              child: Image.asset(avatarAsset(avatar)!),
+            )
+          : avatar.isNotEmpty
+          ? Text(avatar, style: TextStyle(fontSize: size * .5))
+          : name.isNotEmpty
+          ? Text(
+              name.characters.first.toUpperCase(),
+              style: TextStyle(
+                fontSize: size * .44,
+                fontWeight: FontWeight.w900,
+                color: cs.onPrimary,
+              ),
+            )
+          : Icon(
+              Icons.waving_hand_rounded,
+              color: cs.onPrimary,
+              size: size * .5,
+            ),
+    );
+  }
+
   void _openSettings() => Navigator.push(
     context,
-    MaterialPageRoute(builder: (_) => SettingsPage(store: widget.store)),
+    MaterialPageRoute(
+      builder: (_) => SettingsPage(
+        store: widget.store,
+        sortOrder: sortOrder,
+        onSortPicked: _applySortOrder,
+        onNewGreeting: _reshuffleGreeting,
+      ),
+    ),
   );
 
   void _openArchive() => Navigator.push(
@@ -1854,7 +2269,7 @@ class _HomeShellState extends State<HomeShell> {
     setState(() => note.archived = true);
     widget.store.save();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      SnackBar(duration: const Duration(seconds: 2),
         content: const Text('Nota arquivada'),
         action: SnackBarAction(
           label: 'Desfazer',
@@ -1872,7 +2287,7 @@ class _HomeShellState extends State<HomeShell> {
     setState(() => note.deletedAt = DateTime.now());
     widget.store.save();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      SnackBar(duration: const Duration(seconds: 2),
         content: const Text('Nota movida para a lixeira'),
         action: SnackBarAction(
           label: 'Desfazer',
@@ -1972,6 +2387,7 @@ class _HomeShellState extends State<HomeShell> {
         folderLabel: widget.store.folderLabel(note.folder),
         glass: widget.store.glassCards && _hasWallpaper,
         style: widget.store.cardStyle,
+        appSkin: widget.store.skin,
       ),
     );
   }
@@ -2031,16 +2447,6 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  bool _hasQuickFilters(List<Note> active) => active.any(
-    (n) => n.favorite || n.reminderAt != null || _isOverdue(n),
-  );
-
-  Widget _quickChip(String label, bool selected, VoidCallback toggle) => _Pill(
-    label: label,
-    selected: selected,
-    onTap: () => setState(toggle),
-  );
-
   Widget _recentSearches() => SizedBox(
     height: 42,
     child: ListView(
@@ -2062,80 +2468,6 @@ class _HomeShellState extends State<HomeShell> {
       ],
     ),
   );
-
-  Widget _folderChips() {
-    final folders = _allFolders;
-    return SizedBox(
-      height: 48,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-        children: [
-          _Pill(
-            label: 'Todas',
-            icon: Icons.notes_rounded,
-            selected: folder == null &&
-                scope == _NoteScope.all &&
-                !reminderOnly &&
-                !overdueOnly,
-            onTap: () => setState(() {
-              folder = null;
-              scope = _NoteScope.all;
-              reminderOnly = false;
-              overdueOnly = false;
-            }),
-          ),
-          if (_active.any((n) => n.favorite))
-            _quickChip(
-              '★ Favoritas',
-              scope == _NoteScope.favorites,
-              () => scope = scope == _NoteScope.favorites
-                  ? _NoteScope.all
-                  : _NoteScope.favorites,
-            ),
-          if (_active.any((n) => n.reminderAt != null))
-            _quickChip(
-              'Com lembrete',
-              reminderOnly,
-              () => reminderOnly = !reminderOnly,
-            ),
-          if (_active.any(_isOverdue))
-            _quickChip('Atrasadas', overdueOnly, () => overdueOnly = !overdueOnly),
-          if (folders.length > 1)
-          for (final item in [
-            ...folders.where(widget.store.pinnedFolders.contains),
-            ...folders.where((f) => !widget.store.pinnedFolders.contains(f)),
-          ])
-            _Pill(
-                // Segurar a pasta fixa ela no começo dos atalhos.
-                onLongPress: () {
-                  HapticFeedback.selectionClick();
-                  final pinned = widget.store.pinnedFolders;
-                  final was = pinned.remove(item);
-                  if (!was) pinned.insert(0, item);
-                  widget.store.save();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        was ? 'Pasta $item solta' : 'Pasta $item fixada no começo',
-                      ),
-                    ),
-                  );
-                },
-                icon: widget.store.pinnedFolders.contains(item)
-                    ? Icons.push_pin
-                    : null,
-                label: widget.store.folderLabel(item),
-                count: _active.where((n) => _inFolder(n.folder, item)).length,
-                selected: folder == item,
-                onTap: () => setState(
-                  () => folder = folder == item ? null : item,
-                ),
-            ),
-        ],
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
@@ -2163,14 +2495,21 @@ class _HomeShellState extends State<HomeShell> {
               searching = false;
               query = '';
               _searchController.clear();
+              _searchFocus.unfocus();
             }
           });
         },
         child: Scaffold(
         backgroundColor: _hasWallpaper ? Colors.transparent : null,
+        // Topo limpo (4.9): só avatar e saudação, sem barra sólida — o
+        // fundo do tema aparece até em cima. Menu, busca, nova nota,
+        // tarefas e ajustes moram na barra de baixo.
+        extendBodyBehindAppBar: true,
         appBar: AppBar(
-          titleSpacing: 20,
-          backgroundColor: _hasWallpaper ? Colors.transparent : null,
+          automaticallyImplyLeading: false,
+          toolbarHeight: 92,
+          titleSpacing: 18,
+          backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
           scrolledUnderElevation: 0,
           elevation: 0,
@@ -2185,147 +2524,71 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                 )
               : null,
-          title: Row(
-            children: [
-              RawGestureDetector(
-                gestures: {
-                  LongPressGestureRecognizer:
-                      GestureRecognizerFactoryWithHandlers<
-                        LongPressGestureRecognizer
-                      >(
-                        () => LongPressGestureRecognizer(
-                          duration: const Duration(seconds: 2),
-                        ),
-                        (instance) => instance.onLongPress = () {
-                          HapticFeedback.mediumImpact();
-                          openVault(context, widget.store);
-                        },
-                      ),
-                },
-                child: const NotoMark(size: 34),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                // Tocar no nome volta ao começo da lista.
-                child: GestureDetector(
-                  onTap: _scrollToTop,
-                  child: Text(
-                    widget.store.homeTitle.trim().isEmpty
-                        ? 'Noto'
-                        : widget.store.homeTitle.trim(),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            IconButton(
-              tooltip: searching ? 'Fechar busca' : 'Buscar',
-              onPressed: () => setState(() {
-                searching = !searching;
-                if (!searching) {
-                  query = '';
-                  _searchController.clear();
-                }
-              }),
-              icon: Badge(
-                isLabelVisible: _hasFilters && !searching,
-                smallSize: 7,
-                child: Icon(
-                  searching ? Icons.close_rounded : Icons.search_rounded,
-                ),
-              ),
-            ),
-            IconButton(
-              tooltip: 'Calendário',
-              onPressed: _openCalendar,
-              icon: const Icon(Icons.calendar_month_outlined),
-            ),
-            IconButton(
-              tooltip: 'Menu',
-              onPressed: () => _openHub(archived: archived, trash: trash),
-              icon: const Icon(Icons.apps_rounded),
-            ),
-            const SizedBox(width: 6),
-          ],
-          bottom: !widget.store.showShortcutsBar
-              ? null
-              : PreferredSize(
-            preferredSize: const Size.fromHeight(52),
-            child: _TopLibraryActions(
-              archived: archived,
-              trash: trash,
-              onArchive: _openArchive,
-              onTrash: _openTrash,
-              onCreateFolder: () => _manageCollection(folders: true),
-              onCreateTag: () => _manageCollection(folders: false),
-            ),
-          ),
+          title: _topGreeting(),
         ),
-        body: SafeArea(
-          top: false,
-          child: Column(
-            children: [
-              if (searching)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                  child: TextField(
-                    controller: _searchController,
-                    autofocus: true,
-                    decoration: InputDecoration(
-                      hintText: 'Buscar no Noto (dica: #tag)',
-                      prefixIcon: IconButton(
-                        tooltip: 'Busca avançada',
-                        onPressed: _showFilters,
-                        icon: Badge(
-                          isLabelVisible: _hasFilters,
-                          smallSize: 7,
-                          child: const Icon(Icons.tune_rounded),
-                        ),
+        // O plano de fundo animado da skin fica atrás de tudo, sem
+        // bloquear toque: é o fundo em si que se mexe.
+        body: Stack(
+          children: [
+            // Com papel de parede na tela inicial, ele aparece no lugar
+            // da cena da skin (antes a cena cobria o papel de parede).
+            if (!_hasWallpaper)
+              const Positioned.fill(child: _AnimatedBackground()),
+            SafeArea(
+              child: Column(
+                children: [
+                  // A busca abre pelo botão Buscar da barra de baixo e
+                  // some quando fica vazia e sem foco.
+              if (searching || query.trim().isNotEmpty || _hasFilters)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: TextField(
+                  controller: _searchController,
+                  focusNode: _searchFocus,
+                  decoration: InputDecoration(
+                    hintText: 'Buscar no Noto (dica: #tag)',
+                    prefixIcon: IconButton(
+                      tooltip: 'Busca avançada',
+                      onPressed: _showFilters,
+                      icon: Badge(
+                        isLabelVisible: _hasFilters,
+                        smallSize: 7,
+                        child: const Icon(Icons.tune_rounded),
                       ),
-                      suffixIcon: query.isEmpty
-                          ? IconButton(
-                              tooltip: 'Buscar falando',
-                              icon: const Icon(Icons.mic_none_rounded),
-                              onPressed: () async {
-                                final spoken = await showDictation(context);
-                                if (spoken == null || !mounted) return;
-                                _searchController.text = spoken;
-                                setState(() => query = spoken);
-                              },
-                            )
-                          : IconButton(
-                              tooltip: 'Limpar busca',
-                              icon: const Icon(Icons.close_rounded),
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() => query = '');
-                              },
-                            ),
                     ),
-                    onChanged: (value) => setState(() => query = value),
-                    onSubmitted: widget.store.rememberSearch,
+                    suffixIcon: query.isEmpty
+                        ? IconButton(
+                            tooltip: 'Buscar falando',
+                            icon: const Icon(Icons.mic_none_rounded),
+                            onPressed: () async {
+                              final spoken = await showDictation(context);
+                              if (spoken == null || !mounted) return;
+                              _searchController.text = spoken;
+                              setState(() => query = spoken);
+                            },
+                          )
+                        : IconButton(
+                            tooltip: 'Limpar busca',
+                            icon: const Icon(Icons.close_rounded),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => query = '');
+                            },
+                          ),
                   ),
+                  onChanged: (value) => setState(() => query = value),
+                  onSubmitted: widget.store.rememberSearch,
                 ),
+              ),
               if (searching &&
                   query.isEmpty &&
                   widget.store.recentSearches.isNotEmpty)
                 _recentSearches(),
-              if (widget.store.showGreeting && !searching && selectedIds.isEmpty)
-                _HomeHero(
-                  store: widget.store,
-                  snapshot: snapshot,
-                  onTasks: _openTasks,
-                  onAvatar: _pickAvatar,
-                  recent: _recentForHero(active),
-                  onOpen: _openNote,
-                )
-              else if (widget.store.homeShowToday)
+              // Sem cartão grande de saudação e sem atalhos de pastas
+              // abaixo da busca: a saudação mora no topo, e pastas e
+              // filtros moram no menu ⋯ e na busca avançada.
+              if (widget.store.homeShowToday)
                 _TodayLine(snapshot: snapshot, onTasks: _openTasks),
-              if (widget.store.showFolderChips &&
-                  (_allFolders.length > 1 || _hasQuickFilters(active)))
-                _folderChips(),
               if (widget.store.shouldNudgeBackup)
                 _TipCard(
                   text:
@@ -2362,25 +2625,8 @@ class _HomeShellState extends State<HomeShell> {
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
-                    PopupMenuButton<int>(
-                      tooltip: 'Ordenar notas',
-                      initialValue: sortOrder,
-                      icon: const Icon(Icons.sort),
-                      onSelected: (value) async {
-                        setState(() => sortOrder = value);
-                        final prefs = await SharedPreferences.getInstance();
-                        await prefs.setInt('notoSortOrder', value);
-                      },
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 0, child: Text('Editadas por último')),
-                        PopupMenuItem(value: 1, child: Text('Editadas há mais tempo')),
-                        PopupMenuItem(value: 4, child: Text('Criadas por último')),
-                        PopupMenuItem(value: 5, child: Text('Criadas há mais tempo')),
-                        PopupMenuItem(value: 6, child: Text('Prazo mais próximo')),
-                        PopupMenuItem(value: 2, child: Text('Título A–Z')),
-                        PopupMenuItem(value: 3, child: Text('Título Z–A')),
-                      ],
-                    ),
+                    // A ordem das notas mora no menu ⋯ e nos Ajustes,
+                    // num só lugar, em vez de duplicada aqui.
                     if (folder != null)
                       Flexible(
                         child: Text(
@@ -2518,373 +2764,16 @@ class _HomeShellState extends State<HomeShell> {
               ),
             ],
           ),
+            ),
+          ],
         ),
-        bottomNavigationBar: selectedIds.isEmpty ? null : _selectionBar(),
-        floatingActionButton: selectedIds.isNotEmpty
-            ? null
-            : GestureDetector(
-                // Segurar o + cria direto o outro tipo de nota.
-                onLongPress: () {
-                  HapticFeedback.mediumImpact();
-                  _createNote(
-                    direct: widget.store.plusAction == 2 ? 'blank' : 'checklist',
-                  );
-                },
-                child: FloatingActionButton.extended(
-                  onPressed: _createNote,
-                  foregroundColor:
-                      Theme.of(context).colorScheme.primary.computeLuminance() >
-                          .4
-                      ? const Color(0xFF111111)
-                      : Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: skinRadius(16),
-                    side: NotoSkin.current.hardShadow
-                        ? BorderSide(
-                            color: Theme.of(context).colorScheme.onSurface,
-                            width: NotoSkin.current.border,
-                          )
-                        : BorderSide.none,
-                  ),
-                  tooltip: widget.store.plusAction == 2
-                      ? 'Nova lista (segure para nota em branco)'
-                      : 'Nova nota (segure para lista de tarefas)',
-                  icon: const Icon(Icons.add_rounded),
-                  label: Text(
-                    widget.store.plusAction == 2 ? 'Nova lista' : 'Nova nota',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                ),
-              ),
+        bottomNavigationBar: selectedIds.isEmpty
+            ? _homeBar(archived: archived, trash: trash)
+            : _selectionBar(),
       ),
       );
     },
   );
-}
-
-/// Cartão do topo da tela inicial: avatar, saudação, frase ou data
-/// e o resumo do dia.
-class _HomeHero extends StatelessWidget {
-  const _HomeHero({
-    required this.store,
-    required this.snapshot,
-    required this.onTasks,
-    required this.onAvatar,
-    this.recent,
-    this.onOpen,
-  });
-
-  final AppStore store;
-  final TodaySnapshot snapshot;
-  final VoidCallback onTasks;
-  final VoidCallback onAvatar;
-
-  /// Nota para o atalho "Continuar" (como o "Recentes" do Apple Notes).
-  final Note? recent;
-  final Future<void> Function(Note note)? onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final now = DateTime.now();
-    final name = store.userName.trim();
-    final date = longDatePt(now);
-    final phrase = store.headerPhrase.trim();
-    final subtitle = phrase.isNotEmpty
-        ? phrase
-        : '${date[0].toUpperCase()}${date.substring(1)}';
-    final avatar = store.userAvatar.trim();
-    final items = <(IconData, String, bool)>[
-      if (store.homeShowToday && snapshot.pendingTasks > 0)
-        (
-          Icons.check_box_outline_blank_rounded,
-          snapshot.pendingTasks == 1
-              ? '1 tarefa'
-              : '${snapshot.pendingTasks} tarefas',
-          true,
-        ),
-      if (store.homeShowToday && snapshot.remindersToday > 0)
-        (
-          Icons.notifications_none_rounded,
-          snapshot.remindersToday == 1
-              ? '1 lembrete hoje'
-              : '${snapshot.remindersToday} lembretes hoje',
-          false,
-        ),
-      if (store.homeShowToday && snapshot.touched > 0)
-        (
-          Icons.edit_outlined,
-          snapshot.touched == 1
-              ? '1 editada hoje'
-              : '${snapshot.touched} editadas hoje',
-          false,
-        ),
-    ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-        decoration: BoxDecoration(
-          borderRadius: skinRadius(26),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color.alphaBlend(
-                cs.primary.withValues(alpha: .30),
-                cs.surfaceContainerHigh.withValues(alpha: .88),
-              ),
-              cs.surfaceContainerHigh.withValues(alpha: .78),
-            ],
-          ),
-          border: Border.all(color: cs.primary.withValues(alpha: .25)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Tooltip(
-                  message: 'Trocar avatar',
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: onAvatar,
-                    child: Container(
-                      width: 50,
-                      height: 50,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [
-                            cs.primary,
-                            Color.lerp(cs.primary, cs.tertiary, .6)!,
-                          ],
-                        ),
-                      ),
-                      child: avatarAsset(avatar) != null
-                          ? Padding(
-                              padding: const EdgeInsets.all(6),
-                              child: Image.asset(avatarAsset(avatar)!),
-                            )
-                          : avatar.isNotEmpty
-                          ? Text(avatar, style: const TextStyle(fontSize: 26))
-                          : name.isNotEmpty
-                          ? Text(
-                              name.characters.first.toUpperCase(),
-                              style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w900,
-                                color: cs.onPrimary,
-                              ),
-                            )
-                          : Icon(Icons.waving_hand_rounded, color: cs.onPrimary),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name.isEmpty
-                            ? '${greetingFor(now)}!'
-                            : '${greetingFor(now)}, $name',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -.4,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1.3,
-                          color: cs.onSurface.withValues(alpha: .68),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            if (items.isNotEmpty || recent != null) ...[
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  if (recent != null && onOpen != null)
-                    Material(
-                      color: cs.primary.withValues(alpha: .16),
-                      borderRadius: skinRadius(20),
-                      child: InkWell(
-                        borderRadius: skinRadius(20),
-                        onTap: () => onOpen!(recent!),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 220),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.history_edu_rounded,
-                                  size: 15,
-                                  color: cs.primary,
-                                ),
-                                const SizedBox(width: 5),
-                                Flexible(
-                                  child: Text(
-                                    'Continuar: ${displayTitle(recent!)}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  for (final item in items)
-                    Material(
-                      color: cs.surface.withValues(alpha: .55),
-                      borderRadius: skinRadius(20),
-                      child: InkWell(
-                        borderRadius: skinRadius(20),
-                        onTap: item.$3 ? onTasks : null,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(item.$1, size: 15, color: cs.primary),
-                              const SizedBox(width: 5),
-                              Text(
-                                item.$2,
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              if (item.$3)
-                                Icon(
-                                  Icons.chevron_right_rounded,
-                                  size: 15,
-                                  color: cs.onSurface.withValues(alpha: .5),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Atalho em forma de pílula (pastas e filtros da tela inicial).
-class _Pill extends StatelessWidget {
-  const _Pill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.onLongPress,
-    this.icon,
-    this.count,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final VoidCallback? onLongPress;
-  final IconData? icon;
-  final int? count;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final fg = selected ? cs.onPrimary : cs.onSurface;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Material(
-        color: selected ? cs.primary : cs.surfaceContainerHigh.withValues(alpha: .82),
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: selected
-                ? Colors.transparent
-                : cs.outlineVariant.withValues(alpha: .5),
-          ),
-        ),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 16, color: fg),
-                  const SizedBox(width: 6),
-                ],
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
-                    color: fg,
-                  ),
-                ),
-                if (count != null) ...[
-                  const SizedBox(width: 7),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                    decoration: BoxDecoration(
-                      color: fg.withValues(alpha: .14),
-                      borderRadius: skinRadius(10),
-                    ),
-                    child: Text(
-                      '$count',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                        color: fg,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _HubTile extends StatelessWidget {
@@ -2949,109 +2838,6 @@ class _HubTile extends StatelessWidget {
                   ),
                 ),
               ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TopLibraryActions extends StatelessWidget {
-  const _TopLibraryActions({
-    required this.archived,
-    required this.trash,
-    required this.onArchive,
-    required this.onTrash,
-    required this.onCreateFolder,
-    required this.onCreateTag,
-  });
-
-  final int archived;
-  final int trash;
-  final VoidCallback onArchive;
-  final VoidCallback onTrash;
-  final VoidCallback onCreateFolder;
-  final VoidCallback onCreateTag;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-    child: Row(
-      children: [
-        Expanded(
-          child: _TopAction(
-            icon: Icons.archive_outlined,
-            label: 'Arquivadas',
-            count: archived,
-            onTap: onArchive,
-          ),
-        ),
-        Expanded(
-          child: _TopAction(
-            icon: Icons.delete_outline_rounded,
-            label: 'Lixeira',
-            count: trash,
-            onTap: onTrash,
-          ),
-        ),
-        Expanded(
-          child: _TopAction(
-            icon: Icons.folder_outlined,
-            label: 'Pastas',
-            onTap: onCreateFolder,
-          ),
-        ),
-        Expanded(
-          child: _TopAction(
-            icon: Icons.label_outline_rounded,
-            label: 'Tags',
-            onTap: onCreateTag,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _TopAction extends StatelessWidget {
-  const _TopAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.count,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final int? count;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: skinRadius(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 3),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 17, color: cs.onSurface.withValues(alpha: .72)),
-            const SizedBox(width: 5),
-            Flexible(
-              child: Text(
-                '$label${count == null ? '' : ' $count'}',
-                maxLines: 1,
-                overflow: TextOverflow.fade,
-                softWrap: false,
-                style: TextStyle(
-                  color: cs.onSurface.withValues(alpha: .78),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
           ],
         ),
       ),
@@ -3240,7 +3026,12 @@ class _NoteCard extends StatelessWidget {
     this.folderLabel,
     this.glass = false,
     this.style = 0,
+    // Skin do app (Ajustes): o card usa a da nota quando ela tem uma.
+    this.appSkin = 0,
   });
+
+  /// Skin do app, para o card cair nela quando a nota não tem skin própria.
+  final int appSkin;
 
   /// 0 = borda, 1 = sombra, 2 = liso.
   final int style;
@@ -3311,9 +3102,15 @@ class _NoteCard extends StatelessWidget {
             note.textColor,
           )];
     // Nota colorida (cores claras): texto escuro, mesmo no tema escuro.
+    // Nota com tema próprio: o card mostra a cena e as cores desse tema.
+    final ownSkin = note.skin != null && !hasWallpaper && note.color == 0
+        ? NotoSkin.skinForNote(note.skin, appSkin)
+        : null;
     final contentColor =
         customTextColor ??
-        (hasWallpaper
+        (ownSkin?.palette != null
+            ? ownSkin!.palette!.text
+            : hasWallpaper
             ? Colors.white
             : note.color != 0 && noteColor.computeLuminance() > .45
             ? const Color(0xFF1A1A1F)
@@ -3325,6 +3122,7 @@ class _NoteCard extends StatelessWidget {
     // Sem título, a primeira linha vira o título; a prévia mostra o resto.
     var bodyLines = readablePreview(note.body)
         .split('\n')
+        .map((line) => line.trim() == '---' ? '────────' : line)
         .where((line) => line.trim().isNotEmpty)
         .toList();
     if (note.title.trim().isEmpty && bodyLines.isNotEmpty) {
@@ -3358,20 +3156,22 @@ class _NoteCard extends StatelessWidget {
     );
     final cover = note.coverImage == null ? null : File(note.coverImage!);
     final hasCover = cover != null && FileCache.exists(note.coverImage);
+    // Skin do card: a da nota, quando ela tem uma; senão, a do app.
+    final cardSkin = NotoSkin.skinForNote(note.skin, appSkin);
 
     final card = Material(
         color: Colors.transparent,
-        borderRadius: skinRadius(radius),
+        borderRadius: skinRadiusFor(cardSkin, radius),
         clipBehavior: Clip.antiAlias,
         child: Ink(
           decoration: BoxDecoration(
             color: background,
-            borderRadius: skinRadius(radius),
+            borderRadius: skinRadiusFor(cardSkin, radius),
             border: Border.all(
-              width: selected ? 2.5 : NotoSkin.current.border,
+              width: selected ? 2.5 : cardSkin.border,
               color: selected
                   ? cs.primary
-                  : NotoSkin.current.hardShadow || NotoSkin.current.glow
+                  : cardSkin.hardShadow || cardSkin.glow
                   ? cs.outlineVariant
                   : style != 0
                   ? Colors.transparent
@@ -3395,7 +3195,13 @@ class _NoteCard extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             onLongPress: onLongPress,
-            child: Column(
+            child: Stack(
+              children: [
+                if (ownSkin != null)
+                  Positioned.fill(
+                    child: SkinSceneThumb(skin: ownSkin, scrim: .5),
+                  ),
+                Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (hasCover)
@@ -3502,7 +3308,7 @@ class _NoteCard extends StatelessWidget {
                                   SizedBox(
                                     width: 34,
                                     child: ClipRRect(
-                                      borderRadius: skinRadius(4),
+                                      borderRadius: skinRadiusFor(cardSkin, 4),
                                       child: LinearProgressIndicator(
                                         value: done / total,
                                         minHeight: 4,
@@ -3594,6 +3400,8 @@ class _NoteCard extends StatelessWidget {
                 ),
               ],
             ),
+              ],
+            ),
           ),
         ),
     );
@@ -3605,18 +3413,22 @@ class _NoteCard extends StatelessWidget {
       child: Stack(
         fit: StackFit.passthrough,
         children: [
-          if (skinShadow(cs.outlineVariant, cs.primary).isNotEmpty)
+          if (skinShadowFor(cardSkin, cs.outlineVariant, cs.primary).isNotEmpty)
             DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: skinRadius(radius),
-                boxShadow: skinShadow(cs.outlineVariant, cs.primary),
+                borderRadius: skinRadiusFor(cardSkin, radius),
+                boxShadow: skinShadowFor(
+                  cardSkin,
+                  cs.outlineVariant,
+                  cs.primary,
+                ),
               ),
               child: card,
             )
           else if (style == 1)
             DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: skinRadius(radius),
+                borderRadius: skinRadiusFor(cardSkin, radius),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: .16),
@@ -3635,7 +3447,7 @@ class _NoteCard extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: cs.primary.withValues(alpha: .10),
-                    borderRadius: skinRadius(radius),
+                    borderRadius: skinRadiusFor(cardSkin, radius),
                   ),
                 ),
               ),
@@ -3763,4 +3575,199 @@ class _CreateRow extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Brilho ou movimento do botão +, igual ao da prévia. Só 5 skins
+/// têm: Neon (brilho pulsante), Terminal (piscando), Bolha e Chiclete
+/// (flutuando) e Pôr do Sol (brilho âmbar parado). Nas outras, o botão
+/// passa direto, sem nada por cima. Sem movimento reduzido, some.
+class _SkinFabEffect extends StatefulWidget {
+  const _SkinFabEffect({required this.child});
+  final Widget child;
+
+  @override
+  State<_SkinFabEffect> createState() => _SkinFabEffectState();
+}
+
+class _SkinFabEffectState extends State<_SkinFabEffect>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: _wantedDuration(),
+  )..repeat();
+
+  Duration _wantedDuration() {
+    switch (NotoSkin.current.name) {
+      case 'Neon':
+        return const Duration(milliseconds: 1800);
+      case 'Terminal':
+        return const Duration(milliseconds: 1000);
+      case 'Bolha':
+      case 'Chiclete':
+        return const Duration(milliseconds: 3000);
+      default:
+        return const Duration(milliseconds: 3000);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final skin = NotoSkin.current;
+    if (MediaQuery.of(context).disableAnimations) return widget.child;
+    final cs = Theme.of(context).colorScheme;
+    final radius = BorderRadius.circular(16 * skin.radius);
+    switch (skin.name) {
+      case 'Neon':
+        // Brilho ao redor do botão, pulsando.
+        return AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) {
+            final pulse =
+                .25 + .20 * (0.5 + 0.5 * math.sin(_controller.value * 6.28));
+            return Container(
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                boxShadow: [
+                  BoxShadow(
+                    color: cs.primary.withValues(alpha: pulse),
+                    blurRadius: 18,
+                    spreadRadius: 2,
+                  ),
+                ],
+              ),
+              child: child,
+            );
+          },
+          child: widget.child,
+        );
+      case 'Pôr do Sol':
+        // Brilho âmbar parado ao redor do botão.
+        return Container(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            boxShadow: [
+              BoxShadow(
+                color: cs.primary.withValues(alpha: .30),
+                blurRadius: 18,
+                spreadRadius: 2,
+              ),
+            ],
+          ),
+          child: widget.child,
+        );
+      case 'Terminal':
+        // Piscando: some e aparece, como cursor de terminal.
+        return AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) => Opacity(
+            opacity: (_controller.value * 2).floor() % 2 == 0 ? 1 : .45,
+            child: child,
+          ),
+          child: widget.child,
+        );
+      case 'Bolha':
+      case 'Chiclete':
+        // Flutuando para cima e para baixo, devagar.
+        return AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) => Transform.translate(
+            offset: Offset(0, math.sin(_controller.value * 6.28) * 4),
+            child: child,
+          ),
+          child: widget.child,
+        );
+      default:
+        return widget.child;
+    }
+  }
+}
+
+/// Plano de fundo animado da skin, atrás do conteúdo da tela inicial.
+/// O fundo em si é uma cena viva em tela cheia: ou um arquivo Lottie
+/// de uso livre (em assets/backgrounds/) ou uma cena desenhada por
+/// código com as cores da skin. Por baixo de tudo vai o gradiente da
+/// skin (fundo → superfície), para o Lottie transparente e as cenas
+/// não ficarem sobre uma cor chapada. Respeita o "movimento reduzido"
+/// do sistema: com ele ligado, mostra o primeiro quadro parado.
+class _AnimatedBackground extends StatefulWidget {
+  const _AnimatedBackground();
+
+  @override
+  State<_AnimatedBackground> createState() => _AnimatedBackgroundState();
+}
+
+class _AnimatedBackgroundState extends State<_AnimatedBackground>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: _wantedDuration(),
+  );
+
+  // Duração do ciclo do fundo em uso.
+  Duration _wantedDuration() {
+    final seconds = NotoSkin.current.background.seconds;
+    return Duration(milliseconds: (seconds * 1000).round());
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final skin = NotoSkin.current;
+    final cs = Theme.of(context).colorScheme;
+    final bg = skin.background;
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final duration = _wantedDuration();
+    if (_controller.duration != duration) _controller.duration = duration;
+    final needsAnimation = !reduceMotion && !skin.staticBackground;
+    if (needsAnimation) {
+      if (!_controller.isAnimating) _controller.repeat();
+    } else {
+      _controller.stop();
+    }
+    return IgnorePointer(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Base: gradiente da skin em tela cheia.
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [cs.surface, cs.surfaceContainer],
+              ),
+            ),
+          ),
+          RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (context, _) => CustomPaint(
+                painter: SkinScenePainter(
+                  scene: bg.scene,
+                  t: reduceMotion ? 0 : _controller.value,
+                  accent: cs.primary,
+                  text: cs.onSurface,
+                  surface: cs.surface,
+                  raised: cs.surfaceContainer,
+                  muted: cs.outline,
+                ),
+                size: Size.infinite,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

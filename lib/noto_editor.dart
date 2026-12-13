@@ -1,3 +1,4 @@
+import 'noto_scenes.dart';
 import 'noto_skins.dart';
 import 'noto_code_block.dart';
 import 'noto_mixed_editor.dart';
@@ -15,6 +16,7 @@ import 'noto_library.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -30,6 +32,8 @@ import 'noto_drawing.dart';
 import 'noto_vault.dart';
 import 'noto_extras.dart';
 import 'noto_smart.dart';
+import 'noto_vivo.dart';
+import 'noto_typing_fx.dart';
 
 class EditorPage extends StatefulWidget {
   const EditorPage({
@@ -92,6 +96,22 @@ class _EditorPageState extends State<EditorPage>
   bool restoringEditor = false;
   bool dirty = false;
   int tableEpoch = 0;
+
+  /// Marca da skin que aparece a cada letra escrita.
+  final writingFx = TypingFxController();
+  late int _titleChars = widget.note.title.length;
+  late int _bodyChars = widget.note.body.length;
+
+  /// De qual campo veio a última letra (0 = corpo, 1 = título).
+  int _lastTypedField = 0;
+  final titleKey = GlobalKey();
+  final bodyKey = GlobalKey();
+
+  /// Fundo reagindo à escrita (4.10.0): intensidade da cena da skin,
+  /// de 0 (respirando) a 1 (auge). Repouso em 0,25, o ritmo normal.
+  final ValueNotifier<double> _bgIntensity = ValueNotifier(.25);
+  Timer? _bgDecay;
+  int _lastBodyLength = 0;
 
   @override
   void initState() {
@@ -184,6 +204,10 @@ class _EditorPageState extends State<EditorPage>
     body.addListener(_editorChanged);
     _slashBase = body.text;
     body.addListener(_watchSlash);
+    _lastBodyLength = body.text.length;
+    _titleChars = title.text.length;
+    _bodyChars = body.text.length;
+    body.addListener(_watchTyping);
     _loadEditorPreferences();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _maybeShowTaskTip();
@@ -201,7 +225,7 @@ class _EditorPageState extends State<EditorPage>
     if (!widget.store.takeTip('tasks-enter')) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        duration: Duration(seconds: 4),
+        duration: Duration(seconds: 2),
         content: Text(
           'Dica: toque numa tarefa para ver o X de apagar. Enter cria a próxima.',
         ),
@@ -258,6 +282,14 @@ class _EditorPageState extends State<EditorPage>
 
   void _editorChanged() {
     if (restoringEditor || !mounted) return;
+    final typed = title.text.length + body.text.length;
+    if (typed > _titleChars + _bodyChars) {
+      if (title.text.length > _titleChars) _lastTypedField = 1;
+      if (body.text.length > _bodyChars) _lastTypedField = 0;
+      if (widget.store.writingFx) writingFx.pulse();
+    }
+    _titleChars = title.text.length;
+    _bodyChars = body.text.length;
     final next = _snapshot();
     if (next != lastSnapshot) {
       undoStack.add(lastSnapshot);
@@ -271,6 +303,35 @@ class _EditorPageState extends State<EditorPage>
       autosaveTimer = Timer(const Duration(milliseconds: 700), _autosave);
     }
     setState(() {});
+  }
+
+  /// Posição do cursor na tela, para a marca desenhar ali.
+  Rect? _caretRect() {
+    Rect? caretOf(RenderEditable? editable, TextSelection selection) {
+      if (editable == null || !editable.hasSize || !selection.isValid) {
+        return null;
+      }
+      final rect = editable.getLocalRectForCaret(selection.extent);
+      return Rect.fromPoints(
+        editable.localToGlobal(rect.topLeft),
+        editable.localToGlobal(rect.bottomRight),
+      );
+    }
+
+    final isTitle = _lastTypedField == 1;
+    final rect = caretOf(
+      findEditableIn(
+        (isTitle ? titleKey : bodyKey).currentContext?.findRenderObject(),
+      ),
+      isTitle ? title.selection : body.selection,
+    );
+    if (rect != null) return rect;
+    // Nas listas de tarefas o campo vem do editor misto: usa o que está
+    // com o cursor agora.
+    final state = FocusManager.instance.primaryFocus?.context
+        ?.findAncestorStateOfType<EditableTextState>();
+    if (state == null) return null;
+    return caretOf(state.renderEditable, state.textEditingValue.selection);
   }
 
   Future<void> _writeDraft() async {
@@ -373,7 +434,7 @@ class _EditorPageState extends State<EditorPage>
     await Clipboard.setData(ClipboardData(text: '${title.text}\n\n$fullText'));
     if (mounted)
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Nota copiada')));
+          .showSnackBar(const SnackBar(duration: const Duration(seconds: 2), content: Text('Nota copiada')));
   }
 
   Future<void> _findReplace() async {
@@ -558,7 +619,7 @@ class _EditorPageState extends State<EditorPage>
                     height: 44,
                     decoration: BoxDecoration(
                       color: Color(c),
-                      borderRadius: skinRadius(12),
+                      borderRadius: skinRadiusFor(_noteSkin, 12),
                       border: Border.all(color: Colors.grey),
                     ),
                     child: c == 0 ? const Icon(Icons.format_color_reset) : null,
@@ -579,26 +640,6 @@ class _EditorPageState extends State<EditorPage>
       body.apply(highlight ? 'highlight' : 'color', color);
       bodyFocus.requestFocus();
     }
-  }
-
-  Future<void> _pickInlineFont() async {
-    final index = await showModalBottomSheet<int>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => FontPickerSheet(
-        selected: widget.note.bodyFont ?? widget.note.font,
-      ),
-    );
-    if (index == null || !mounted) return;
-    if (body.selection.isValid && !body.selection.isCollapsed) {
-      body.apply('font', NotoAppearance.familyAt(index));
-    } else {
-      widget.note.bodyFont = index;
-      _editorChanged();
-      dirty = true;
-      await _autosave();
-    }
-    bodyFocus.requestFocus();
   }
 
   void _tool(String key) {
@@ -624,9 +665,8 @@ class _EditorPageState extends State<EditorPage>
       case 'copy':
         _copyAll();
         break;
-      case 'font':
-        _pickInlineFont();
-        break;
+      // Sem 'font': a fonte saiu do "Formatar texto" (é redundante) e a
+      // escolha dela mora na "Aparência da nota".
       case 'case':
         _changeCase();
         break;
@@ -716,7 +756,7 @@ class _EditorPageState extends State<EditorPage>
     }
     if (changed == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nenhuma tarefa concluída.')),
+        const SnackBar(duration: const Duration(seconds: 2), content: Text('Nenhuma tarefa concluída.')),
       );
       return;
     }
@@ -724,7 +764,7 @@ class _EditorPageState extends State<EditorPage>
     tableEpoch++;
     _editorChanged();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      SnackBar(duration: const Duration(seconds: 2),
         content: Text(
           remove
               ? (changed == 1 ? '1 tarefa apagada' : '$changed tarefas apagadas')
@@ -742,7 +782,7 @@ class _EditorPageState extends State<EditorPage>
 
   void _undoSnack(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      SnackBar(duration: const Duration(seconds: 2),
         content: Text(message),
         action: SnackBarAction(
           label: 'Desfazer',
@@ -797,7 +837,7 @@ class _EditorPageState extends State<EditorPage>
     final selection = body.selection;
     if (!selection.isValid || selection.isCollapsed) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Selecione o trecho primeiro.')),
+        const SnackBar(duration: const Duration(seconds: 2), content: Text('Selecione o trecho primeiro.')),
       );
       return;
     }
@@ -911,7 +951,7 @@ class _EditorPageState extends State<EditorPage>
     tableEpoch++;
     _editorChanged();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      SnackBar(duration: const Duration(seconds: 2),
         content: const Text('Tudo feito! 🎉'),
         action: SnackBarAction(
           label: 'Desfazer',
@@ -930,7 +970,7 @@ class _EditorPageState extends State<EditorPage>
     ];
     if (items.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nada pendente nesta lista.')),
+        const SnackBar(duration: const Duration(seconds: 2), content: Text('Nada pendente nesta lista.')),
       );
       return;
     }
@@ -938,7 +978,7 @@ class _EditorPageState extends State<EditorPage>
     await Clipboard.setData(ClipboardData(text: '$header${items.join('\n')}'));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      SnackBar(duration: const Duration(seconds: 2),
         content: Text(
           items.length == 1 ? '1 item copiado' : '${items.length} itens copiados',
         ),
@@ -1008,7 +1048,7 @@ class _EditorPageState extends State<EditorPage>
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
+        SnackBar(duration: const Duration(seconds: 2),
           content: const Text('Tarefa apagada'),
           action: SnackBarAction(
             label: 'Desfazer',
@@ -1022,7 +1062,7 @@ class _EditorPageState extends State<EditorPage>
   void _deleteTaskList() {
     if (!hasTaskLines(body.text)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Esta nota não tem lista.')),
+        const SnackBar(duration: const Duration(seconds: 2), content: Text('Esta nota não tem lista.')),
       );
       return;
     }
@@ -1033,7 +1073,7 @@ class _EditorPageState extends State<EditorPage>
     tableEpoch++;
     _editorChanged();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      SnackBar(duration: const Duration(seconds: 2),
         content: const Text('Lista excluída da nota'),
         action: SnackBarAction(
           label: 'Desfazer',
@@ -1048,7 +1088,7 @@ class _EditorPageState extends State<EditorPage>
     final sections = extractSections(body.text);
     if (sections.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        const SnackBar(duration: const Duration(seconds: 2),
           content: Text(
             'Sem seções ainda. Use Formatar texto > Título para criar uma.',
           ),
@@ -1121,7 +1161,7 @@ class _EditorPageState extends State<EditorPage>
     final messenger = ScaffoldMessenger.of(context);
     if (!canBePopup(widget.note)) {
       messenger.showSnackBar(
-        const SnackBar(
+        const SnackBar(duration: const Duration(seconds: 2),
           content: Text('Notas com tabela ou código não abrem como popup.'),
         ),
       );
@@ -1171,9 +1211,32 @@ class _EditorPageState extends State<EditorPage>
         : NotoAppearance.noteColors[NotoAppearance.safeNoteColorIndex(
             widget.note.color,
           )];
-    final ink = noteColor.computeLuminance() > .45
-        ? const Color(0xFF1A1A1F)
-        : const Color(0xFFF4F4F7);
+    // O popup herda o estilo da própria nota: a cor do texto escolhida
+    // (ou branco, quando há papel de parede) vence o cálculo pela cor
+    // de fundo, que só vale quando a nota não tem cor de texto própria.
+    final ink =
+        editorTextColor ??
+        (noteColor.computeLuminance() > .45
+            ? const Color(0xFF1A1A1F)
+            : const Color(0xFFF4F4F7));
+    // Papel de parede da nota, igual ao do editor: foto própria começa
+    // com "file:" e o lado nativo lê o arquivo; os prontos vão como
+    // caminho do asset e o lado nativo lê dentro do app. Sem papel de
+    // parede vai nulo e o popup usa só a cor da nota, como antes.
+    String? wallpaperArg;
+    final customWallpaper = widget.note.customWallpaper;
+    if (customWallpaper != null && FileCache.exists(customWallpaper)) {
+      wallpaperArg = 'file:$customWallpaper';
+    } else if (widget.note.wallpaper > 0 &&
+        widget.note.wallpaper < NotoAppearance.wallpaperPaths.length) {
+      wallpaperArg = NotoAppearance.wallpaperPaths[widget.note.wallpaper];
+    }
+    // A cor de destaque da skin da nota vale no popup quando o usuário
+    // não escolheu uma cor própria (mesma regra do tema do app); se ele
+    // escolheu, a dele vence, e cs.primary já é ela.
+    final popupAccent = widget.store.accentCustom
+        ? cs.primary
+        : (_noteSkin.palette?.accent ?? cs.primary);
     final ok =
         await _shortcutChannel.invokeMethod<bool>('openPopup', {
           'id': widget.note.id,
@@ -1181,7 +1244,20 @@ class _EditorPageState extends State<EditorPage>
           'body': widget.note.body,
           'bg': noteColor.toARGB32(),
           'fg': ink.toARGB32(),
-          'accent': cs.primary.toARGB32(),
+          'accent': popupAccent.toARGB32(),
+          'wallpaper': wallpaperArg,
+          'wallpaperDarkness': widget.note.wallpaperDarkness,
+          'fontTitle': NotoAppearance.familyAt(
+            widget.note.titleFont ?? widget.note.font,
+          ),
+          'fontBody': NotoAppearance.familyAt(
+            widget.note.bodyFont ?? widget.note.font,
+          ),
+          // Cantos, borda e sombra da skin da nota (ou da do app, se a
+          // nota não tiver uma): o lado nativo desenha o popup com eles.
+          'skinRadius': _noteSkin.radius,
+          'skinBorder': _noteSkin.border,
+          'skinHardShadow': _noteSkin.hardShadow,
           'leave': true,
         }).catchError((Object _) => false) ??
         false;
@@ -1190,7 +1266,7 @@ class _EditorPageState extends State<EditorPage>
       Navigator.of(context).pop();
     } else {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Não deu para abrir a nota popup.')),
+        const SnackBar(duration: const Duration(seconds: 2), content: Text('Não deu para abrir a nota popup.')),
       );
     }
   }
@@ -1198,7 +1274,7 @@ class _EditorPageState extends State<EditorPage>
   Future<void> _pinToHomeScreen() async {
     if (widget.note.locked) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Notas do cofre não ganham atalho.')),
+        const SnackBar(duration: const Duration(seconds: 2), content: Text('Notas do cofre não ganham atalho.')),
       );
       return;
     }
@@ -1206,7 +1282,7 @@ class _EditorPageState extends State<EditorPage>
     if (!mounted) return;
     if (!persisted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Escreva algo na nota primeiro.')),
+        const SnackBar(duration: const Duration(seconds: 2), content: Text('Escreva algo na nota primeiro.')),
       );
       return;
     }
@@ -1222,7 +1298,7 @@ class _EditorPageState extends State<EditorPage>
     }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      SnackBar(duration: const Duration(seconds: 2),
         content: Text(
           ok
               ? 'Confirme no aviso do celular para pôr a nota na tela inicial.'
@@ -1284,7 +1360,7 @@ class _EditorPageState extends State<EditorPage>
                   ).catchError((_) => false);
                   if (!ok && mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
+                      const SnackBar(duration: const Duration(seconds: 2),
                         content: Text('Nenhum app do celular abre esse link.'),
                       ),
                     );
@@ -1294,7 +1370,7 @@ class _EditorPageState extends State<EditorPage>
                   Clipboard.setData(ClipboardData(text: link.text));
                   Navigator.pop(ctx);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Copiado')),
+                    const SnackBar(duration: const Duration(seconds: 2), content: Text('Copiado')),
                   );
                 },
               ),
@@ -1310,7 +1386,7 @@ class _EditorPageState extends State<EditorPage>
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
-      SnackBar(
+      SnackBar(duration: const Duration(seconds: 2),
         content: const Text('Tudo feito! 🎉'),
         action: resetDaily
             ? null
@@ -1340,7 +1416,7 @@ class _EditorPageState extends State<EditorPage>
   }
 
   Future<void> _showSlashMenu(int at) async {
-    final value = await _gridSheet(
+    final value = await _menuSheet(
       title: 'Inserir aqui',
       subtitle: 'Dica: digite / numa linha vazia para abrir este menu',
       sections: const [
@@ -1452,8 +1528,11 @@ class _EditorPageState extends State<EditorPage>
     if (on) _maybeShowTaskTip();
   }
 
-  /// Folha com grade de botões, usada nos menus da nota.
-  Future<String?> _gridSheet({
+  /// Folha com linhas de lista, usada nos menus da nota. É o mesmo
+  /// estilo dos seletores e das outras folhas do redesign (ícone à
+  /// esquerda e nome); a grade antiga de botões redondos deixava esses
+  /// menus com cara diferente do resto do app.
+  Future<String?> _menuSheet({
     required String title,
     String? subtitle,
     Widget? top,
@@ -1515,9 +1594,10 @@ class _EditorPageState extends State<EditorPage>
                         ),
                       ),
                     ),
-                    _MenuGrid(
+                    _MenuList(
                       items: section.$2,
                       onPick: (id) => Navigator.pop(ctx, id),
+                      skin: _noteSkin,
                     ),
                   ],
               ],
@@ -1529,7 +1609,7 @@ class _EditorPageState extends State<EditorPage>
   }
 
   Future<void> _showInsertMenu() async {
-    final value = await _gridSheet(
+    final value = await _menuSheet(
       title: 'Inserir',
       sections: [
         (
@@ -1557,7 +1637,7 @@ class _EditorPageState extends State<EditorPage>
 
   /// Formatação do trecho de texto (título, lista, cor...).
   Future<void> _showFormatText() async {
-    final value = await _gridSheet(
+    final value = await _menuSheet(
       title: 'Formatar texto',
       subtitle: 'Vale para o trecho selecionado ou para onde está o cursor',
       sections: const [
@@ -1573,7 +1653,8 @@ class _EditorPageState extends State<EditorPage>
         (
           'Cor e letra',
           [
-            _MenuAction('font', Icons.font_download_outlined, 'Fonte'),
+            // Sem "Fonte" aqui: ela é redundante, porque a fonte do
+            // título e do corpo já mora na "Aparência da nota".
             _MenuAction('color', Icons.format_color_text_rounded, 'Cor do texto'),
             _MenuAction('highlight', Icons.highlight_rounded, 'Marca-texto'),
             _MenuAction('align', Icons.format_align_left_rounded, 'Alinhar'),
@@ -1599,9 +1680,9 @@ class _EditorPageState extends State<EditorPage>
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Material(
               color: on ? cs.primaryContainer : cs.surfaceContainerHighest,
-              borderRadius: skinRadius(16),
+              borderRadius: skinRadiusFor(_noteSkin, 16),
               child: InkWell(
-                borderRadius: skinRadius(16),
+                borderRadius: skinRadiusFor(_noteSkin, 16),
                 onTap: () => Navigator.pop(context, id),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
@@ -1630,7 +1711,7 @@ class _EditorPageState extends State<EditorPage>
           ),
         );
 
-    final value = await _gridSheet(
+    final value = await _menuSheet(
       title: title.text.trim().isEmpty ? 'Nota sem título' : title.text.trim(),
       subtitle:
           'Editada ${DateFormat("dd/MM 'às' HH:mm").format(note.updatedAt)} · '
@@ -1768,7 +1849,7 @@ class _EditorPageState extends State<EditorPage>
       case 'pin':
         setState(() => widget.store.togglePin(widget.note));
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          SnackBar(duration: const Duration(seconds: 2),
             content: Text(
               widget.note.pinned
                   ? 'Fixada no topo da tela inicial'
@@ -1838,7 +1919,7 @@ class _EditorPageState extends State<EditorPage>
         await widget.store.save();
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          SnackBar(duration: const Duration(seconds: 2),
             content: const Text('Cópia criada com tudo desmarcado'),
             action: SnackBarAction(
               label: 'Abrir',
@@ -1868,7 +1949,7 @@ class _EditorPageState extends State<EditorPage>
         if (!mounted) return;
         if (!persisted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Escreva algo na nota primeiro.')),
+            const SnackBar(duration: const Duration(seconds: 2), content: Text('Escreva algo na nota primeiro.')),
           );
           return;
         }
@@ -1876,7 +1957,7 @@ class _EditorPageState extends State<EditorPage>
         await widget.store.save();
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          const SnackBar(duration: const Duration(seconds: 2),
             content: Text(
               'Pronto! Esta nota aparece no widget "Noto · Nota" da tela inicial.',
             ),
@@ -1899,7 +1980,7 @@ class _EditorPageState extends State<EditorPage>
         if (readOnly) FocusManager.instance.primaryFocus?.unfocus();
         _markMetaChanged();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          SnackBar(duration: const Duration(seconds: 2),
             content: Text(
               protectedNote
                   ? 'Nota protegida: abre só para ler. Toque em "Editar" quando precisar mudar.'
@@ -1917,7 +1998,7 @@ class _EditorPageState extends State<EditorPage>
         }
         _markMetaChanged();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          SnackBar(duration: const Duration(seconds: 2),
             content: Text(
               resetDaily
                   ? 'Todo dia, ao abrir o Noto, as tarefas desta lista voltam desmarcadas.'
@@ -1942,7 +2023,7 @@ class _EditorPageState extends State<EditorPage>
         }
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          SnackBar(duration: const Duration(seconds: 2),
             content: Text(
               pinned
                   ? 'Nota tirada da barra de notificações'
@@ -1964,7 +2045,9 @@ class _EditorPageState extends State<EditorPage>
   }
 
   /// Linha de etiquetas logo abaixo do título: pasta, lembrete, prazo...
-  Widget _metaChips(Color? fg) {
+  /// [context] é o contexto de dentro do tema da nota, para os chips
+  /// usarem as cores da skin dela (e não as do app).
+  Widget _metaChips(BuildContext context, Color? fg) {
     final note = widget.note;
     final cs = Theme.of(context).colorScheme;
     final base = fg ?? cs.onSurface;
@@ -1986,9 +2069,9 @@ class _EditorPageState extends State<EditorPage>
           message: tooltip ?? label,
           child: Material(
             color: (color ?? base).withValues(alpha: color == null ? .07 : .14),
-            borderRadius: skinRadius(20),
+            borderRadius: skinRadiusFor(_noteSkin, 20),
             child: InkWell(
-              borderRadius: skinRadius(20),
+              borderRadius: skinRadiusFor(_noteSkin, 20),
               onTap: onTap,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -2095,15 +2178,168 @@ class _EditorPageState extends State<EditorPage>
     );
   }
 
-  /// Barra única de edição, presa em cima do teclado.
-  Widget _bottomBar() {
+  /// Barra única de edição, presa em cima do teclado. [context] é o
+  /// contexto de dentro do tema da nota, para a barra usar as cores e os
+  /// cantos da skin dela (e não os do app).
+  /// Fundo reagindo à escrita: digitar acelera a cena da skin,
+  /// parar acalma até a respiração. Palavra ligada à cena
+  /// ("tempestade" na Chuva) joga a intensidade no auge.
+  void _watchTyping() {
+    final length = body.text.length;
+    final delta = length - _lastBodyLength;
+    _lastBodyLength = length;
+    if (restoringEditor || !widget.store.livingBackground || delta == 0) {
+      return;
+    }
+    var level = _bgIntensity.value + .05 + delta.abs().clamp(0, 12) * .012;
+    // Só o trecho perto do cursor: barato e é onde a pessoa está
+    // escrevendo agora.
+    final cursor = body.selection.isValid
+        ? body.selection.extentOffset.clamp(0, length).toInt()
+        : length;
+    final start = (cursor - 48).clamp(0, cursor).toInt();
+    if (sceneKeywordHit(
+      _noteSkin.background.scene,
+      body.text.substring(start, cursor),
+    )) {
+      level = 1;
+    }
+    _bgIntensity.value = level.clamp(0.0, 1.0).toDouble();
+    _bgDecay?.cancel();
+    _bgDecay = Timer.periodic(const Duration(milliseconds: 120), (timer) {
+      final next = _bgIntensity.value + (.25 - _bgIntensity.value) * .09;
+      if ((next - .25).abs() < .01) {
+        _bgIntensity.value = .25;
+        timer.cancel();
+      } else {
+        _bgIntensity.value = next;
+      }
+    });
+  }
+
+  /// Etiquetinhas do texto vivo do lado de cada linha da nota comum,
+  /// igual à lista de tarefas. São desenhadas por cima do texto, na
+  /// altura da linha de cada uma, sem entrar no texto salvo.
+  Widget _vivoOverlay(BuildContext context, String? family) {
+    final chips = vivoLineChips(body.text, DateTime.now());
+    if (chips.isEmpty) return const SizedBox.shrink();
+    final lines = body.text.split('\n');
+    final style = TextStyle(
+      fontFamily: family,
+      fontSize: widget.store.fontSize,
+      height: widget.store.editorLineHeight,
+    );
+    final scaler = MediaQuery.textScalerOf(context);
+    return Positioned.fill(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final positioned = <Widget>[];
+          var y = 0.0;
+          var lineStart = 0;
+          for (var i = 0; i < lines.length; i++) {
+            // Mede a linha do mesmo jeito que o editor desenha,
+            // contando a quebra de linha quando ela é comprida.
+            final painter = TextPainter(
+              text: TextSpan(
+                text: lines[i].isEmpty ? ' ' : lines[i],
+                style: style,
+              ),
+              textDirection: Directionality.of(context),
+              textScaler: scaler,
+            )..layout(maxWidth: constraints.maxWidth);
+            final chip = chips[i];
+            if (chip != null) {
+              // Etiquetinha colada no fim do texto, tipo sugestão de
+              // autocompletar — não lá no canto longe da escrita.
+              final last = painter.computeLineMetrics().last;
+              final estimated = chip.text.length * 7.5 + 28;
+              var left = last.width + 8;
+              if (left + estimated > constraints.maxWidth) {
+                left = constraints.maxWidth - estimated;
+                if (left < 0) left = 0;
+              }
+              final start = lineStart;
+              final line = lines[i];
+              positioned.add(
+                Positioned(
+                  top: y + painter.height - last.height,
+                  left: left,
+                  // Data é só aviso. Conta só entra no texto se a
+                  // pessoa tocar na etiquetinha — nada é aplicado
+                  // sem ela mandar (e o desfazer volta atrás).
+                  child: chip.date
+                      ? IgnorePointer(
+                          child: VivoPill(chip.text, date: true),
+                        )
+                      : GestureDetector(
+                          onTap: () => _applyCalcChip(start, line, chip.text),
+                          child: VivoPill(chip.text, date: false),
+                        ),
+                ),
+              );
+            }
+            y += painter.height;
+            lineStart += lines[i].length + 1;
+          }
+          return Stack(children: positioned);
+        },
+      ),
+    );
+  }
+
+  /// Toque na etiquetinha da conta: escreve o resultado no fim da
+  /// linha ("1+1=" vira "1+1= 2"). Só acontece com o toque.
+  void _applyCalcChip(int lineStart, String line, String chipText) {
+    final result = chipText.substring(2); // tira o "= " da frente
+    final insertAt = lineStart + line.length;
+    final insertion = line.trimRight().endsWith('=')
+        ? ' $result'
+        : ' = $result';
+    body.value = TextEditingValue(
+      text: body.text.replaceRange(insertAt, insertAt, insertion),
+      selection: TextSelection.collapsed(
+        offset: insertAt + insertion.length,
+      ),
+    );
+  }
+
+  /// Total da lista embaixo do editor comum (conta e data agora
+  /// ficam do lado da linha; o total não tem linha própria).
+  Widget _vivoStrip(BuildContext context) {
+    final total = listTotal(body.text.split('\n'));
+    if (total == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 2),
+      child: Row(
+        children: [
+          VivoPill('Total da lista · R\$ ${formatVivoMoney(total)}'),
+        ],
+      ),
+    );
+  }
+
+  Widget _bottomBar(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    // Com papel de parede a barra era branca sobre fundo escuro e os
+    // botões desligados (desfazer/refazer) ficavam cinza-claro quase
+    // invisíveis. Agora a barra é o mesmo vidro da barra do topo: escuro
+    // com papel de parede ou tema escuro, claro com tema claro, e os
+    // desligados ficam num branco (ou preto) mais fraco, mas visível.
+    final hasWallpaper = noteWallpaper(widget.note) != null;
+    final darkBars =
+        hasWallpaper || Theme.of(context).brightness == Brightness.dark;
+    final glassColor = darkBars
+        ? const Color(0xFF0C0814).withValues(alpha: .78)
+        : Colors.white.withValues(alpha: .88);
     final checklist = widget.note.checklist;
+    // Cada botão divide o espaço da barra com os outros (nada de largura
+    // fixa): assim a barra cabe inteira em qualquer celular, estreito ou
+    // largo, sem cobrir o microfone nem cortar o T na borda.
     Widget button(String tip, IconData icon, VoidCallback? onTap) => Expanded(
       child: IconButton(
         tooltip: tip,
         onPressed: onTap,
-        icon: Icon(icon, size: 22),
+        icon: Icon(icon, size: 20),
       ),
     );
     return Padding(
@@ -2111,70 +2347,88 @@ class _EditorPageState extends State<EditorPage>
       child: Row(
         children: [
           Expanded(
-            child: Material(
-        color: cs.surfaceContainerHigh,
-        borderRadius: skinRadius(18),
-        elevation: 1,
-        shadowColor: Colors.black26,
-        child: IconButtonTheme(
-          data: IconButtonThemeData(
-            style: IconButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              minimumSize: const Size(28, 46),
-              padding: EdgeInsets.zero,
-            ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: Row(
-              children: [
-                      button(
-                        'Desfazer',
-                        Icons.undo_rounded,
-                        undoStack.isEmpty ? null : () => _historyEdit(false),
+            child: ClipRRect(
+              borderRadius: skinRadiusFor(_noteSkin, 18),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                child: Material(
+                  color: glassColor,
+                  child: IconButtonTheme(
+                    data: IconButtonThemeData(
+                      style: IconButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        minimumSize: const Size(28, 46),
+                        padding: EdgeInsets.zero,
+                        // Sem isso o botão insiste num alvo de toque de 48px
+                        // e a barra estoura em celular estreito.
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        foregroundColor: darkBars ? Colors.white : null,
+                        disabledForegroundColor: darkBars
+                            ? Colors.white54
+                            : null,
                       ),
-                      button(
-                        'Refazer',
-                        Icons.redo_rounded,
-                        redoStack.isEmpty ? null : () => _historyEdit(true),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: Row(
+                        children: [
+                          button(
+                            'Desfazer',
+                            Icons.undo_rounded,
+                            undoStack.isEmpty
+                                ? null
+                                : () => _historyEdit(false),
+                          ),
+                          button(
+                            'Refazer',
+                            Icons.redo_rounded,
+                            redoStack.isEmpty ? null : () => _historyEdit(true),
+                          ),
+                          if (!checklist) ...[
+                            button(
+                              'Negrito',
+                              Icons.format_bold_rounded,
+                              readOnly ? null : () => _tool('bold'),
+                            ),
+                            button(
+                              'Itálico',
+                              Icons.format_italic_rounded,
+                              readOnly ? null : () => _tool('italic'),
+                            ),
+                          ],
+                          button(
+                            checklist
+                                ? 'Virar texto comum'
+                                : 'Virar lista de tarefas',
+                            checklist
+                                ? Icons.notes_rounded
+                                : Icons.checklist_rounded,
+                            readOnly
+                                ? null
+                                : () => _setChecklistMode(!checklist),
+                          ),
+                          button(
+                            'Ditar por voz',
+                            Icons.mic_none_rounded,
+                            readOnly ? null : _dictate,
+                          ),
+                          button(
+                            'Inserir',
+                            Icons.add_box_outlined,
+                            readOnly ? null : _showInsertMenu,
+                          ),
+                          if (!checklist)
+                            button(
+                              'Formatar texto',
+                              Icons.text_format_rounded,
+                              readOnly ? null : _showFormatText,
+                            ),
+                        ],
                       ),
-                      if (!checklist) ...[
-                        button(
-                          'Negrito',
-                          Icons.format_bold_rounded,
-                          readOnly ? null : () => _tool('bold'),
-                        ),
-                        button(
-                          'Itálico',
-                          Icons.format_italic_rounded,
-                          readOnly ? null : () => _tool('italic'),
-                        ),
-                      ],
-                      button(
-                        checklist ? 'Virar texto comum' : 'Virar lista de tarefas',
-                        checklist ? Icons.notes_rounded : Icons.checklist_rounded,
-                        readOnly ? null : () => _setChecklistMode(!checklist),
-                      ),
-                      button(
-                        'Ditar por voz',
-                        Icons.mic_none_rounded,
-                        readOnly ? null : _dictate,
-                      ),
-                      button(
-                        'Inserir',
-                        Icons.add_box_outlined,
-                        readOnly ? null : _showInsertMenu,
-                      ),
-                      if (!checklist)
-                        button(
-                          'Formatar texto',
-                          Icons.text_format_rounded,
-                          readOnly ? null : _showFormatText,
-                        ),
-              ],
-            ),
-          ),
-        ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
           const SizedBox(width: 8),
@@ -2183,11 +2437,11 @@ class _EditorPageState extends State<EditorPage>
             message: 'Estilo da nota',
             child: Material(
               color: cs.primaryContainer,
-              borderRadius: skinRadius(16),
+              borderRadius: skinRadiusFor(_noteSkin, 16),
               elevation: 1,
               shadowColor: Colors.black26,
               child: InkWell(
-                borderRadius: skinRadius(16),
+                borderRadius: skinRadiusFor(_noteSkin, 16),
                 onTap: openStyleSheet,
                 child: SizedBox(
                   width: 48,
@@ -2240,6 +2494,12 @@ class _EditorPageState extends State<EditorPage>
       widget.note.textColor,
     )];
   }
+
+  /// Skin que desenha este editor: a da nota, quando ela tem uma; senão,
+  /// a do app. A fonte da skin não passa por cima da fonte da nota: título
+  /// e corpo usam sempre note.titleFont/note.bodyFont/note.font.
+  NotoSkin get _noteSkin =>
+      NotoSkin.skinForNote(widget.note.skin, widget.store.skin);
 
   void _syncModel() {
     widget.note.title = title.text.trim();
@@ -2479,7 +2739,7 @@ class _EditorPageState extends State<EditorPage>
     if (!selected.isAfter(DateTime.now())) {
       if (repeat == 0) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          const SnackBar(duration: const Duration(seconds: 2),
             content: Text('Esse horário já passou. Escolha outro.'),
           ),
         );
@@ -2495,7 +2755,7 @@ class _EditorPageState extends State<EditorPage>
     setState(() {});
     final when = DateFormat("dd/MM 'às' HH:mm").format(selected);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      SnackBar(duration: const Duration(seconds: 2),
         content: Text(
           repeat == 0
               ? 'Lembrete marcado para $when'
@@ -2510,7 +2770,7 @@ class _EditorPageState extends State<EditorPage>
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => PowerNoteStyleSheet(
+      builder: (_) => NoteAppearanceSheet(
         store: widget.store,
         note: widget.note,
         onChanged: _editorChanged,
@@ -2527,7 +2787,7 @@ class _EditorPageState extends State<EditorPage>
       if (!mounted) return;
       setState(() {});
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nota tirada do cofre.')),
+        const SnackBar(duration: const Duration(seconds: 2), content: Text('Nota tirada do cofre.')),
       );
       return;
     }
@@ -2538,9 +2798,9 @@ class _EditorPageState extends State<EditorPage>
     await saveAndClose();
     await widget.store.refreshReminder(widget.note);
     messenger.showSnackBar(
-      const SnackBar(
+      const SnackBar(duration: const Duration(seconds: 2),
         content: Text(
-          'Nota guardada no cofre. Para abrir, segure o logo do Noto por 2 segundos.',
+          'Nota guardada no cofre. Para abrir, segure a saudação no topo da tela inicial por 2 segundos.',
         ),
       ),
     );
@@ -2577,7 +2837,7 @@ class _EditorPageState extends State<EditorPage>
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
+        SnackBar(duration: const Duration(seconds: 2),
           content: Text(message),
           action: SnackBarAction(
             label: 'Desfazer',
@@ -2617,7 +2877,7 @@ class _EditorPageState extends State<EditorPage>
     if (!persisted || !mounted) return;
     final copy = widget.store.duplicate(widget.note);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      SnackBar(duration: const Duration(seconds: 2),
         content: const Text('Cópia criada'),
         action: SnackBarAction(
           label: 'Abrir',
@@ -2741,7 +3001,7 @@ class _EditorPageState extends State<EditorPage>
           if (mounted) {
             setState(() {});
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
+              SnackBar(duration: const Duration(seconds: 2),
                 content: Text(
                   'Lembrete marcado para ${DateFormat("dd/MM 'às' HH:mm").format(at)}',
                 ),
@@ -3010,7 +3270,7 @@ class _EditorPageState extends State<EditorPage>
     await widget.store.addTemplateFromNote(widget.note, name);
     if (mounted) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Modelo salvo')));
+          .showSnackBar(const SnackBar(duration: const Duration(seconds: 2), content: Text('Modelo salvo')));
     }
   }
 
@@ -3052,7 +3312,7 @@ class _EditorPageState extends State<EditorPage>
           GestureDetector(
             onTap: _openDrawing,
             child: ClipRRect(
-              borderRadius: skinRadius(10),
+              borderRadius: skinRadiusFor(_noteSkin, 10),
               child: Container(
                 color: Colors.white,
                 constraints: const BoxConstraints(maxHeight: 220),
@@ -3554,7 +3814,7 @@ class _EditorPageState extends State<EditorPage>
                                 if (mounted) {
                                   setState(() {});
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
+                                    const SnackBar(duration: const Duration(seconds: 2),
                                       content: Text('Versão restaurada'),
                                     ),
                                   );
@@ -3581,6 +3841,10 @@ class _EditorPageState extends State<EditorPage>
     title.removeListener(_editorChanged);
     body.removeListener(_editorChanged);
     body.removeListener(_watchSlash);
+    body.removeListener(_watchTyping);
+    _bgDecay?.cancel();
+    _bgIntensity.dispose();
+    writingFx.dispose();
     editorScroll.dispose();
     title.dispose();
     body.dispose();
@@ -3590,6 +3854,19 @@ class _EditorPageState extends State<EditorPage>
 
   @override
   Widget build(BuildContext context) {
+    // O editor inteiro desenha com a skin desta nota (ou a do app, se a
+    // nota não tiver uma): cantos, bordas e cores da paleta. A skin do app
+    // não muda — só esta tela usa outro tema, por cima do tema global.
+    return Theme(
+      data: notoTheme(
+        widget.store,
+        Theme.of(context).brightness,
+        skinIndex: NotoSkin.safeIndex(
+          widget.note.skin ?? widget.store.skin,
+        ),
+      ),
+      child: Builder(
+        builder: (context) {
     final selectedWallpaper = noteWallpaper(widget.note);
     final noteColorIndex = NotoAppearance.safeNoteColorIndex(widget.note.color);
     final noteColor = noteColorIndex == 0
@@ -3603,8 +3880,20 @@ class _EditorPageState extends State<EditorPage>
     );
     final fg = editorTextColor;
     final cs = Theme.of(context).colorScheme;
+    // Largura da linha dos separadores ("---" vira uma linha de verdade).
+    body.dividerWidth = MediaQuery.sizeOf(context).width - 72;
+    body.dividerColor = (fg ?? cs.onSurface).withValues(alpha: .45);
     final failed = saveLabel.startsWith('Não salvou');
     final saving = saveLabel == 'Salvando…';
+    // Barras em vidro, como no protótipo: escuras com papel de parede ou
+    // tema escuro, claras com tema claro — os ícones nunca somem. A regra
+    // é a mesma na barra do topo e na de formatação.
+    final darkBars =
+        selectedWallpaper != null ||
+        Theme.of(context).brightness == Brightness.dark;
+    final glassColor = darkBars
+        ? const Color(0xFF0C0814).withValues(alpha: .72)
+        : Colors.white.withValues(alpha: .85);
 
     return PopScope(
       canPop: false,
@@ -3612,7 +3901,12 @@ class _EditorPageState extends State<EditorPage>
         if (!didPop) saveAndClose();
       },
       child: Scaffold(
+        // O corpo passa por trás da barra do topo para o vidro desfocar o
+        // papel de parede de verdade: sem isso o desfoque não teria o que
+        // desfocar e a barra seria só um retângulo sólido.
+        extendBodyBehindAppBar: true,
         backgroundColor: selectedWallpaper != null ? Colors.black : noteColor,
+        // (com tema próprio, a cena cobre esse fundo)
         appBar: focusMode
             ? null
             : AppBar(
@@ -3622,11 +3916,25 @@ class _EditorPageState extends State<EditorPage>
                   onPressed: saveAndClose,
                 ),
                 titleSpacing: 0,
-                foregroundColor: selectedWallpaper != null
-                    ? Colors.white
-                    : null,
+                // Com papel de parede a barra era clara com ícones brancos
+                // (o fundo vinha do tema e o ícone era branco): os ícones
+                // sumiam. Agora a barra é um vidro escuro (ou claro, no
+                // tema claro) com desfoque, e o ícone segue a cor do vidro.
+                backgroundColor: Colors.transparent,
+                surfaceTintColor: Colors.transparent,
+                scrolledUnderElevation: 0,
+                foregroundColor: darkBars ? Colors.white : null,
+                systemOverlayStyle: darkBars
+                    ? SystemUiOverlayStyle.light
+                    : SystemUiOverlayStyle.dark,
+                flexibleSpace: ClipRect(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                    child: ColoredBox(color: glassColor),
+                  ),
+                ),
                 title: InkWell(
-                  borderRadius: skinRadius(12),
+                  borderRadius: skinRadiusFor(_noteSkin, 12),
                   onTap: failed ? _autosave : null,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -3681,6 +3989,20 @@ class _EditorPageState extends State<EditorPage>
         body: Stack(
           fit: StackFit.expand,
           children: [
+            // Nota com tema próprio: a cena animada desse tema vira o
+            // fundo da nota (um véu da cor do tema mantém o texto legível).
+            if (selectedWallpaper == null &&
+                noteColor == null &&
+                widget.note.skin != null)
+              SkinSceneBackground(
+                skin: _noteSkin,
+                scrim: .5,
+                // Fundo reagindo à escrita: só quando ligado nos
+                // Ajustes; desligado, a cena anda no ritmo de sempre.
+                intensity: widget.store.livingBackground
+                    ? _bgIntensity
+                    : null,
+              ),
             if (selectedWallpaper != null)
               ImageFiltered(
                 imageFilter: ImageFilter.blur(
@@ -3695,10 +4017,29 @@ class _EditorPageState extends State<EditorPage>
                   alpha: widget.note.wallpaperDarkness,
                 ),
               ),
+            // Marca da skin atrás do texto: aparece a cada letra escrita.
+            if (widget.store.writingFx && !readOnly)
+              IgnorePointer(
+                child: WritingFxOverlay(
+                  controller: writingFx,
+                  caret: _caretRect,
+                  fontSize: widget.store.fontSize,
+                  skin: _noteSkin,
+                ),
+              ),
             SafeArea(
               top: focusMode,
               child: Column(
                 children: [
+                  // Com o corpo atrás da barra, o conteúdo precisa começar
+                  // abaixo dela (barra de status + altura da barra), senão
+                  // o título ficaria escondido atrás do vidro.
+                  if (!focusMode)
+                    SizedBox(
+                      height:
+                          MediaQuery.viewPaddingOf(context).top +
+                          kToolbarHeight,
+                    ),
                   Expanded(
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(
@@ -3725,6 +4066,7 @@ class _EditorPageState extends State<EditorPage>
                                 ),
                               Expanded(
                                 child: TextField(
+                                  key: titleKey,
                                   controller: title,
                                   readOnly: readOnly,
                                   textInputAction: TextInputAction.next,
@@ -3756,7 +4098,7 @@ class _EditorPageState extends State<EditorPage>
                           ),
                           if (!focusMode) ...[
                             const SizedBox(height: 8),
-                            _metaChips(fg),
+                            _metaChips(context, fg),
                           ],
                           SizedBox(height: focusMode ? 18 : 12),
                           if (_drawingPath != null &&
@@ -3789,9 +4131,12 @@ class _EditorPageState extends State<EditorPage>
                                     controller: editorScroll,
                                     padding: const EdgeInsets.only(bottom: 24),
                                     children: [
-                                      TextField(
-                                        controller: body,
-                                        focusNode: bodyFocus,
+                                      Stack(
+                                        children: [
+                                          TextField(
+                                            key: bodyKey,
+                                            controller: body,
+                                            focusNode: bodyFocus,
                                         readOnly: readOnly,
                                         inputFormatters: [
                                           ListContinuationFormatter(),
@@ -3813,12 +4158,16 @@ class _EditorPageState extends State<EditorPage>
                                           focusedBorder: InputBorder.none,
                                           contentPadding: EdgeInsets.zero,
                                         ),
-                                        style: TextStyle(
-                                          fontFamily: bodyFamily,
-                                          fontSize: widget.store.fontSize,
-                                          height: widget.store.editorLineHeight,
-                                          color: fg,
-                                        ),
+                                            style: TextStyle(
+                                              fontFamily: bodyFamily,
+                                              fontSize: widget.store.fontSize,
+                                              height:
+                                                  widget.store.editorLineHeight,
+                                              color: fg,
+                                            ),
+                                          ),
+                                          _vivoOverlay(context, bodyFamily),
+                                        ],
                                       ),
                                       for (final code in codeBlocks)
                                         NotoCodeBlock(
@@ -3866,7 +4215,11 @@ class _EditorPageState extends State<EditorPage>
                       ),
                     ),
                   ),
-                  if (!focusMode) _bottomBar(),
+                  // Total da lista da nota comum (conta e data ficam
+                  // do lado da linha, desenhadas por cima do texto).
+                  if (!focusMode && !widget.note.checklist)
+                    _vivoStrip(context),
+                  if (!focusMode) _bottomBar(context),
                 ],
               ),
             ),
@@ -3888,6 +4241,9 @@ class _EditorPageState extends State<EditorPage>
         ),
       ),
     );
+        },
+      ),
+    );
   }
 }
 
@@ -3899,68 +4255,535 @@ class _MenuAction {
   final bool danger;
 }
 
-/// Grade de 4 colunas com ícone e nome curto, para menus fáceis de bater o olho.
-class _MenuGrid extends StatelessWidget {
-  const _MenuGrid({required this.items, required this.onPick});
+/// Linhas de lista para os menus: ícone num quadrado à esquerda e o
+/// nome ao lado, no mesmo estilo dos seletores e das outras folhas do
+/// redesign. O nome já diz o estado quando a ação liga/desliga alguma
+/// coisa (ex.: "Esconder feitas" vira "Mostrar feitas").
+class _MenuList extends StatelessWidget {
+  const _MenuList({required this.items, required this.onPick, this.skin});
 
   final List<_MenuAction> items;
   final ValueChanged<String> onPick;
 
+  /// Skin que desenha as linhas: a da nota aberta; sem ela, a do app.
+  final NotoSkin? skin;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 520 ? 6 : 4;
-        final width = constraints.maxWidth / columns;
-        return Wrap(
-          children: [
-            for (final item in items)
-              SizedBox(
-                width: width,
-                child: InkWell(
-                  borderRadius: skinRadius(16),
-                  onTap: () => onPick(item.id),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 46,
-                          height: 46,
-                          decoration: BoxDecoration(
-                            color: item.danger
-                                ? cs.errorContainer
-                                : cs.surfaceContainerHighest,
-                            borderRadius: skinRadius(15),
-                          ),
-                          child: Icon(
-                            item.icon,
-                            size: 22,
-                            color: item.danger ? cs.onErrorContainer : cs.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          item.label,
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            height: 1.2,
-                            fontWeight: FontWeight.w600,
-                            color: item.danger ? cs.error : cs.onSurface,
-                          ),
-                        ),
-                      ],
+    final radius = skin ?? NotoSkin.current;
+    return Column(
+      children: [
+        for (final item in items)
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: skinRadiusFor(radius, 12),
+              onTap: () => onPick(item.id),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 5,
+                  horizontal: 4,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: item.danger
+                            ? cs.errorContainer
+                            : cs.surfaceContainerHighest,
+                        borderRadius: skinRadiusFor(radius, 12),
+                      ),
+                      child: Icon(
+                        item.icon,
+                        size: 20,
+                        color: item.danger
+                            ? cs.onErrorContainer
+                            : cs.onSurface,
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        item.label,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: item.danger ? cs.error : cs.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-          ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Folha "Aparência da nota", aberta pela paleta ao lado da barra de
+/// formatação. É a versão nova da folha de estilo da nota: traz tudo o que
+/// o app já tinha (cor da nota, cor do texto, fontes do título e do corpo,
+/// papel de parede com escurecer/desfocar, emoji e capa do card) e soma a
+/// escolha da skin e o tamanho do texto. Não há tela de Aparência separada:
+/// tudo mora aqui, como no protótipo aprovado.
+///
+/// Sobre a skin: ela vale só para esta nota (editor, popup e o card dela
+/// na tela inicial). Sem skin própria, a nota segue a skin do app — a
+/// escolha em Ajustes continua global e não muda por aqui. A skin "batata"
+/// do protótipo é extra e não existe no app: ela não aparece aqui.
+class NoteAppearanceSheet extends StatefulWidget {
+  const NoteAppearanceSheet({
+    super.key,
+    required this.store,
+    required this.note,
+    required this.onChanged,
+  });
+
+  final AppStore store;
+  final Note note;
+  final VoidCallback onChanged;
+
+  @override
+  State<NoteAppearanceSheet> createState() => _NoteAppearanceSheetState();
+}
+
+class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
+  late final TextEditingController emoji = TextEditingController(
+    text: widget.note.emoji,
+  );
+
+  @override
+  void dispose() {
+    emoji.dispose();
+    super.dispose();
+  }
+
+  /// Aplica a mudança na hora, salva e avisa o editor para ele se
+  /// redesenhar (é o mesmo caminho da folha antiga).
+  Future<void> _save(VoidCallback change) async {
+    setState(change);
+    await widget.store.save();
+    widget.onChanged();
+  }
+
+  Future<void> _pickFont({required bool title}) async {
+    final current = title
+        ? (widget.note.titleFont ?? widget.note.font)
+        : (widget.note.bodyFont ?? widget.note.font);
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => FontPickerSheet(
+        selected: NotoAppearance.safeFontIndex(current),
+      ),
+    );
+    if (selected == null) return;
+    await _save(() {
+      if (title) {
+        widget.note.titleFont = selected;
+      } else {
+        widget.note.bodyFont = selected;
+      }
+    });
+  }
+
+  Future<void> _pickCover() async {
+    final path = await pickPersistentImage('noto_cover');
+    if (path == null) return;
+    await _save(() => widget.note.coverImage = path);
+  }
+
+  /// Galeria das 33 skins do app, com a miniatura de cada uma. A escolha
+  /// vale só para esta nota; -1 é "seguir a skin do app" (a nota volta a
+  /// não ter skin própria).
+  Future<void> _openSkinGallery() async {
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) =>
+          _NoteSkinGallery(current: widget.note.skin),
+    );
+    if (picked == null) return;
+    if (picked == -1) {
+      await _save(() => widget.note.skin = null);
+    } else {
+      // O papel de parede e a cor da nota ficam por cima do tema: era
+      // por isso que escolher um tema "não mudava nada" em notas que já
+      // tinham um dos dois. Quem escolhe um tema quer ver o tema.
+      final covered =
+          noteWallpaper(widget.note) != null || widget.note.color != 0;
+      await _save(() {
+        widget.note.skin = picked;
+        widget.note.wallpaper = 0;
+        widget.note.customWallpaper = null;
+        widget.note.color = 0;
+        widget.note.textColor = 0;
+      });
+      if (covered && mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Tirei o papel de parede e a cor da nota para o tema aparecer.',
+            ),
+          ),
         );
-      },
+      }
+    }
+  }
+
+  /// Papel de parede da nota: os 41 prontos + foto da galeria.
+  Future<void> _openWallpaper() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) =>
+          WallpaperSheet(store: widget.store, note: widget.note),
+    );
+    // A escolha já foi salva lá dentro; aqui só atualiza o nome exibido
+    // e os controles de escurecer/desfocar.
+    if (mounted) setState(() {});
+    widget.onChanged();
+  }
+
+  String get _wallpaperName {
+    final note = widget.note;
+    if (note.customWallpaper != null &&
+        FileCache.exists(note.customWallpaper)) {
+      return 'Foto própria';
+    }
+    if (note.wallpaper > 0 &&
+        note.wallpaper < NotoAppearance.wallpaperNames.length) {
+      return NotoAppearance.wallpaperNames[note.wallpaper];
+    }
+    return 'Sem foto';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final note = widget.note;
+    final cs = Theme.of(context).colorScheme;
+    final skin = NotoSkin.skinForNote(note.skin, widget.store.skin);
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * .82,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
+          children: [
+            Text(
+              'Aparência da nota',
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Tudo o que muda a cara desta nota — o popup herda tudo. '
+              'A skin vale só para esta nota.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: cs.onSurface.withValues(alpha: .65),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const _SheetSectionTitle('Skin e fundo'),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.palette_outlined),
+              title: const Text('Skin da nota'),
+              subtitle: Text(
+                note.skin == null
+                    ? '${skin.name} — seguindo a skin do app'
+                    : '${skin.name} — ${skin.description}',
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: _openSkinGallery,
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.wallpaper_outlined),
+              title: const Text('Papel de parede'),
+              subtitle: Text(_wallpaperName),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: _openWallpaper,
+            ),
+            if (noteWallpaper(note) != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Escurecer fundo · ${(note.wallpaperDarkness * 100).round()}%',
+              ),
+              Slider(
+                value: note.wallpaperDarkness,
+                min: 0,
+                max: .8,
+                onChanged: (value) =>
+                    _save(() => note.wallpaperDarkness = value),
+              ),
+              Text('Desfoque · ${note.wallpaperBlur.round()}'),
+              Slider(
+                value: note.wallpaperBlur,
+                min: 0,
+                max: 16,
+                divisions: 16,
+                onChanged: (value) => _save(() => note.wallpaperBlur = value),
+              ),
+            ],
+            const SizedBox(height: 18),
+            const _SheetSectionTitle('Cor da nota'),
+            const SizedBox(height: 9),
+            Wrap(
+              spacing: 9,
+              runSpacing: 9,
+              children: List.generate(NotoAppearance.noteColors.length, (
+                index,
+              ) {
+                final color = index == 0
+                    ? cs.surfaceContainerHighest
+                    : NotoAppearance.noteColors[index];
+                return InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => _save(() => note.color = index),
+                  child: CircleAvatar(
+                    radius: 19,
+                    backgroundColor: color,
+                    child: note.color == index
+                        ? Icon(
+                            Icons.check_rounded,
+                            color: color.computeLuminance() > .45
+                                ? Colors.black
+                                : Colors.white,
+                          )
+                        : null,
+                  ),
+                );
+              }),
+            ),
+            const SizedBox(height: 18),
+            const _SheetSectionTitle('Texto da nota'),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.title_rounded),
+              title: const Text('Fonte do título'),
+              subtitle: Text(
+                NotoAppearance
+                    .fonts[NotoAppearance.safeFontIndex(
+                      note.titleFont ?? note.font,
+                    )]
+                    .name,
+              ),
+              onTap: () => _pickFont(title: true),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.notes_rounded),
+              title: const Text('Fonte do corpo'),
+              subtitle: Text(
+                NotoAppearance
+                    .fonts[NotoAppearance.safeFontIndex(
+                      note.bodyFont ?? note.font,
+                    )]
+                    .name,
+              ),
+              onTap: () => _pickFont(title: false),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Tamanho do texto · ${widget.store.fontSize.round()}',
+            ),
+            Slider(
+              value: widget.store.fontSize,
+              min: 14,
+              max: 26,
+              divisions: 12,
+              label: '${widget.store.fontSize.round()}',
+              onChanged: (value) =>
+                  _save(() => widget.store.fontSize = value),
+            ),
+            Text(
+              'Vale para o texto de todas as notas no editor.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: cs.onSurface.withValues(alpha: .6),
+              ),
+            ),
+            const SizedBox(height: 18),
+            const _SheetSectionTitle('Cor do texto'),
+            const SizedBox(height: 9),
+            Wrap(
+              spacing: 9,
+              runSpacing: 9,
+              children: List.generate(NotoAppearance.textColors.length, (
+                index,
+              ) {
+                final color = index == 0
+                    ? cs.surfaceContainerHighest
+                    : NotoAppearance.textColors[index];
+                return InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => _save(() => note.textColor = index),
+                  child: CircleAvatar(
+                    radius: 19,
+                    backgroundColor: color,
+                    child: note.textColor == index
+                        ? Icon(
+                            Icons.check_rounded,
+                            color: color.computeLuminance() > .45
+                                ? Colors.black
+                                : Colors.white,
+                          )
+                        : null,
+                  ),
+                );
+              }),
+            ),
+            const SizedBox(height: 18),
+            const _SheetSectionTitle('Detalhes'),
+            const SizedBox(height: 8),
+            TextField(
+              controller: emoji,
+              maxLength: 4,
+              decoration: const InputDecoration(
+                labelText: 'Emoji da nota',
+                hintText: 'Ex.: 📚',
+              ),
+              onChanged: (value) => _save(() => note.emoji = value.trim()),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.image_outlined),
+              title: const Text('Capa no card'),
+              subtitle: Text(
+                note.coverImage == null ? 'Sem capa' : 'Com imagem',
+              ),
+              trailing: note.coverImage == null
+                  ? const Icon(Icons.chevron_right_rounded)
+                  : IconButton(
+                      tooltip: 'Remover capa',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => _save(() => note.coverImage = null),
+                    ),
+              onTap: _pickCover,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Título pequeno de seção dentro da folha de aparência.
+class _SheetSectionTitle extends StatelessWidget {
+  const _SheetSectionTitle(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    label.toUpperCase(),
+    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900),
+  );
+}
+
+/// Grade com as 33 skins do app (miniatura + nome). Tocar numa aplica a
+/// skin só nesta nota e fecha; "Seguir a skin do app" tira a skin própria
+/// da nota (ela volta a acompanhar os Ajustes). A escolha em si é feita
+/// por quem abriu a galeria.
+class _NoteSkinGallery extends StatelessWidget {
+  const _NoteSkinGallery({required this.current});
+
+  /// Skin própria da nota, ou null quando ela segue a skin do app.
+  final int? current;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * .8,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 4, 18, 6),
+              child: Text(
+                'Skins',
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w900),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+              child: Text(
+                'As 33 skins do app, cada uma com fonte, cores e cantos '
+                'próprios. Vale só para esta nota: editor, popup e o card '
+                'dela na tela inicial.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.auto_awesome_outlined),
+                title: const Text('Seguir a skin do app'),
+                subtitle: const Text(
+                  'A nota acompanha a skin escolhida nos Ajustes.',
+                ),
+                trailing: current == null
+                    ? const Icon(Icons.check_rounded)
+                    : null,
+                onTap: () => Navigator.pop(context, -1),
+              ),
+            ),
+            Expanded(
+              child: GridView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                gridDelegate:
+                    const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: .82,
+                    ),
+                itemCount: NotoSkin.all.length,
+                itemBuilder: (_, index) {
+                  final skin = NotoSkin.all[index];
+                  return Semantics(
+                    button: true,
+                    selected: index == current,
+                    label: 'Skin ${skin.name}',
+                    child: InkWell(
+                      borderRadius: skinRadius(16),
+                      onTap: () => Navigator.pop(context, index),
+                      child: Column(
+                        children: [
+                          SkinPreview(
+                            skin: skin,
+                            selected: index == current,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            skin.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: index == current
+                                  ? FontWeight.w800
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

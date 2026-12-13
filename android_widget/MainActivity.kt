@@ -73,6 +73,18 @@ class MainActivity : FlutterActivity() {
                             .putExtra("bg", (call.argument<Number>("bg") ?: 0xFFFFFFFF).toInt())
                             .putExtra("fg", (call.argument<Number>("fg") ?: 0xFF000000).toInt())
                             .putExtra("accent", (call.argument<Number>("accent") ?: 0xFF7C3AED).toInt())
+                            // Estilo da nota no popup (4.5.4): papel de parede,
+                            // escurecimento, e fontes do título e do corpo.
+                            .putExtra("wallpaper", call.argument<String>("wallpaper"))
+                            .putExtra("wallpaperDarkness", (call.argument<Number>("wallpaperDarkness") ?: 0.38).toDouble())
+                            .putExtra("fontTitle", call.argument<String>("fontTitle"))
+                            .putExtra("fontBody", call.argument<String>("fontBody"))
+                            // Cantos, borda e sombra da skin da nota (ou da
+                            // do app, se a nota não tiver uma): o serviço
+                            // desenha o cartão com eles.
+                            .putExtra("skinRadius", (call.argument<Number>("skinRadius") ?: 1.0).toDouble())
+                            .putExtra("skinBorder", (call.argument<Number>("skinBorder") ?: 1.0).toDouble())
+                            .putExtra("skinHardShadow", call.argument<Boolean>("skinHardShadow") ?: false)
                         startPopupService(start)
                         if (call.argument<Boolean>("leave") == true) moveTaskToBack(true)
                     }
@@ -88,7 +100,10 @@ class MainActivity : FlutterActivity() {
                                 .setAction(NotoPopupService.ACTION_REFRESH)
                                 .putExtra("id", call.argument<String>("id") ?: "")
                                 .putExtra("title", call.argument<String>("title") ?: "")
-                                .putExtra("body", call.argument<String>("body") ?: ""),
+                                .putExtra("body", call.argument<String>("body") ?: "")
+                                .putExtra("skinRadius", (call.argument<Number>("skinRadius") ?: 1.0).toDouble())
+                                .putExtra("skinBorder", (call.argument<Number>("skinBorder") ?: 1.0).toDouble())
+                                .putExtra("skinHardShadow", call.argument<Boolean>("skinHardShadow") ?: false),
                         )
                     }
                     result.success(null)

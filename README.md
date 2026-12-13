@@ -43,6 +43,66 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
 
+## Novidades da v4.10.5
+
+- **Marca ao escrever:** a cada letra aparece uma marca pequena logo abaixo do cursor, desenhada no estilo da skin da nota. Onda nas skins leves, blocos na Pixelada, LCD no Game Boy, cursor de bloco no Terminal, brilho no Neon, carimbo no Brutalista, tinta no Caderno, bolha nas redondinhas, zigue-zague na Abóbora, cantoneira no Código e chuvisco na Chuva. Ela fica atrás do texto e some sozinha. Dá para desligar em Ajustes > Aparência.
+- Diferente das animações da v4.10.3, a marca não mexe no fundo nem atrapalha a leitura: é discreta, pequena e dura meio segundo.
+
+## Novidades da v4.10.4
+
+- Volta atrás nas animações reativas que entraram na v4.10.3: no teste real elas deixaram a tela difícil de ler. O fundo volta a se comportar como antes delas, mantendo a etiquetinha autocompletar e todo o resto. As animações serão refeitas com calma numa versão futura.
+
+## Novidades da v4.10.3
+
+- Etiquetinha do texto vivo colada no fim do texto, tipo sugestão de autocompletar, em vez de longe no canto da tela. Tocar na etiquetinha da conta escreve o resultado na linha; sem tocar, nada muda no texto.
+
+## Novidades da v4.10.2
+
+- Etiquetinha do texto vivo do lado da linha também na nota comum (conta e data, inclusive data passada), em vez de escondida embaixo do editor.
+- Calculadora completa: potência (2^10), raiz (√16, "raiz de 16"), fatorial (5!), sen/cos/tan em graus, log, ln, pi, e e notação científica.
+
+## Novidades da v4.10.1
+
+- Calculadora aceita o igual no fim também: "1+1=" mostra o resultado, igual na calculadora.
+- Correção: nota excluída pra sempre não volta mais ao reabrir o app (o rascunho de emergência dela agora é apagado junto).
+
+## Novidades da v4.10.0
+
+- Calculadora na nota: linha começando com "=" mostra o resultado do lado (vale porcentagem, tipo "= 15% de 200"), e preços no fim da linha somam sozinhos no rodapé da lista.
+- Datas vivas: escrever "@prova 20/12" mostra quantos dias faltam; com "todo ano" no fim, aniversário se renova sozinho.
+- Fundo reagindo à escrita: a cena da skin acelera conforme você digita e acalma quando para. Dá pra desligar em Ajustes > Editor.
+
+## Novidades da v4.9.1
+
+- A logo do Noto voltou para o topo, grande, no canto direito. Segurar a logo abre o cofre (segurar a saudação por 2 segundos também).
+
+## Novidades da v4.9.0
+
+- **Tela inicial nova:** a barra sólida de cima saiu. O topo tem só o avatar e a saudação, e o fundo do tema aparece até em cima. Embaixo fica uma barra com Menu (a logo do Noto), Buscar, nova nota, Tarefas e Ajustes.
+- **Um caminho só para cada coisa:** Tarefas e Ajustes saíram do Menu (estão na barra), o botão flutuante "Nova nota" virou o + da barra, e o campo de busca só aparece ao tocar em Buscar.
+- **Tema por nota agora aparece:** escolher um tema para a nota tira o papel de parede e a cor dela, que ficavam por cima e escondiam o tema.
+
+## Novidades da v4.8.0
+
+- **Temas por horário:** em Ajustes > Aparência, dá para escolher uma skin para a manhã, outra para a tarde e outra para a noite. O app troca sozinho.
+- **Pixelada e Floresta mudam com a hora:** amanhecer de manhã, dia claro à tarde e lua à noite.
+- **5 temas novos** no lugar de Quadrinhos, Cereja, Abóbora, Uva e Vinho: Espaço, Cidade, Chuva, Outono e Balões.
+- **Tema por nota com fundo:** nota com tema próprio mostra a cena animada desse tema no editor e no card.
+- **Separador de verdade:** uma linha só com `---` aparece como uma linha horizontal (no texto, nas listas, nos cards e na nota popup).
+- **Saudação maior:** quebra em duas linhas em vez de cortar.
+- Deserto ganhou moitas rolando; o cursor do tema Código agora fica no fim de uma linha.
+
+## Novidades da v4.7.1
+
+- **Fundos das skins maiores e com cores próprias:** as cenas agora preenchem a tela inteira e usam cores fixas do tema, não a cor de destaque. Tem vulcão em erupção, taça de vinho, coqueiro na praia, boneco de neve, peixes no oceano, engrenagens no Grafite e mais.
+- **Nota popup redimensiona:** a janela passou a ter tamanho exato (antes dependia do conteúdo, e o papel de parede da nota travava o tamanho). Arraste a alça ◢ ou use o botão ⤢/⤡.
+
+## Novidades da v4.7.0
+
+- **Fundos das skins refeitos:** cada uma das 33 skins tem uma cena própria que combina com o tema. Ondas e raios de luz no Oceano, chuva de código no Terminal, neve caindo no Inverno, xícara soltando vapor no Café, morcegos e abóboras na Abóbora, aurora ondulando, synthwave no Pôr do Sol, pinheiros e vaga-lumes na Floresta e por aí vai.
+- **Planos de fundo de volta:** o papel de parede da tela inicial voltou a aparecer. O fundo animado da skin estava ficando por cima dele.
+- **Nota popup redimensiona de verdade:** tem uma alça ◢ no canto de baixo, é só arrastar pra mudar a largura e a altura. O botão ⤢/⤡ também funciona, e o tamanho fica salvo.
+
 ## Novidades da v4.1.0
 
 - Apagar tarefas ficou fácil: um X aparece na tarefa que você está editando e nas já marcadas. O ⋮ da tarefa também tem "Apagar tarefa", até quando é a única.

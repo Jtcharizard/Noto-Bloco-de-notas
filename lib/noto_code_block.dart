@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'noto_extras.dart';
+import 'noto_skins.dart';
+
 class NotoCodeBlock extends StatefulWidget {
   const NotoCodeBlock({
     super.key,
@@ -24,6 +27,43 @@ class _NotoCodeBlockState extends State<NotoCodeBlock> {
     super.dispose();
   }
 
+  // Linguagens que o bloco aceita (as mesmas de antes).
+  static const _languages = [
+    'texto',
+    'dart',
+    'python',
+    'javascript',
+    'typescript',
+    'html',
+    'css',
+    'json',
+    'sql',
+    'java',
+    'c',
+    'cpp',
+    'bash',
+  ];
+
+  /// Troca a linguagem na folha estilizada, com um check na atual, em vez
+  /// da lista suspensa nativa do sistema. Se a nota guardou uma linguagem
+  /// que não está na lista, ela só aparece sem check (antes, a lista nativa
+  /// quebrava nesse caso).
+  Future<void> _pickLanguage() async {
+    final current = widget.data['language'] as String? ?? 'texto';
+    final picked = await showNotoOptionSheet<String>(
+      context,
+      title: 'Linguagem do código',
+      options: [
+        for (final language in _languages)
+          NotoSheetOption(value: language, label: language),
+      ],
+      current: current,
+    );
+    if (picked == null || picked == current) return;
+    setState(() => widget.data['language'] = picked);
+    widget.onChanged();
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -41,33 +81,28 @@ class _NotoCodeBlockState extends State<NotoCodeBlock> {
                 const Icon(Icons.code),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: DropdownButton<String>(
-                    isExpanded: true,
-                    value: widget.data['language'] as String? ?? 'texto',
-                    items:
-                        [
-                              'texto',
-                              'dart',
-                              'python',
-                              'javascript',
-                              'typescript',
-                              'html',
-                              'css',
-                              'json',
-                              'sql',
-                              'java',
-                              'c',
-                              'cpp',
-                              'bash',
-                            ]
-                            .map(
-                              (s) => DropdownMenuItem(value: s, child: Text(s)),
-                            )
-                            .toList(),
-                    onChanged: (v) {
-                      setState(() => widget.data['language'] = v);
-                      widget.onChanged();
-                    },
+                  child: InkWell(
+                    borderRadius: skinRadius(8),
+                    onTap: _pickLanguage,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              widget.data['language'] as String? ?? 'texto',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.expand_more_rounded,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
                 IconButton(
@@ -79,7 +114,7 @@ class _NotoCodeBlockState extends State<NotoCodeBlock> {
                     );
                     if (context.mounted)
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Código copiado')),
+                        const SnackBar(duration: const Duration(seconds: 2), content: Text('Código copiado')),
                       );
                   },
                 ),

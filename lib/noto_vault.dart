@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import 'noto_editor.dart';
+import 'noto_extras.dart';
 import 'noto_features.dart';
 import 'noto_models.dart';
 import 'noto_store.dart';
@@ -92,6 +93,7 @@ Future<bool> ensureVault(BuildContext context, AppStore store) async {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    showDragHandle: true,
     builder: (_) => _VaultSetupSheet(store: store),
   );
   return created == true;
@@ -111,7 +113,7 @@ Future<bool> unlockVault(BuildContext context, AppStore store) async {
     final wait = store.vaultWaitSeconds;
     if (wait > 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Muitas tentativas. Espere $wait segundos.')),
+        SnackBar(duration: const Duration(seconds: 2), content: Text('Muitas tentativas. Espere $wait segundos.')),
       );
       return false;
     }
@@ -119,7 +121,7 @@ Future<bool> unlockVault(BuildContext context, AppStore store) async {
     store.registerVaultAttempt(ok);
     if (ok) return true;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      SnackBar(duration: const Duration(seconds: 2),
         content: Text(
           store.vaultWaitSeconds > 0
               ? 'Senha errada 5 vezes. Espere 30 segundos.'
@@ -141,7 +143,7 @@ Future<bool> resetVaultPin(BuildContext context, AppStore store) async {
   if (answer == null || !context.mounted) return false;
   if (!_checkAnswer(store, answer)) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Resposta diferente da cadastrada.')),
+      const SnackBar(duration: const Duration(seconds: 2), content: Text('Resposta diferente da cadastrada.')),
     );
     return false;
   }
@@ -150,7 +152,7 @@ Future<bool> resetVaultPin(BuildContext context, AppStore store) async {
   await _setPin(store, pin);
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Senha nova salva.')),
+      const SnackBar(duration: const Duration(seconds: 2), content: Text('Senha nova salva.')),
     );
   }
   return true;
@@ -171,7 +173,7 @@ Future<void> changeVaultPin(BuildContext context, AppStore store) async {
   }
   if (!_checkPin(store, current)) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Senha errada.')),
+      const SnackBar(duration: const Duration(seconds: 2), content: Text('Senha errada.')),
     );
     return;
   }
@@ -180,7 +182,7 @@ Future<void> changeVaultPin(BuildContext context, AppStore store) async {
   await _setPin(store, pin);
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Senha trocada.')),
+      const SnackBar(duration: const Duration(seconds: 2), content: Text('Senha trocada.')),
     );
   }
 }
@@ -200,7 +202,7 @@ Future<String?> _askNewPin(BuildContext context) async {
   if (second == null || !context.mounted) return null;
   if (first != second) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('As senhas não batem. Tente de novo.')),
+      const SnackBar(duration: const Duration(seconds: 2), content: Text('As senhas não batem. Tente de novo.')),
     );
     return null;
   }
@@ -431,8 +433,8 @@ class _VaultSetupSheetState extends State<_VaultSetupSheet> {
           const SizedBox(height: 8),
           const Text(
             'Notas no cofre somem da tela inicial, da busca, do calendário e '
-            'do widget. Para abrir o cofre, segure o logo do Noto no topo da '
-            'tela por 2 segundos e digite a senha.',
+            'do widget. Para abrir o cofre, segure a saudação no topo da tela '
+            'inicial por 2 segundos e digite a senha.',
           ),
           const SizedBox(height: 16),
           TextField(
@@ -642,6 +644,7 @@ Future<void> showVaultGuide(BuildContext context) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
+  showDragHandle: true,
   builder: (sheetContext) {
     final cs = Theme.of(sheetContext).colorScheme;
     Widget item(IconData icon, String title, String text) => Padding(
@@ -682,7 +685,7 @@ Future<void> showVaultGuide(BuildContext context) => showModalBottomSheet<void>(
           item(
             Icons.touch_app_outlined,
             'Para abrir',
-            'Segure o logo do Noto, no topo da tela inicial, por 2 segundos. '
+            'Segure a saudação no topo da tela inicial por 2 segundos. '
                 'Depois digite a senha.',
           ),
           item(
@@ -748,36 +751,27 @@ class _VaultPageState extends State<VaultPage> {
   );
 
   Future<void> _pickLockTime() async {
+    // Seletor em folha inferior, igual ao do resto do app, com um check
+    // no tempo escolhido (antes era a lista de bolinhas nativa).
     const options = [
       (0, 'Assim que sair do app'),
       (30, 'Depois de 30 segundos'),
       (120, 'Depois de 2 minutos'),
       (600, 'Depois de 10 minutos'),
     ];
-    final picked = await showModalBottomSheet<int>(
-      context: context,
-      useSafeArea: true,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const ListTile(
-              title: Text(
-                'Pedir a senha de novo',
-                style: TextStyle(fontWeight: FontWeight.w800),
-              ),
-            ),
-            for (final option in options)
-              RadioListTile<int>(
-                value: option.$1,
-                groupValue: store.vaultLockSeconds,
-                title: Text(option.$2),
-                onChanged: (value) => Navigator.pop(sheetContext, value),
-              ),
-            const SizedBox(height: 12),
-          ],
-        ),
-      ),
+    final picked = await showNotoOptionSheet<int>(
+      context,
+      title: 'Pedir a senha de novo',
+      subtitle: 'Quando o cofre trava sozinho ao sair do app.',
+      options: [
+        for (final option in options)
+          NotoSheetOption(
+            value: option.$1,
+            label: option.$2,
+            icon: Icons.timer_outlined,
+          ),
+      ],
+      current: store.vaultLockSeconds,
     );
     if (picked == null) return;
     store.vaultLockSeconds = picked;
@@ -825,13 +819,46 @@ class _VaultPageState extends State<VaultPage> {
                   if (!searching) query = '';
                 }),
               ),
-              PopupMenuButton<String>(
+              // Menu do cofre em folha inferior, igual ao do resto do app
+              // (antes era o menu suspenso nativo do sistema).
+              IconButton(
                 tooltip: 'Opções do cofre',
-                onSelected: (value) {
+                icon: const Icon(Icons.more_vert_rounded),
+                onPressed: () async {
+                  final value = await showNotoOptionSheet<String>(
+                    context,
+                    title: 'Opções do cofre',
+                    options: const [
+                      NotoSheetOption(
+                        value: 'lock',
+                        label: 'Trancar agora',
+                        icon: Icons.lock_rounded,
+                      ),
+                      NotoSheetOption(
+                        value: 'guide',
+                        label: 'Como funciona o cofre',
+                        icon: Icons.info_outline_rounded,
+                      ),
+                      NotoSheetOption(
+                        value: 'lock-time',
+                        label: 'Quando pedir a senha',
+                        icon: Icons.timer_outlined,
+                      ),
+                      NotoSheetOption(
+                        value: 'pin',
+                        label: 'Trocar senha',
+                        icon: Icons.password_rounded,
+                      ),
+                    ],
+                  );
+                  if (value == null || !mounted) return;
                   if (value == 'lock') {
+                    // Guarda o mensageiro antes de sair da tela: depois do
+                    // pop a tela já não existe mais para mostrar o aviso.
+                    final messenger = ScaffoldMessenger.of(context);
                     Navigator.popUntil(context, (route) => route.isFirst);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Cofre trancado')),
+                    messenger.showSnackBar(
+                      const SnackBar(duration: const Duration(seconds: 2), content: Text('Cofre trancado')),
                     );
                     return;
                   }
@@ -839,36 +866,6 @@ class _VaultPageState extends State<VaultPage> {
                   if (value == 'lock-time') _pickLockTime();
                   if (value == 'pin') changeVaultPin(context, store);
                 },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(
-                    value: 'lock',
-                    child: ListTile(
-                      leading: Icon(Icons.lock_rounded),
-                      title: Text('Trancar agora'),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'guide',
-                    child: ListTile(
-                      leading: Icon(Icons.info_outline_rounded),
-                      title: Text('Como funciona o cofre'),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'lock-time',
-                    child: ListTile(
-                      leading: Icon(Icons.timer_outlined),
-                      title: Text('Quando pedir a senha'),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'pin',
-                    child: ListTile(
-                      leading: Icon(Icons.password_rounded),
-                      title: Text('Trocar senha'),
-                    ),
-                  ),
-                ],
               ),
             ],
           ),
@@ -899,9 +896,30 @@ class _VaultPageState extends State<VaultPage> {
                           'Editada em ${DateFormat('dd/MM/yyyy').format(note.updatedAt)}',
                         ),
                         onTap: () => _open(note),
-                        trailing: PopupMenuButton<String>(
+                        // Opções da nota em folha inferior; "Mover para a
+                        // lixeira" fica separada no fim, em vermelho.
+                        trailing: IconButton(
                           tooltip: 'Opções',
-                          onSelected: (value) async {
+                          icon: const Icon(Icons.more_vert_rounded),
+                          onPressed: () async {
+                            final value = await showNotoOptionSheet<String>(
+                              context,
+                              title: displayTitle(note),
+                              options: const [
+                                NotoSheetOption(
+                                  value: 'unlock',
+                                  label: 'Tirar do cofre',
+                                  icon: Icons.lock_open_rounded,
+                                ),
+                                NotoSheetOption(
+                                  value: 'trash',
+                                  label: 'Mover para a lixeira',
+                                  icon: Icons.delete_outline_rounded,
+                                  danger: true,
+                                ),
+                              ],
+                            );
+                            if (value == null) return;
                             if (value == 'unlock') {
                               note.locked = false;
                               await store.save();
@@ -909,16 +927,6 @@ class _VaultPageState extends State<VaultPage> {
                             }
                             if (value == 'trash') store.delete(note);
                           },
-                          itemBuilder: (_) => const [
-                            PopupMenuItem(
-                              value: 'unlock',
-                              child: Text('Tirar do cofre'),
-                            ),
-                            PopupMenuItem(
-                              value: 'trash',
-                              child: Text('Mover para a lixeira'),
-                            ),
-                          ],
                         ),
                       ),
                     );
@@ -932,7 +940,7 @@ class _VaultPageState extends State<VaultPage> {
                 title: '',
                 body: '',
                 updatedAt: DateTime.now(),
-                font: store.font,
+                font: store.defaultNoteFont,
                 locked: true,
               ),
               isNew: true,

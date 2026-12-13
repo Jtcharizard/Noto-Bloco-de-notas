@@ -29,6 +29,12 @@ String priorityLabel(int priority) => switch (priority) {
   _ => 'Sem prioridade',
 };
 
+/// Cor do check sobre uma cor de fundo: branco em cor escura, quase-preto
+/// em cor clara (senão o check some, como sumiam os ícones na barra branca).
+Color _checkOn(Color color) => color.computeLuminance() > .45
+    ? const Color(0xFF1A1A1F)
+    : Colors.white;
+
 IconData priorityIcon(int priority) => switch (priority) {
   1 => Icons.keyboard_arrow_down_rounded,
   2 => Icons.remove_rounded,
@@ -279,6 +285,7 @@ class _CalendarPageState extends State<CalendarPage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      showDragHandle: true,
       builder: (sheetContext) => SizedBox(
         height: MediaQuery.sizeOf(sheetContext).height * .62,
         child: Column(
@@ -305,7 +312,7 @@ class _CalendarPageState extends State<CalendarPage> {
                             body: '',
                             updatedAt: DateTime.now(),
                             dueAt: day,
-                            font: widget.store.font,
+                            font: widget.store.defaultNoteFont,
                           ),
                         );
                         if (mounted) setState(() {});
@@ -397,7 +404,7 @@ class _CalendarPageState extends State<CalendarPage> {
               widget.store.save();
               ScaffoldMessenger.of(context).hideCurrentSnackBar();
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
+                SnackBar(duration: const Duration(seconds: 2),
                   content: Text(
                     widget.store.calendarOnlyDated
                         ? 'Mostrando só prazos e lembretes'
@@ -775,7 +782,7 @@ class _PowerNoteStyleSheetState extends State<PowerNoteStyleSheet> {
                     radius: 19,
                     backgroundColor: color,
                     child: note.color == index
-                        ? const Icon(Icons.check_rounded)
+                        ? Icon(Icons.check_rounded, color: _checkOn(color))
                         : null,
                   ),
                 );
@@ -803,7 +810,7 @@ class _PowerNoteStyleSheetState extends State<PowerNoteStyleSheet> {
                     radius: 19,
                     backgroundColor: color,
                     child: note.textColor == index
-                        ? const Icon(Icons.check_rounded)
+                        ? Icon(Icons.check_rounded, color: _checkOn(color))
                         : null,
                   ),
                 );

@@ -1,0 +1,24 @@
+Planos de fundo animados do Noto (formato Lottie, .lottie)
+Baixados do LottieFiles em 10/12/2026. Todos gratuitos, sob a
+"Lottie Simple License" (uso livre em apps, sem pagar nada):
+https://lottiefiles.com/page/license
+
+bolhas.lottie   - "Bubbles Background" (Visual Flow) - bolhas brancas subindo
+  https://lottiefiles.com/free-animation/bubbles-background-anYlCcz6HO
+oceano.lottie   - "Looping Wave and Sea Animation" (Alexandra) - ondas do mar em loop
+  https://lottiefiles.com/free-animation/looping-wave-and-sea-animation-QhBUK5gcrk
+praia.lottie    - "Sea waves 01" (Happy) - ondas do mar
+  https://lottiefiles.com/free-animation/sea-waves-01-EUhgNkDZqx
+inverno.lottie  - "snow falling" (Христя Стадарська) - neve caindo em tela cheia
+  https://lottiefiles.com/free-animation/snow-falling-eFl1gXCbeo
+vulcao.lottie   - "Abstract flames" (Weblodge / TinyAnimation) - chamas abstratas
+  https://lottiefiles.com/free-animation/abstract-flames-lottie-json-animation-oSb0IFoBrj
+sakura.lottie   - "cherry blossom" (Mishal Alnazawi) - pétalas de cerejeira
+  https://lottiefiles.com/free-animation/cherry-blossom-dZ3c1KjOBv
+estrelas.lottie - "Starfall" (Pavel Maltcev) - estrelas cadentes
+  https://lottiefiles.com/free-animation/starfall-M78qKqNocQ
+luzes.lottie    - "Lights background" (Ronald) - feixes de luz em tela cheia
+  https://lottiefiles.com/free-animation/lights-background-QruyK0IsC8
+
+As outras skins usam fundo animado desenhado por código no próprio
+Noto (sem arquivo externo), seguindo os movimentos da prévia.

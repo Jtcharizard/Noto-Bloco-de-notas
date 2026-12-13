@@ -1,13 +1,11 @@
 name: Gerar APK do Noto
 
-
 on:
   workflow_dispatch:
   push:
     branches: [main, master]
   pull_request:
     branches: [main, master]
-
 
 jobs:
   android:
@@ -19,24 +17,22 @@ jobs:
       - name: Baixar projeto
         uses: actions/checkout@v5
 
-
-      - name: Extrair Noto 4.10.4 do ZIP
+      - name: Extrair Noto 4.10.5 do ZIP
         if: true
         run: |
           set -euo pipefail
-          test -f Noto-4.10.4.zip
-          mkdir -p "$RUNNER_TEMP/noto-414"
-          unzip -q Noto-4.10.4.zip -d "$RUNNER_TEMP/noto-414"
-          project_dir="$(find "$RUNNER_TEMP/noto-414" -type f -name pubspec.yaml -print -quit | xargs -r dirname)"
+          test -f Noto-4.10.5.zip
+          mkdir -p "$RUNNER_TEMP/noto-415"
+          unzip -q Noto-4.10.5.zip -d "$RUNNER_TEMP/noto-415"
+          project_dir="$(find "$RUNNER_TEMP/noto-415" -type f -name pubspec.yaml -print -quit | xargs -r dirname)"
           if [ -z "$project_dir" ] || [ ! -f "$project_dir/pubspec.yaml" ]; then
-            echo "::error::Não encontrei pubspec.yaml dentro de Noto-4.10.4.zip"
+            echo "::error::Não encontrei pubspec.yaml dentro de Noto-4.10.5.zip"
             exit 1
           fi
           echo "Projeto encontrado em: $project_dir"
-          echo "NOTO414_DIR=$project_dir" >> "$GITHUB_ENV"
+          echo "NOTO413_DIR=$project_dir" >> "$GITHUB_ENV"
           cp -a "$project_dir"/. .
           grep '^version:' pubspec.yaml
-
 
       - name: Preparar Flutter
         uses: subosito/flutter-action@v2
@@ -44,10 +40,8 @@ jobs:
           channel: stable
           cache: true
 
-
       - name: Instalar fontes do aplicativo
         run: bash tools/baixar_fontes.sh --leve
-
 
       - name: Gerar estrutura Android
         run: |
@@ -61,7 +55,7 @@ jobs:
           sed -i '/<application/i\    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />' android/app/src/main/AndroidManifest.xml
           sed -i '/<\/manifest>/i\    <queries>\n        <intent><action android:name="android.speech.RecognitionService" /></intent>\n        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>\n        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="http" /></intent>\n        <intent><action android:name="android.intent.action.DIAL" /><data android:scheme="tel" /></intent>\n        <intent><action android:name="android.intent.action.SENDTO" /><data android:scheme="mailto" /></intent>\n    </queries>' android/app/src/main/AndroidManifest.xml
           sed -i '/<application/i\    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />' android/app/src/main/AndroidManifest.xml
-          sed -i '/<\/application>/i\        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />\n        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">\n            <intent-filter>\n                <action android:name="android.intent.action.BOOT_COMPLETED" />\n                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n                <action android:name="android.intent.action.QUICKBOOT_POWERON" />\n                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />\n            </intent-filter>\n        </receiver>' android/app/src/main/AndroidManifest.xml 
+          sed -i '/<\/application>/i\        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />\n        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">\n            <intent-filter>\n                <action android:name="android.intent.action.BOOT_COMPLETED" />\n                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n                <action android:name="android.intent.action.QUICKBOOT_POWERON" />\n                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />\n            </intent-filter>\n        </receiver>' android/app/src/main/AndroidManifest.xml
           sed -i '0,/<\/activity>/s//    <intent-filter><action android:name="es.antonborri.home_widget.action.LAUNCH" \/><\/intent-filter>\n            <intent-filter><action android:name="android.intent.action.SEND" \/><category android:name="android.intent.category.DEFAULT" \/><data android:mimeType="text\/*" \/><\/intent-filter>\n        <\/activity>/' android/app/src/main/AndroidManifest.xml
           sed -i '/<\/application>/i\        <receiver android:name=".NotoWidgetProvider" android:exported="true" android:label="Noto · Nota">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/noto_widget_info" />\n        </receiver>\n        <receiver android:name=".NotoQuickWidgetProvider" android:exported="true" android:label="Noto · Nova nota">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/noto_quick_widget_info" />\n        </receiver>\n        <receiver android:name=".NotoSummaryWidgetProvider" android:exported="true" android:label="Noto · Resumo do dia">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/noto_summary_widget_info" />\n        </receiver>\n        <receiver android:name=".NotoTodayWidgetProvider" android:exported="true" android:label="Noto · Hoje">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/noto_today_widget_info" />\n        </receiver>\n        <receiver android:name=".NotoTasksWidgetProvider" android:exported="true" android:label="Noto · Tarefas">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/noto_tasks_widget_info" />\n        </receiver>\n        <receiver android:name=".NotoActionsWidgetProvider" android:exported="true" android:label="Noto · Atalhos">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/noto_actions_widget_info" />\n        </receiver>' android/app/src/main/AndroidManifest.xml
           sed -i '/<\/application>/i\        <service android:name=".NotoPopupService" android:exported="false" android:foregroundServiceType="specialUse">\n            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Notas editáveis flutuantes sobre outros apps" />\n        </service>' android/app/src/main/AndroidManifest.xml
@@ -102,14 +96,14 @@ jobs:
           # Regras para a otimização do APK não remover código que os plugins chamam
           # por fora do Kotlin/Java (JNI, reflexão). O Flutter lê este arquivo sozinho.
           cp android_widget/proguard-rules.pro android/app/proguard-rules.pro
-          # O ZIP 4.9.1 contém a implementação nativa completa (serviço de popup
+          # O ZIP 4.5.3 contém a implementação nativa completa (serviço de popup
           # e drawables dos widgets). O template do Flutter recria a pasta android;
           # restaura Kotlin e recursos nativos originais depois dessa geração.
-          if [ -d "$NOTO414_DIR/android/app/src/main/kotlin" ]; then
-            cp -a "$NOTO414_DIR/android/app/src/main/kotlin/." android/app/src/main/kotlin/
+          if [ -d "$NOTO413_DIR/android/app/src/main/kotlin" ]; then
+            cp -a "$NOTO413_DIR/android/app/src/main/kotlin/." android/app/src/main/kotlin/
           fi
-          if [ -d "$NOTO414_DIR/android/app/src/main/res" ]; then
-            cp -a "$NOTO414_DIR/android/app/src/main/res/." android/app/src/main/res/
+          if [ -d "$NOTO413_DIR/android/app/src/main/res" ]; then
+            cp -a "$NOTO413_DIR/android/app/src/main/res/." android/app/src/main/res/
           fi
 
       - name: Baixar dependencias

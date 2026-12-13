@@ -111,6 +111,10 @@ class AppStore extends ChangeNotifier {
   final Map<String, List<NoteRevision>> histories = {};
   final Map<String, _SavedNoteContent> _savedContent = {};
 
+  /// Tema claro/escuro antigo, sem uso desde 4.6.3: a skin decide o
+  /// claro/escuro pela paleta dela. O campo continua sendo lido e salvo
+  /// para as preferências antigas continuarem abrindo, mas nada no app
+  /// olha mais para ele.
   ThemeMode mode = ThemeMode.system;
   int accent = 0;
 
@@ -121,6 +125,13 @@ class AppStore extends ChangeNotifier {
   bool accentCustom = false;
 
   int font = 0;
+
+  /// Fonte com que as notas novas nascem. É separada da fonte do
+  /// aplicativo: mudar o padrão não muda o app inteiro, e trocar a fonte
+  /// do app não muda o padrão das notas novas. A skin continua sendo a
+  /// predefinição rápida que muda a fonte do app (não esta aqui).
+  int defaultNoteFont = 0;
+
   double fontSize = 17;
   int layoutMode = 0;
   int wallpaper = 0;
@@ -165,13 +176,51 @@ class AppStore extends ChangeNotifier {
   int cardStyle = 0;
 
   /// Skin do app (NotoSkin.all): 0 = padrão, 1 = pixelada...
-  int skin = 0;
+  int _skin = 0;
+
+  /// Temas por horário: com isto ligado, a skin muda sozinha de manhã,
+  /// à tarde e à noite (scheduledSkins = [manhã, tarde, noite]).
+  bool skinSchedule = false;
+  List<int> scheduledSkins = [0, 0, 0];
+  int _lastPeriod = dayPeriod(DateTime.now());
+
+  /// Skin escolhida nos Ajustes (sem contar o horário).
+  int get chosenSkin => _skin;
+  set chosenSkin(int value) => _skin = value;
+
+  /// Skin em uso agora.
+  int get skin =>
+      skinSchedule ? scheduledSkins[dayPeriod(DateTime.now())] : _skin;
+
+  /// Escolher uma skin com o horário ligado troca a do período atual.
+  set skin(int value) {
+    if (skinSchedule) {
+      scheduledSkins[dayPeriod(DateTime.now())] = value;
+    } else {
+      _skin = value;
+    }
+  }
+
+  /// Chamado de minuto em minuto: quando vira manhã/tarde/noite, redesenha
+  /// o app (tema programado e cenas que mudam com a hora).
+  void checkDayPeriod() {
+    final now = dayPeriod(DateTime.now());
+    if (now == _lastPeriod) return;
+    _lastPeriod = now;
+    notifyListeners();
+  }
 
   /// Estilo dos widgets (widgetStyles): 0 = igual ao app.
   int widgetStyle = 0;
 
   /// Confete quando a última tarefa da lista é marcada.
   bool celebrate = true;
+
+  /// Fundo da skin reagindo à escrita no editor (4.10.0).
+  bool livingBackground = true;
+
+  /// Marca no estilo da skin que aparece a cada letra escrita (4.10.5).
+  bool writingFx = true;
 
   /// Emoji de cada pasta ("Mercado" -> "🛒").
   final Map<String, String> folderEmojis = {};
@@ -267,10 +316,15 @@ class AppStore extends ChangeNotifier {
           await _secureChannel.invokeMethod('closePopup', {'id': note.id});
           continue;
         }
+        // A janela aberta acompanha a skin da nota, se ela mudou no app.
+        final noteSkin = NotoSkin.skinForNote(note.skin, skin);
         await _secureChannel.invokeMethod('refreshPopup', {
           'id': note.id,
           'title': note.title,
           'body': note.body,
+          'skinRadius': noteSkin.radius,
+          'skinBorder': noteSkin.border,
+          'skinHardShadow': noteSkin.hardShadow,
         });
       }
     } catch (_) {
@@ -467,6 +521,11 @@ class AppStore extends ChangeNotifier {
     font = (prefs.getInt('font') ?? 0)
         .clamp(0, NotoAppearance.fonts.length - 1)
         .toInt();
+    // Quem já usava o app não tem esse ajuste salvo: começa seguindo a
+    // fonte do aplicativo, como antes, e só muda se a pessoa trocar.
+    defaultNoteFont = (prefs.getInt('defaultNoteFont') ?? font)
+        .clamp(0, NotoAppearance.fonts.length - 1)
+        .toInt();
     fontSize = (prefs.getDouble('fontSize') ?? 17).clamp(14, 26).toDouble();
     final oldGrid = prefs.getBool('grid') ?? true;
     layoutMode = (prefs.getInt('layoutMode') ?? (oldGrid ? 0 : 1))
@@ -518,9 +577,16 @@ class AppStore extends ChangeNotifier {
     glassCards = prefs.getBool('glassCards') ?? false;
     roundChecks = prefs.getBool('roundChecks') ?? false;
     cardStyle = (prefs.getInt('cardStyle') ?? 0).clamp(0, 2).toInt();
-    skin = prefs.getInt('skin') ?? 0;
+    _skin = prefs.getInt('skin') ?? 0;
+    skinSchedule = prefs.getBool('skinSchedule') ?? false;
+    final scheduled = prefs.getStringList('scheduledSkins');
+    if (scheduled != null && scheduled.length == 3) {
+      scheduledSkins = [for (final v in scheduled) int.tryParse(v) ?? 0];
+    }
     widgetStyle = prefs.getInt('widgetStyle') ?? 0;
     celebrate = prefs.getBool('celebrate') ?? true;
+    livingBackground = prefs.getBool('livingBackground') ?? true;
+    writingFx = prefs.getBool('writingFx') ?? true;
     folderEmojis.clear();
     try {
       final raw = prefs.getString('folderEmojis');
@@ -691,6 +757,7 @@ class AppStore extends ChangeNotifier {
     await prefs.setInt('accent', accent);
     await prefs.setBool('accentCustom', accentCustom);
     await prefs.setInt('font', font);
+    await prefs.setInt('defaultNoteFont', defaultNoteFont);
     await prefs.setDouble('fontSize', fontSize);
     await prefs.setInt('layoutMode', layoutMode);
     await prefs.setBool('grid', grid);
@@ -749,9 +816,15 @@ class AppStore extends ChangeNotifier {
     await prefs.setBool('glassCards', glassCards);
     await prefs.setBool('roundChecks', roundChecks);
     await prefs.setInt('cardStyle', cardStyle);
-    await prefs.setInt('skin', skin);
+    await prefs.setInt('skin', _skin);
+    await prefs.setBool('skinSchedule', skinSchedule);
+    await prefs.setStringList('scheduledSkins', [
+      for (final v in scheduledSkins) '$v',
+    ]);
     await prefs.setInt('widgetStyle', widgetStyle);
     await prefs.setBool('celebrate', celebrate);
+    await prefs.setBool('livingBackground', livingBackground);
+    await prefs.setBool('writingFx', writingFx);
     await prefs.setString('folderEmojis', jsonEncode(folderEmojis));
     await prefs.setInt('plusAction', plusAction);
     await prefs.setInt('swipeRight', swipeRight);
@@ -889,6 +962,9 @@ class AppStore extends ChangeNotifier {
     NotoTemplate template, {
     String folder = 'Geral',
     List<String> tags = const [],
+    // Fonte escolhida na hora de criar (na confirmação); sem ela, vale
+    // o padrão das notas novas, não a fonte do aplicativo.
+    int? font,
   }) => Note(
     id: DateTime.now().microsecondsSinceEpoch.toString(),
     title: template.title,
@@ -899,7 +975,7 @@ class AppStore extends ChangeNotifier {
     emoji: template.emoji,
     folder: folder,
     tags: List.of(tags),
-    font: font,
+    font: font ?? defaultNoteFont,
   );
 
   Future<void> _syncWidget() async {
@@ -1011,7 +1087,8 @@ class AppStore extends ChangeNotifier {
     );
 
     // Visual dos widgets: estilo escolhido nos Ajustes (ou seguindo a skin).
-    final colors = widgetColors(this);
+    // A cor segue a skin da nota exibida, quando ela tem uma.
+    final colors = widgetColors(this, selected);
     for (final entry in colors.entries) {
       await HomeWidget.saveWidgetData<String>(entry.key, entry.value);
     }
@@ -1266,6 +1343,17 @@ class AppStore extends ChangeNotifier {
     save();
   }
 
+  /// Apaga o rascunho de emergência da nota. Sem isso, a recuperação
+  /// de rascunhos na abertura do app ressuscitava nota excluída pra
+  /// sempre, achando que ela tinha se perdido num fechamento.
+  void _forgetDraft(String id) {
+    unawaited(
+      SharedPreferences.getInstance().then(
+        (prefs) => prefs.remove('editor.draft.$id'),
+      ),
+    );
+  }
+
   void emptyTrash() {
     final trashed = notes.where((n) => n.deletedAt != null).toList();
     for (final note in trashed) {
@@ -1273,6 +1361,7 @@ class AppStore extends ChangeNotifier {
       notes.remove(note);
       histories.remove(note.id);
       _savedContent.remove(note.id);
+      _forgetDraft(note.id);
     }
     save();
   }
@@ -1282,6 +1371,7 @@ class AppStore extends ChangeNotifier {
     notes.remove(note);
     histories.remove(note.id);
     _savedContent.remove(note.id);
+    _forgetDraft(note.id);
     save();
   }
 
@@ -1324,6 +1414,7 @@ class AppStore extends ChangeNotifier {
         wallpaperBlur: note.wallpaperBlur,
         emoji: note.emoji,
         coverImage: note.coverImage,
+        skin: note.skin,
         cardOpacity: note.cardOpacity,
         priority: note.priority,
         dueAt: note.dueAt,
@@ -1334,9 +1425,12 @@ class AppStore extends ChangeNotifier {
   }
 }
 
-Map<String, String> widgetColors(AppStore store) => widgetColorsFor(
-  style: store.widgetStyle,
-  skinIndex: store.skin,
-  accentIndex: store.accent,
-  accentCustom: store.accentCustom,
-);
+/// Cores do widget da tela inicial. Com [note], usa a skin da nota
+/// exibida (ou a do app, se ela não tiver uma); sem ela, a skin do app.
+Map<String, String> widgetColors(AppStore store, [Note? note]) =>
+    widgetColorsFor(
+      style: store.widgetStyle,
+      skinIndex: note?.skin ?? store.skin,
+      accentIndex: store.accent,
+      accentCustom: store.accentCustom,
+    );

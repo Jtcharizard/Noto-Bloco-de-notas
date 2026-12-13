@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'noto_skins.dart';
 import 'noto_formatting.dart';
+import 'noto_vivo.dart';
 
 /// Editor de linhas que mistura texto comum e tarefas com caixa de marcar.
 ///
@@ -113,6 +114,35 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
       indent: (spaces ~/ 2).clamp(0, 3).toInt(),
     );
   }
+
+  /// Linha só com "---" é um separador: aparece como uma linha de verdade.
+  bool _isDivider(_MixedLine line) =>
+      !line.task && line.controller.text.trim() == '---';
+
+  Widget _dividerRow(_MixedLine line, ColorScheme cs) => SizedBox(
+    height: 44,
+    child: Row(
+      children: [
+        Expanded(
+          child: Divider(
+            thickness: 1.6,
+            height: 1.6,
+            color: (widget.textColor ?? cs.onSurface).withValues(alpha: .45),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Apagar separador',
+          visualDensity: VisualDensity.compact,
+          icon: Icon(
+            Icons.close_rounded,
+            size: 18,
+            color: (widget.textColor ?? cs.onSurface).withValues(alpha: .55),
+          ),
+          onPressed: () => _deleteLine(line),
+        ),
+      ],
+    ),
+  );
 
   void _sync() {
     widget.controller.text = lines
@@ -236,7 +266,7 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
         widget.onAllDone!();
       } else {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          const SnackBar(content: Text('Tudo feito! 🎉')),
+          const SnackBar(duration: const Duration(seconds: 2), content: Text('Tudo feito! 🎉')),
         );
       }
     }
@@ -282,7 +312,7 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
     messenger.hideCurrentSnackBar();
     messenger
         .showSnackBar(
-          SnackBar(
+          SnackBar(duration: const Duration(seconds: 2),
             content: Text(line.task ? 'Tarefa apagada' : 'Linha apagada'),
             action: SnackBarAction(
               label: 'Desfazer',
@@ -301,6 +331,16 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
         .then((_) {
           if (!restored) line.dispose();
         });
+  }
+
+  /// Etiquetinha do texto vivo da linha, ou nada quando não há
+  /// conta nem data viva nela.
+  Widget _vivoChipFor(_MixedLine line) {
+    final calc = calcLineValue(line.controller.text);
+    if (calc != null) return VivoPill('= ${formatVivoNumber(calc)}');
+    final date = livingDateIn(line.controller.text, DateTime.now());
+    if (date != null) return VivoPill(date.text, date: true);
+    return const SizedBox.shrink();
   }
 
   List<_MixedLine> get _visible => widget.hideDone
@@ -410,7 +450,9 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
                 else
                   const SizedBox(width: 10),
                 Expanded(
-                  child: TextField(
+                  child: _isDivider(line)
+                      ? _dividerRow(line, cs)
+                      : TextField(
                     controller: line.controller,
                     focusNode: line.focus,
                     minLines: 1,
@@ -438,6 +480,10 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
                     onChanged: (value) => _lineChanged(line, value),
                   ),
                 ),
+                // Texto vivo: resultado da conta ou contagem da data,
+                // numa etiquetinha no fim da linha (só visual, o texto
+                // salvo continua o mesmo).
+                if (!_isDivider(line)) _vivoChipFor(line),
                 if (active) ...[
                   _DeleteButton(
                     label: line.task ? 'Apagar tarefa' : 'Apagar linha',
@@ -518,6 +564,35 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
                   ? '1 tarefa concluída escondida · Mostrar'
                   : '$hidden tarefas concluídas escondidas · Mostrar',
             ),
+          ),
+        ),
+      // Total da lista: soma dos preços no fim das linhas
+      // ("arroz 25,90"), para a lista de compras somar sozinha.
+      if (listTotal(lines.map((line) => line.controller.text))
+          case final total?)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Total da lista',
+                style: TextStyle(
+                  fontSize: 13,
+                  color:
+                      widget.textColor ??
+                      cs.onSurface.withValues(alpha: .75),
+                ),
+              ),
+              Text(
+                'R\$ ${formatVivoMoney(total)}',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: cs.primary,
+                ),
+              ),
+            ],
           ),
         ),
       // Com o teclado aberto, os botões somem para sobrar espaço para a
@@ -616,6 +691,37 @@ class _DeleteButtonState extends State<_DeleteButton> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Etiquetinha do texto vivo: resultado de conta, contagem de data
+/// ou total da lista. Data usa cor quente para diferenciar da conta.
+/// Usada nas linhas da lista e na faixa do editor comum.
+class VivoPill extends StatelessWidget {
+  const VivoPill(this.text, {super.key, this.date = false});
+
+  final String text;
+  final bool date;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(left: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: date ? cs.tertiaryContainer : cs.primaryContainer,
+        borderRadius: skinRadius(999),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w800,
+          color: date ? cs.onTertiaryContainer : cs.onPrimaryContainer,
         ),
       ),
     );

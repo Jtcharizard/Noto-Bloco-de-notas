@@ -160,13 +160,13 @@ if tap_text "Criar primeira nota"; then
     sleep 1
   fi
 fi
-if tap_text "Menu"; then
-  if tap_text "Ajustes"; then
-    shot 11-ajustes
-    tap_text "Aparência" && { shot 12-aparencia; adb shell input keyevent 4; sleep 1; }
-  fi
+# 4.9: Ajustes fica na barra de baixo da tela inicial.
+if tap_text "Ajustes"; then
+  shot 11-ajustes
+  tap_text "Aparência" && { shot 12-aparencia; adb shell input keyevent 4; sleep 1; }
   adb shell input keyevent 4; sleep 1
 fi
+if tap_text "Buscar"; then shot 11b-busca; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1; fi
 
 # Os três widgets precisam estar registrados no Android.
 # Apagar tarefas de todos os jeitos numa lista de compras.

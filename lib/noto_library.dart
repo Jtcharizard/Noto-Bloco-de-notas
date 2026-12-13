@@ -146,12 +146,32 @@ class WallpaperSheet extends StatelessWidget {
     if (context.mounted) Navigator.pop(context);
   }
 
+  /// Tira a foto própria e volta ao fundo padrão (sem foto). O arquivo da
+  /// foto continua no aparelho: só a referência é apagada, como já acontece
+  /// ao escolher "Sem foto" na grade.
+  void _removeCustom(BuildContext context) {
+    if (note == null) {
+      store.customWallpaper = null;
+      store.wallpaper = 0;
+    } else {
+      note!.customWallpaper = null;
+      note!.wallpaper = 0;
+    }
+    store.save();
+    if (context.mounted) Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     final selected = note?.wallpaper ?? store.wallpaper;
+    // Foto própria já escolhida (vale para o app ou para a nota): o
+    // escurecer e o desfoque dos Ajustes (app) e da folha da nota valem
+    // para ela também, igual aos papéis de parede prontos.
+    final custom = note?.customWallpaper ?? store.customWallpaper;
+    final hasCustom = custom != null && FileCache.exists(custom);
     return SafeArea(
       child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * .66,
+        height: MediaQuery.sizeOf(context).height * .72,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
           child: Column(
@@ -171,6 +191,31 @@ class WallpaperSheet extends StatelessWidget {
                   label: const Text('Escolher imagem da galeria'),
                 ),
               ),
+              // Foto própria já escolhida: mostra a miniatura e deixa
+              // remover para voltar ao padrão. Antes só dava para tirar
+              // escolhendo "Sem foto" na grade, o que ninguém descobria.
+              if (hasCustom) ...[
+                const SizedBox(height: 12),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: ClipRRect(
+                    borderRadius: skinRadius(12),
+                    child: Image.file(
+                      File(custom),
+                      width: 52,
+                      height: 52,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  title: const Text('Sua foto'),
+                  subtitle: const Text('Foto da galeria como fundo'),
+                  trailing: TextButton.icon(
+                    onPressed: () => _removeCustom(context),
+                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                    label: const Text('Remover'),
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               Expanded(
                 child: GridView.builder(
@@ -359,7 +404,7 @@ class TrashPage extends StatelessWidget {
                   }
                   store.save();
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
+                    SnackBar(duration: const Duration(seconds: 2),
                       content: Text('${items.length} notas restauradas'),
                     ),
                   );
@@ -511,6 +556,7 @@ Future<Map<String, dynamic>> buildBackupData(AppStore store) async {
       'mode': store.mode.index,
       'accent': store.accent,
       'font': store.font,
+      'defaultNoteFont': store.defaultNoteFont,
       'fontSize': store.fontSize,
       'grid': store.grid,
       'wallpaper': store.wallpaper,
@@ -535,9 +581,13 @@ Future<Map<String, dynamic>> buildBackupData(AppStore store) async {
       'glassCards': store.glassCards,
       'roundChecks': store.roundChecks,
       'cardStyle': store.cardStyle,
-      'skin': store.skin,
+      'skin': store.chosenSkin,
+      'skinSchedule': store.skinSchedule,
+      'scheduledSkins': store.scheduledSkins,
       'widgetStyle': store.widgetStyle,
       'celebrate': store.celebrate,
+      'livingBackground': store.livingBackground,
+      'writingFx': store.writingFx,
       'folderEmojis': store.folderEmojis,
       'plusAction': store.plusAction,
       'newNoteColor': store.newNoteColor,
@@ -626,38 +676,61 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
     final data =
         jsonDecode(await File(path).readAsString()) as Map<String, dynamic>;
     if (data['format'] != 'noto-backup') throw const FormatException();
-    final notes = (data['notes'] as List)
-        .map((e) => Note.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+    // Um item danificado não derruba a importação inteira: cada nota e
+    // cada modelo é lido sozinho; o quebrado é pulado e contado, e o
+    // resto entra normal. Só o arquivo todo inválido cai no erro lá
+    // embaixo ("não é um backup do Noto").
+    final notes = <Note>[];
+    var skippedNotes = 0;
+    for (final e in (data['notes'] as List)) {
+      try {
+        notes.add(Note.fromJson(Map<String, dynamic>.from(e)));
+      } catch (_) {
+        skippedNotes++;
+      }
+    }
     final images = Map<String, dynamic>.from(data['images'] ?? {});
     final settings = Map<String, dynamic>.from(data['settings'] ?? {});
     final dir = await getApplicationDocumentsDirectory();
 
     for (final note in notes) {
-      final encoded = images['note_${note.id}'];
-      if (encoded != null) {
-        final file = File('${dir.path}/restored_${note.id}.jpg');
-        await file.writeAsBytes(base64Decode(encoded));
-        note.customWallpaper = file.path;
-      }
-      final cover = images['cover_${note.id}'];
-      if (cover != null) {
-        final file = File('${dir.path}/restored_cover_${note.id}.jpg');
-        await file.writeAsBytes(base64Decode(cover));
-        note.coverImage = file.path;
-      }
-      final drawing = images['drawing_${note.id}'];
-      if (drawing != null) {
-        final file = File('${dir.path}/restored_drawing_${note.id}.png');
-        await file.writeAsBytes(base64Decode(drawing));
-        note.editor['drawing'] = file.path;
+      // A imagem de uma nota também pode estar danificada: pula só ela.
+      try {
+        final encoded = images['note_${note.id}'];
+        if (encoded != null) {
+          final file = File('${dir.path}/restored_${note.id}.jpg');
+          await file.writeAsBytes(base64Decode(encoded));
+          note.customWallpaper = file.path;
+        }
+        final cover = images['cover_${note.id}'];
+        if (cover != null) {
+          final file = File('${dir.path}/restored_cover_${note.id}.jpg');
+          await file.writeAsBytes(base64Decode(cover));
+          note.coverImage = file.path;
+        }
+        final drawing = images['drawing_${note.id}'];
+        if (drawing != null) {
+          final file = File('${dir.path}/restored_drawing_${note.id}.png');
+          await file.writeAsBytes(base64Decode(drawing));
+          note.editor['drawing'] = file.path;
+        }
+      } catch (_) {
+        /* Imagem danificada: a nota entra sem ela. */
       }
     }
-    final templates = data['templates'] is List
-        ? (data['templates'] as List)
-              .map((e) => NotoTemplate.fromJson(Map<String, dynamic>.from(e)))
-              .toList()
-        : null;
+    List<NotoTemplate>? templates;
+    var skippedTemplates = 0;
+    if (data['templates'] is List) {
+      templates = <NotoTemplate>[];
+      for (final e in data['templates'] as List) {
+        try {
+          templates.add(NotoTemplate.fromJson(Map<String, dynamic>.from(e)));
+        } catch (_) {
+          skippedTemplates++;
+        }
+      }
+    }
+    final skippedTotal = skippedNotes + skippedTemplates;
 
     if (!context.mounted) return;
     final currentCount = store.notes.where((n) => n.deletedAt == null).length;
@@ -667,7 +740,8 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
         title: const Text('Restaurar este backup?'),
         content: Text(
           'O backup tem ${notes.length} ${notes.length == 1 ? 'nota' : 'notas'}. '
-          'Você tem $currentCount no app agora.\n\n'
+          'Você tem $currentCount no app agora.'
+          '${skippedTotal > 0 ? '\n$skippedTotal ${skippedTotal == 1 ? 'item danificado foi ignorado' : 'itens danificados foram ignorados'}.' : ''}\n\n'
           '"Juntar" mantém as suas e adiciona as do backup (a versão mais nova '
           'de cada nota vale). "Substituir" troca tudo pelo backup, inclusive '
           'os ajustes.',
@@ -723,12 +797,13 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
       }
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          SnackBar(duration: const Duration(seconds: 2),
             content: Text(
-              added + updated == 0
-                  ? 'Nada novo: você já tinha tudo deste backup.'
+              '${added + updated == 0
+                  ? 'Nada novo: você já tinha tudo deste backup'
                   : '$added ${added == 1 ? 'nota adicionada' : 'notas adicionadas'}'
-                        '${updated > 0 ? ', $updated ${updated == 1 ? 'atualizada' : 'atualizadas'}' : ''}.',
+                        '${updated > 0 ? ', $updated ${updated == 1 ? 'atualizada' : 'atualizadas'}' : ''}'}'
+              '${skippedTotal > 0 ? '. $skippedTotal ${skippedTotal == 1 ? 'item danificado ignorado' : 'itens danificados ignorados'}' : ''}.',
             ),
           ),
         );
@@ -767,9 +842,18 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
     store.glassCards = pick('glassCards', store.glassCards);
     store.roundChecks = pick('roundChecks', store.roundChecks);
     store.cardStyle = pick<num>('cardStyle', store.cardStyle).toInt().clamp(0, 2).toInt();
-    store.skin = pick<num>('skin', store.skin).toInt();
+    store.chosenSkin = pick<num>('skin', store.chosenSkin).toInt();
+    store.skinSchedule = pick<bool>('skinSchedule', store.skinSchedule);
+    final scheduledSkins = settings['scheduledSkins'];
+    if (scheduledSkins is List && scheduledSkins.length == 3) {
+      store.scheduledSkins = [
+        for (final v in scheduledSkins) v is num ? v.toInt() : 0,
+      ];
+    }
     store.widgetStyle = pick<num>('widgetStyle', store.widgetStyle).toInt();
     store.celebrate = pick('celebrate', store.celebrate);
+    store.livingBackground = pick('livingBackground', store.livingBackground);
+    store.writingFx = pick('writingFx', store.writingFx);
     final emojis = settings['folderEmojis'];
     if (emojis is Map) {
       store.folderEmojis
@@ -803,6 +887,12 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
       0,
       NotoAppearance.fonts.length - 1,
     );
+    // Backup antigo não tem esse ajuste: começa seguindo a fonte do app.
+    store.defaultNoteFont =
+        ((settings['defaultNoteFont'] as num?)?.toInt() ?? store.font).clamp(
+          0,
+          NotoAppearance.fonts.length - 1,
+        );
     store.fontSize = ((settings['fontSize'] as num?)?.toDouble() ?? 17).clamp(
       14,
       26,
@@ -834,13 +924,13 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(notes.length == 1 ? '1 nota restaurada.' : '${notes.length} notas restauradas.')),
+        SnackBar(duration: const Duration(seconds: 2), content: Text('${notes.length == 1 ? '1 nota restaurada' : '${notes.length} notas restauradas'}${skippedTotal > 0 ? '. $skippedTotal ${skippedTotal == 1 ? 'item danificado ignorado' : 'itens danificados ignorados'}' : ''}.')),
       );
     }
   } catch (_) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        const SnackBar(duration: const Duration(seconds: 2),
           content: Text('Esse arquivo não é um backup do Noto.'),
         ),
       );
@@ -851,7 +941,8 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
 void showAboutNoto(BuildContext context) => showAboutDialog(
   context: context,
   applicationName: 'Noto',
-  applicationVersion: '4.4',
+  // Manter igual à versão do pubspec.yaml (o número antes do +).
+  applicationVersion: '4.10.5',
   applicationIcon: ClipRRect(
     borderRadius: skinRadius(18),
     child: Image.asset('assets/noto_mark.png', width: 68, height: 68),
@@ -961,7 +1052,7 @@ Future<void> importTextFiles(BuildContext context, AppStore store) async {
         final note = noteFromKeepJson(
           Map<String, dynamic>.from(data),
           id: '${DateTime.now().microsecondsSinceEpoch}$count',
-          font: store.font,
+          font: store.defaultNoteFont,
         );
         if (note == null) continue;
         store.notes.add(note);
@@ -986,7 +1077,7 @@ Future<void> importTextFiles(BuildContext context, AppStore store) async {
           body: body,
           updatedAt: DateTime.now(),
           folder: 'Importadas',
-          font: store.font,
+          font: store.defaultNoteFont,
           checklist: hasTaskLines(body),
         ),
       );
@@ -998,7 +1089,7 @@ Future<void> importTextFiles(BuildContext context, AppStore store) async {
   await store.save();
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      SnackBar(duration: const Duration(seconds: 2),
         content: Text(
           count == 0
               ? 'Não consegui ler esses arquivos.'

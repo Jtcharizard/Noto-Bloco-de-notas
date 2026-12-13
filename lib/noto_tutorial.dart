@@ -42,7 +42,7 @@ const _steps = <_TutorialStep>[
     [
       (Icons.folder_outlined, 'Na nota, toque na etiqueta da pasta, abaixo do título, para mudar pasta e tags.'),
       (Icons.more_vert_rounded, 'O ⋮ da nota junta tudo: fixar, enviar, exportar, cofre e mais.'),
-      (Icons.apps_rounded, 'Na tela inicial, o Menu tem tarefas, lembretes, pastas, lixeira e Ajustes.'),
+      (Icons.apps_rounded, 'Na tela inicial, o Menu ⋯ cuida da organização: ordenar, pastas, arquivadas e lixeira. Os Ajustes ficam na engrenagem do topo.'),
       (Icons.today_rounded, 'Menu > Hoje abre a nota do dia, como um diário.'),
       (Icons.emoji_emotions_outlined, 'Em Menu > Pastas, dê um emoji para cada pasta.'),
       (Icons.swipe_rounded, 'Segure um card para selecionar vários. Deslize para arquivar ou apagar.'),
@@ -65,7 +65,7 @@ const _steps = <_TutorialStep>[
     'Notas no cofre ficam escondidas de tudo e só abrem com a sua senha.',
     [
       (Icons.drive_file_move_outline, 'Para guardar: ⋮ da nota > Mover para o cofre.'),
-      (Icons.touch_app_outlined, 'Para abrir: segure o logo do Noto, no topo, por 2 segundos.'),
+      (Icons.touch_app_outlined, 'Para abrir: segure a saudação no topo da tela inicial por 2 segundos.'),
       (Icons.visibility_off_outlined, 'Elas somem da tela inicial, da busca, do calendário e do widget.'),
       (Icons.timer_outlined, 'O cofre trava sozinho quando você sai do app.'),
       (Icons.help_outline_rounded, 'Esqueceu a senha? A pergunta secreta cria outra sem apagar nada.'),
@@ -77,7 +77,7 @@ const _steps = <_TutorialStep>[
     'Cada nota pode ter cor, fundo e fonte próprios. O app também.',
     [
       (Icons.palette_outlined, 'Na nota, o botão da paleta, ao lado da barra, muda cor, fundo e fonte.'),
-      (Icons.settings_outlined, 'Em Ajustes > Aparência tem temas prontos de um toque, cores e fontes.'),
+      (Icons.settings_outlined, 'Em Ajustes, no Acesso rápido, dá para trocar o tema do app e a cor de destaque.'),
       (Icons.image_outlined, 'Pelo ⋮ dá para enviar a nota como imagem ou proteger contra edição.'),
     ],
   ),

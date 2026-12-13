@@ -24,11 +24,16 @@ class _NotoAppState extends State<NotoApp> with WidgetsBindingObserver {
   Object? _loadError;
   bool _slow = false;
   Timer? _slowTimer;
+  Timer? _clock;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _clock = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => store.checkDayPeriod(),
+    );
     _load();
   }
 
@@ -58,6 +63,7 @@ class _NotoAppState extends State<NotoApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     _slowTimer?.cancel();
+    _clock?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -69,6 +75,7 @@ class _NotoAppState extends State<NotoApp> with WidgetsBindingObserver {
       _leftAt ??= DateTime.now();
       store.refreshOpenPopups();
     } else if (state == AppLifecycleState.resumed) {
+      store.checkDayPeriod();
       store.applyPopupEdits();
       store.runDailyResets();
       final left = _leftAt;
@@ -110,9 +117,10 @@ class _NotoAppState extends State<NotoApp> with WidgetsBindingObserver {
             ),
         ],
       ),
+      // Um tema só: o da skin. A skin decide o claro/escuro pela
+      // paleta dela (pal.dark), então não há mais tema claro/escuro
+      // para escolher — o seletor saiu dos Ajustes em 4.6.3.
       theme: notoTheme(store, Brightness.light),
-      darkTheme: notoTheme(store, Brightness.dark),
-      themeMode: store.mode,
       home: _loadError != null
           ? _LoadProblem(error: _loadError!, onRetry: _load)
           : !store.loaded
@@ -185,7 +193,7 @@ class _LoadProblem extends StatelessWidget {
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: details));
                     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                      const SnackBar(content: Text('Detalhes copiados')),
+                      const SnackBar(duration: const Duration(seconds: 2), content: Text('Detalhes copiados')),
                     );
                   },
                   child: const Text('Copiar detalhes'),

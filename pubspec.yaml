@@ -1,11 +1,10 @@
 name: bloco_personalizavel
 description: Bloco de notas offline com temas e fontes personalizaveis.
 publish_to: none
-version: 4.10.4+54
+version: 4.10.5+55
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
-
 
 dependencies:
   flutter:
@@ -13,6 +12,9 @@ dependencies:
   shared_preferences: ^2.3.2
   flutter_markdown_plus: ^1.0.12
   intl: ^0.19.0
+  # Fundos animados das skins: arquivos Lottie gratuitos em
+  # assets/backgrounds/. Pacote mantido pela equipe do Lottie, grátis.
+  lottie: ^3.0.0
   image_picker: ^1.1.2
   path_provider: ^2.1.5
   share_plus: ^10.1.4
@@ -27,7 +29,6 @@ dependencies:
   quick_actions: ^1.1.0
   markdown: ^7.2.2
 
-
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -36,18 +37,17 @@ dev_dependencies:
   path_provider_platform_interface: ^2.1.2
   plugin_platform_interface: ^2.1.8
 
-
 # O pacote pdf ainda usa archive 3.x; versões novas do image exigem archive 4.
 dependency_overrides:
   image: 4.3.0
   # 2.5.0 passou a usar JNI e quebra no APK otimizado (o app travava ao abrir).
   shared_preferences_android: 2.4.28
 
-
 flutter:
   uses-material-design: true
   assets:
     - assets/wallpapers/
+    - assets/backgrounds/
     - assets/app_icon.png
     - assets/noto_mark.png
     - assets/onboarding/
@@ -304,4 +304,4 @@ flutter_launcher_icons:
   android: true
   image_path: assets/app_icon.png
   adaptive_icon_background: "#9B93FF"
-  adaptive_icon_foreground: assets/app_icon.png 
+  adaptive_icon_foreground: assets/app_icon.png

@@ -44,6 +44,8 @@ class Note {
     this.wallpaperBlur = 0,
     this.emoji = '',
     this.coverImage,
+    // Skin só desta nota: null = seguir a skin do app (Ajustes).
+    this.skin,
     this.cardOpacity = 1,
     this.priority = 0,
     this.dueAt,
@@ -83,6 +85,7 @@ class Note {
   double wallpaperBlur;
   String emoji;
   String? coverImage;
+  int? skin;
   double cardOpacity;
   int priority;
   DateTime? dueAt;
@@ -112,6 +115,7 @@ class Note {
     'wallpaperBlur': wallpaperBlur,
     'emoji': emoji,
     'coverImage': coverImage,
+    'skin': skin,
     'cardOpacity': cardOpacity,
     'priority': priority,
     'dueAt': dueAt?.toIso8601String(),
@@ -151,6 +155,8 @@ class Note {
     wallpaperBlur: (json['wallpaperBlur'] ?? 0).toDouble(),
     emoji: json['emoji']?.toString() ?? '',
     coverImage: json['coverImage']?.toString(),
+    // Notas antigas não têm a chave: ficam com null e seguem a skin do app.
+    skin: json['skin'] is int ? json['skin'] as int : null,
     cardOpacity: (json['cardOpacity'] ?? 1).toDouble().clamp(.35, 1),
     priority: (json['priority'] ?? 0).toInt().clamp(0, 3),
     dueAt: json['dueAt'] == null ? null : DateTime.tryParse(json['dueAt']),
@@ -472,7 +478,7 @@ class NotoAppearance {
     'Nebulosa',
     'Supercarro',
     'Dragão de fogo',
-    'Eternum',
+    'Reino de fantasia',
     'Ultrapassagem',
     'Vale pixelado',
     'Cavaleiro lunar',

@@ -97,6 +97,13 @@ class NotoRichController extends TextEditingController {
     notifyListeners();
   }
 
+  /// Separadores: uma linha só com "---" é desenhada como uma linha
+  /// horizontal de verdade, da largura da nota. O texto guardado continua
+  /// "---" (igual ao Markdown), então exportar e a nota popup não mudam.
+  double dividerWidth = 0;
+  Color dividerColor = const Color(0x73808080);
+  static final RegExp _dividerLine = RegExp(r'^---$', multiLine: true);
+
   @override
   TextSpan buildTextSpan({
     required BuildContext context,
@@ -111,6 +118,15 @@ class NotoRichController extends TextEditingController {
     if (withComposing && value.isComposingRangeValid) {
       points.add(value.composing.start);
       points.add(value.composing.end);
+    }
+    final dividers = <int>{};
+    if (dividerWidth > 0) {
+      for (final m in _dividerLine.allMatches(text)) {
+        points
+          ..add(m.start)
+          ..add(m.end);
+        dividers.add(m.start);
+      }
     }
     final sorted = points.toList()..sort();
     final spans = <TextSpan>[];
@@ -139,6 +155,19 @@ class NotoRichController extends TextEditingController {
           value.composing.start <= start &&
           value.composing.end >= end) {
         part = part.copyWith(decoration: TextDecoration.underline);
+      }
+      if (dividers.contains(start) && end - start == 3) {
+        // Os três tracinhos ficam invisíveis e esticados; o risco no meio
+        // (lineThrough) atravessa a largura toda e vira o separador.
+        final size = part.fontSize ?? 16;
+        part = part.copyWith(
+          color: Colors.transparent,
+          backgroundColor: Colors.transparent,
+          decoration: TextDecoration.lineThrough,
+          decorationColor: dividerColor,
+          decorationThickness: 1.6,
+          letterSpacing: ((dividerWidth - size * 2.4) / 3).clamp(0, 400),
+        );
       }
       spans.add(TextSpan(text: text.substring(start, end), style: part));
     }

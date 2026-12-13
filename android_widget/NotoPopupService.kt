@@ -9,10 +9,21 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import java.io.File
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -53,15 +64,32 @@ class NotoPopupService : Service() {
         val bg: Int,
         val fg: Int,
         val accent: Int,
+        // Estilo da própria nota (4.5.4): papel de parede, escurecimento
+        // dele e fontes do título e do corpo. Sem papel de parede, o popup
+        // usa só a cor da nota (bg), como antes.
+        val wallpaper: String? = null,
+        val darkness: Double = 0.38,
+        val fontTitle: String? = null,
+        val fontBody: String? = null,
+        // Cantos, borda e sombra da skin da nota (ou da do app, se a nota
+        // não tiver uma): 1.0 = cantos normais, 0.0 = quadrado (pixelada).
+        // São `var` porque o app pode mudar a skin com a janela aberta.
+        var skinRadius: Double = 1.0,
+        var skinBorder: Double = 1.0,
+        var skinHardShadow: Boolean = false,
     ) {
         lateinit var root: FrameLayout
         lateinit var card: LinearLayout
+        lateinit var expandBtn: TextView
         lateinit var bubble: TextView
         lateinit var titleView: EditText
         lateinit var bodyView: EditText
         lateinit var params: WindowManager.LayoutParams
         var minimized = false
         var expanded = false
+        // Tamanho do corpo em dp (4.7): muda arrastando a alça do canto.
+        var bodyW = 240f
+        var bodyH = 140f
         var focused = false
         var updating = false
         val saveTask = Runnable { saveEdit(this) }
@@ -91,6 +119,15 @@ class NotoPopupService : Service() {
                         intent.getIntExtra("bg", Color.WHITE),
                         intent.getIntExtra("fg", Color.BLACK),
                         intent.getIntExtra("accent", Color.rgb(124, 58, 237)),
+                        intent.getStringExtra("wallpaper"),
+                        intent.getDoubleExtra("wallpaperDarkness", 0.38),
+                        intent.getStringExtra("fontTitle"),
+                        intent.getStringExtra("fontBody"),
+                        // Sem os extras (app antigo), mantém o padrão e
+                        // não apaga a skin de uma janela já aberta.
+                        if (intent.hasExtra("skinRadius")) intent.getDoubleExtra("skinRadius", 1.0) else null,
+                        if (intent.hasExtra("skinBorder")) intent.getDoubleExtra("skinBorder", 1.0) else null,
+                        if (intent.hasExtra("skinHardShadow")) intent.getBooleanExtra("skinHardShadow", false) else null,
                     )
                 }
             }
@@ -99,6 +136,14 @@ class NotoPopupService : Service() {
                 val popup = popups[id]
                 if (popup != null && !popup.focused) {
                     setTexts(popup, intent.getStringExtra("title") ?: "", intent.getStringExtra("body") ?: "")
+                    // A skin pode ter mudado no app: atualiza os cantos e
+                    // a borda da janela aberta, sem recriar nada.
+                    if (intent.hasExtra("skinRadius")) {
+                        popup.skinRadius = intent.getDoubleExtra("skinRadius", 1.0)
+                        popup.skinBorder = intent.getDoubleExtra("skinBorder", 1.0)
+                        popup.skinHardShadow = intent.getBooleanExtra("skinHardShadow", false)
+                        applySkin(popup)
+                    }
                     remember(popup)
                 }
             }
@@ -131,20 +176,44 @@ class NotoPopupService : Service() {
     private fun dp(v: Float): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
-    private fun open(id: String, title: String, body: String, bg: Int, fg: Int, accent: Int) {
+    private fun open(
+        id: String,
+        title: String,
+        body: String,
+        bg: Int,
+        fg: Int,
+        accent: Int,
+        wallpaper: String? = null,
+        darkness: Double = 0.38,
+        fontTitle: String? = null,
+        fontBody: String? = null,
+        skinRadius: Double? = null,
+        skinBorder: Double? = null,
+        skinHardShadow: Boolean? = null,
+    ) {
         popups[id]?.let {
             // Já aberta: só traz de volta e atualiza o texto se não estiver editando.
             if (it.minimized) setMinimized(it, false)
             if (!it.focused) setTexts(it, title, body)
+            if (skinRadius != null) it.skinRadius = skinRadius
+            if (skinBorder != null) it.skinBorder = skinBorder
+            if (skinHardShadow != null) it.skinHardShadow = skinHardShadow
+            if (skinRadius != null || skinBorder != null || skinHardShadow != null) {
+                applySkin(it)
+            }
             return
         }
-        val popup = Popup(id, title, body, bg, fg, accent)
+        val popup = Popup(
+            id, title, body, bg, fg, accent, wallpaper, darkness, fontTitle, fontBody,
+            skinRadius ?: 1.0, skinBorder ?: 1.0, skinHardShadow ?: false,
+        )
         build(popup)
         val offset = popups.size * dp(24f)
         popup.params.x = dp(24f) + offset
         popup.params.y = dp(120f) + offset
         popups[id] = popup
         wm.addView(popup.root, popup.params)
+        fitWindow(popup)
         remember(popup)
     }
 
@@ -164,12 +233,24 @@ class NotoPopupService : Service() {
                 o.optInt("bg", Color.WHITE),
                 o.optInt("fg", Color.BLACK),
                 o.optInt("accent", Color.rgb(124, 58, 237)),
+                o.optString("wallpaper").takeIf { it.isNotEmpty() },
+                o.optDouble("wallpaperDarkness", 0.38),
+                o.optString("fontTitle").takeIf { it.isNotEmpty() },
+                o.optString("fontBody").takeIf { it.isNotEmpty() },
+                // Janela salva sem skin (versão antiga): usa o padrão.
+                o.optDouble("skinRadius", 1.0),
+                o.optDouble("skinBorder", 1.0),
+                o.optBoolean("skinHardShadow", false),
             )
             build(popup)
             popup.params.x = o.optInt("x", dp(24f))
             popup.params.y = o.optInt("y", dp(120f))
             popups[id] = popup
             wm.addView(popup.root, popup.params)
+            popup.expanded = o.optBoolean("expanded", false)
+            popup.bodyW = o.optDouble("bodyW", 240.0).toFloat()
+            popup.bodyH = o.optDouble("bodyH", if (popup.expanded) 230.0 else 140.0).toFloat()
+            applyExpandedSize(popup)
             if (o.optBoolean("min", false)) setMinimized(popup, true)
         }
     }
@@ -206,12 +287,13 @@ class NotoPopupService : Service() {
 
         p.card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = GradientDrawable().apply {
-                setColor(p.bg)
-                cornerRadius = dp(20f).toFloat()
-                setStroke(dp(1f), Color.argb(60, Color.red(p.fg), Color.green(p.fg), Color.blue(p.fg)))
-            }
-            elevation = dp(10f).toFloat()
+            // Com papel de parede, o fundo do cartão é a imagem da nota
+            // (escurecida como no editor); sem ele, a cor da nota.
+            // Cantos e borda seguem a skin da nota.
+            background = cardBackground(p)
+            // Skin com sombra dura (pixel/brutal): sem elevação suave, só
+            // a borda grossa — igual ao card na tela inicial.
+            elevation = if (p.skinHardShadow) 0f else dp(10f).toFloat()
             setPadding(dp(4f), dp(4f), dp(4f), dp(10f))
         }
 
@@ -229,7 +311,14 @@ class NotoPopupService : Service() {
         }
         bar.addView(grip, LinearLayout.LayoutParams(0, dp(40f), 1f).apply { gravity = Gravity.CENTER_VERTICAL })
         bar.addView(barButton("↗", "Abrir no Noto", p.fg) { openInApp(p) })
-        bar.addView(barButton("⤢", "Expandir/recolher", p.fg) { toggleExpanded(p) })
+        // O botão mostra o símbolo do que vai acontecer no próximo
+        // toque: ⤢ expande, ⤡ recolhe.
+        p.expandBtn = barButton(
+            if (p.expanded) "⤡" else "⤢",
+            "Expandir/recolher",
+            p.fg,
+        ) { toggleExpanded(p) }
+        bar.addView(p.expandBtn)
         bar.addView(barButton("–", "Minimizar", p.fg) { setMinimized(p, true) })
         bar.addView(barButton("✕", "Fechar nota popup", p.fg) { close(p.id) })
         dragWith(bar, p)
@@ -242,12 +331,14 @@ class NotoPopupService : Service() {
             setTextColor(p.fg)
             setHintTextColor(muted)
             textSize = 18f
-            typeface = Typeface.DEFAULT_BOLD
+            // Fonte do título da nota; sem ela, negrito padrão.
+            typeface = loadFont(p.fontTitle)?.let { Typeface.create(it, Typeface.BOLD) }
+                ?: Typeface.DEFAULT_BOLD
             background = null
             isSingleLine = true
             setPadding(dp(14f), dp(2f), dp(14f), dp(4f))
         }
-        p.card.addView(p.titleView)
+        p.card.addView(p.titleView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(TITLE_DP)))
 
         p.bodyView = EditText(this).apply {
             hint = "Escreva aqui…"
@@ -255,6 +346,8 @@ class NotoPopupService : Service() {
             setTextColor(p.fg)
             setHintTextColor(muted)
             textSize = 15f
+            // Fonte do corpo da nota; sem ela, a padrão do Android.
+            loadFont(p.fontBody)?.let { typeface = it }
             background = null
             gravity = Gravity.TOP or Gravity.START
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
@@ -265,7 +358,21 @@ class NotoPopupService : Service() {
         // Popup pequeno por padrão (240x140dp): dá para ver o conteúdo e
         // rolar, sem cobrir a tela nem bloquear a navegação. O botão ⤢
         // expande para 230dp de altura; o botão – minimiza para a bolha.
-        p.card.addView(p.bodyView, LinearLayout.LayoutParams(dp(240f), dp(140f)))
+        // O corpo ocupa o que sobrar da janela (peso 1): quem manda no
+        // tamanho é a janela, e não o conteúdo.
+        p.card.addView(p.bodyView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+
+        // Alça no canto de baixo: arrastar muda a largura e a altura.
+        val handle = TextView(this).apply {
+            text = "◢"
+            gravity = Gravity.END or Gravity.BOTTOM
+            textSize = 18f
+            setTextColor(muted)
+            contentDescription = "Arraste para redimensionar a nota"
+            setPadding(0, 0, dp(6f), 0)
+        }
+        resizeWith(handle, p)
+        p.card.addView(handle, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(26f)))
 
         // Tocar num campo pede o teclado; tocar no ☐ marca a tarefa.
         val focusOnTouch = View.OnTouchListener { v, e ->
@@ -308,9 +415,10 @@ class NotoPopupService : Service() {
         }
         dragWith(p.bubble, p) { setMinimized(p, false) }
 
-        p.root.addView(p.card, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        p.root.addView(p.card, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         p.root.addView(p.bubble, FrameLayout.LayoutParams(dp(56f), dp(56f)))
         p.root.setPadding(dp(6f), dp(6f), dp(6f), dp(6f))
+        sizeWindow(p)
     }
 
     private fun barButton(label: String, description: String, fg: Int, onTap: () -> Unit): TextView =
@@ -378,10 +486,84 @@ class NotoPopupService : Service() {
     /** Expande/recolhe o corpo do popup entre 140dp e 230dp de altura. */
     private fun toggleExpanded(p: Popup) {
         p.expanded = !p.expanded
-        val height = if (p.expanded) dp(230f) else dp(140f)
-        p.bodyView.layoutParams = LinearLayout.LayoutParams(dp(240f), height)
-        p.bodyView.requestLayout()
+        p.bodyH = if (p.expanded) 230f else 140f
+        applyExpandedSize(p)
+        remember(p)
+    }
+
+    /**
+     * Aplica o tamanho da nota (4.7.1). Antes o tamanho vinha do conteúdo
+     * (WRAP_CONTENT) e não mudava: o fundo do cartão (papel de parede)
+     * impõe um tamanho mínimo e o Android não remedia a janela. Agora é
+     * o contrário: a janela tem largura e altura exatas em pixels e o
+     * conteúdo se estica para caber (MATCH_PARENT + peso no corpo).
+     */
+    private fun applyExpandedSize(p: Popup) {
+        p.expandBtn.text = if (p.expanded) "⤡" else "⤢"
+        fitWindow(p)
+    }
+
+    /** Calcula o tamanho da janela a partir do tamanho do corpo. */
+    private fun sizeWindow(p: Popup) {
+        if (p.minimized) {
+            p.params.width = dp(68f)
+            p.params.height = dp(68f)
+        } else {
+            p.params.width = dp(p.bodyW + CHROME_W_DP)
+            p.params.height = dp(p.bodyH + CHROME_H_DP)
+        }
+    }
+
+    /** Dá à janela o tamanho novo; se o sistema ignorar, recria a janela. */
+    private fun fitWindow(p: Popup) {
+        sizeWindow(p)
         runCatching { wm.updateViewLayout(p.root, p.params) }
+        p.root.requestLayout()
+        val wantW = p.params.width
+        val wantH = p.params.height
+        p.root.postDelayed({
+            if (!popups.containsValue(p)) return@postDelayed
+            if (p.params.width != wantW || p.params.height != wantH) return@postDelayed
+            if (abs(p.root.width - wantW) > 2 || abs(p.root.height - wantH) > 2) {
+                runCatching { wm.removeViewImmediate(p.root) }
+                runCatching { wm.addView(p.root, p.params) }
+            }
+        }, 120)
+    }
+
+    /** Alça de redimensionar: arrastar muda largura e altura (com limites). */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun resizeWith(view: View, p: Popup) {
+        var startW = 0f
+        var startH = 0f
+        var touchX = 0f
+        var touchY = 0f
+        val density = resources.displayMetrics.density
+        view.setOnTouchListener { _, e ->
+            when (e.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    startW = p.bodyW
+                    startH = p.bodyH
+                    touchX = e.rawX
+                    touchY = e.rawY
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val maxW = resources.displayMetrics.widthPixels / density - 40f
+                    val maxH = resources.displayMetrics.heightPixels / density * .7f
+                    p.bodyW = (startW + (e.rawX - touchX) / density).coerceIn(180f, maxW)
+                    p.bodyH = (startH + (e.rawY - touchY) / density).coerceIn(80f, maxH)
+                    p.expanded = p.bodyH > 185f
+                    applyExpandedSize(p)
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    remember(p)
+                    true
+                }
+                else -> false
+            }
+        }
     }
 
     private fun setMinimized(p: Popup, min: Boolean) {
@@ -390,7 +572,7 @@ class NotoPopupService : Service() {
         p.card.visibility = if (min) View.GONE else View.VISIBLE
         p.bubble.visibility = if (min) View.VISIBLE else View.GONE
         p.bubble.text = initial(p.titleView.text.toString())
-        runCatching { wm.updateViewLayout(p.root, p.params) }
+        fitWindow(p)
         remember(p)
     }
 
@@ -434,6 +616,8 @@ class NotoPopupService : Service() {
             rest.startsWith("- [x] ") || rest.startsWith("- [X] ") -> indent + "☑ " + rest.substring(6)
             rest == "- [ ]" -> "$indent☐ "
             rest == "- [x]" || rest == "- [X]" -> "$indent☑ "
+            // Separador: "---" vira uma linha contínua.
+            line.trim() == "---" -> DIVIDER
             else -> line
         }
     }
@@ -444,6 +628,7 @@ class NotoPopupService : Service() {
         when {
             rest.startsWith("☐") -> indent + "- [ ] " + rest.drop(1).trimStart()
             rest.startsWith("☑") -> indent + "- [x] " + rest.drop(1).trimStart()
+            rest.length >= 3 && rest.all { it == '─' } -> "---"
             else -> line
         }
     }
@@ -502,9 +687,19 @@ class NotoPopupService : Service() {
                 .put("bg", p.bg)
                 .put("fg", p.fg)
                 .put("accent", p.accent)
+                .put("wallpaper", p.wallpaper)
+                .put("wallpaperDarkness", p.darkness)
+                .put("fontTitle", p.fontTitle)
+                .put("fontBody", p.fontBody)
+                .put("skinRadius", p.skinRadius)
+                .put("skinBorder", p.skinBorder)
+                .put("skinHardShadow", p.skinHardShadow)
                 .put("x", p.params.x)
                 .put("y", p.params.y)
-                .put("min", p.minimized),
+                .put("min", p.minimized)
+                .put("expanded", p.expanded)
+                .put("bodyW", p.bodyW.toDouble())
+                .put("bodyH", p.bodyH.toDouble()),
         )
         prefs().edit().putString("open", all.toString()).apply()
     }
@@ -559,12 +754,127 @@ class NotoPopupService : Service() {
     private fun luminance(c: Int): Double =
         (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) / 255
 
+    // ---------- estilo da nota no popup (4.5.4) ----------
+
+    /** Fonte da nota, lida dos arquivos do app. "serif"/"monospace" são as
+     * do Android; as outras tentam o arquivo da fonte (nome.ttf ou
+     * nome-Regular.ttf, como no pubspec). Se nada der certo, volta nulo e
+     * o popup usa a fonte padrão — nunca quebra por causa da fonte. */
+    private fun loadFont(family: String?): Typeface? {
+        if (family.isNullOrBlank()) return null
+        if (family == "serif") return Typeface.SERIF
+        if (family == "monospace") return Typeface.MONOSPACE
+        val names = if (family == "Playfair") {
+            listOf("PlayfairDisplay.ttf")
+        } else {
+            listOf("$family.ttf", "$family-Regular.ttf")
+        }
+        for (name in names) {
+            runCatching {
+                Typeface.createFromAsset(assets, "flutter_assets/assets/fonts/$name")
+            }.getOrNull()?.let { return it }
+        }
+        return null
+    }
+
+    /** Papel de parede da nota como fundo do cartão: corta o centro para
+     * a proporção do popup, escurece como no editor e arredonda as
+     * bordas com o raio da skin (0 = quadrado). Foto própria ("file:...")
+     * lê o arquivo; os prontos vêm dos assets do app. Se a imagem não
+     * abrir, volta nulo e o cartão usa só a cor da nota. */
+    private fun wallpaperDrawable(path: String, darkness: Double, radius: Float): Drawable? {
+        val raw = runCatching {
+            val stream = when {
+                path.startsWith("file:") -> File(path.removePrefix("file:")).inputStream()
+                path.startsWith("/") -> File(path).inputStream()
+                else -> assets.open("flutter_assets/$path")
+            }
+            stream.use { BitmapFactory.decodeStream(it) }
+        }.getOrNull() ?: return null
+        if (raw.width <= 0 || raw.height <= 0) return null
+        // O cartão tem uns 240x220dp: corta o centro para essa proporção
+        // e reduz para 720px de largura, para não pesar na memória.
+        val targetRatio = 720f / 640f
+        val srcRatio = raw.width.toFloat() / raw.height
+        val cropW = (if (srcRatio > targetRatio) (raw.height * targetRatio).toInt() else raw.width).coerceAtLeast(1)
+        val cropH = (if (srcRatio > targetRatio) raw.height else (raw.width / targetRatio).toInt()).coerceAtLeast(1)
+        val cropped = Bitmap.createBitmap(raw, (raw.width - cropW) / 2, (raw.height - cropH) / 2, cropW, cropH)
+        val scaled = Bitmap.createScaledBitmap(cropped, 720, 640, true)
+        if (cropped != raw) raw.recycle()
+        if (scaled != cropped) cropped.recycle()
+        val out = Bitmap.createBitmap(720, 640, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val rect = RectF(0f, 0f, 720f, 640f)
+        canvas.drawRoundRect(rect, radius, radius, paint)
+        paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+        canvas.drawBitmap(scaled, 0f, 0f, paint)
+        paint.xfermode = null
+        paint.color = Color.argb((255 * darkness.coerceIn(0.0, 1.0)).toInt(), 0, 0, 0)
+        canvas.drawRoundRect(rect, radius, radius, paint)
+        if (scaled != out) scaled.recycle()
+        return BitmapDrawable(resources, out)
+    }
+
+    /** Fundo do cartão do popup: papel de parede da nota com a borda da
+     * cor do texto, ou nulo quando não há papel de parede. Cantos e borda
+     * seguem a skin da nota. */
+    private fun popupBackground(p: Popup): Drawable? {
+        val wallpaper = p.wallpaper ?: return null
+        val radius = (dp(20f) * p.skinRadius).toFloat()
+        val image = wallpaperDrawable(wallpaper, p.darkness, radius) ?: return null
+        val stroke = GradientDrawable().apply {
+            setColor(Color.TRANSPARENT)
+            cornerRadius = radius
+            setStroke(skinStrokeWidth(p), Color.argb(60, Color.red(p.fg), Color.green(p.fg), Color.blue(p.fg)))
+        }
+        // Sem tamanho próprio: a imagem não pode impor tamanho ao cartão.
+        return object : LayerDrawable(arrayOf(image, stroke)) {
+            override fun getIntrinsicWidth() = -1
+            override fun getIntrinsicHeight() = -1
+            override fun getMinimumWidth() = 0
+            override fun getMinimumHeight() = 0
+        }
+    }
+
+    /** Grossura da borda do cartão, pela skin (mínimo 1dp). */
+    private fun skinStrokeWidth(p: Popup): Int =
+        dp(p.skinBorder.toFloat()).coerceAtLeast(dp(1f))
+
+    /** Fundo do cartão: papel de parede da nota, ou a cor dela com os
+     * cantos e a borda da skin. */
+    private fun cardBackground(p: Popup): Drawable {
+        popupBackground(p)?.let { return it }
+        return GradientDrawable().apply {
+            setColor(p.bg)
+            cornerRadius = (dp(20f) * p.skinRadius).toFloat()
+            setStroke(
+                skinStrokeWidth(p),
+                Color.argb(60, Color.red(p.fg), Color.green(p.fg), Color.blue(p.fg)),
+            )
+        }
+    }
+
+    /** Reaplica os cantos, a borda e a sombra da skin num cartão já
+     * desenhado (quando a skin muda com a janela aberta). */
+    private fun applySkin(p: Popup) {
+        p.card.background = cardBackground(p)
+        p.card.elevation = if (p.skinHardShadow) 0f else dp(10f).toFloat()
+    }
+
     companion object {
         const val ACTION_OPEN = "noto.popup.OPEN"
         const val ACTION_REFRESH = "noto.popup.REFRESH"
         const val ACTION_CLOSE = "noto.popup.CLOSE"
         private const val CHANNEL = "noto_popup"
         private const val NOTIFICATION_ID = 4242
+        private const val DIVIDER = "────────────────"
+
+        // Partes fixas da janela, em dp: barra (44) + título (40) + alça (26)
+        // + margens do cartão (14) e da janela (12); na largura, 8 + 12.
+        private const val TITLE_DP = 40f
+        private const val CHROME_H_DP = 136f
+        private const val CHROME_W_DP = 20f
 
         fun canDraw(context: Context): Boolean =
             Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(context)

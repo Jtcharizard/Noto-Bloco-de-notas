@@ -49,6 +49,16 @@ class NotoSkin {
     NotoSkin(
       name: 'Padrão',
       description: 'O Noto de sempre',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF101014),
+        raised: Color(0xFF1C1C22),
+        text: Color(0xFFF4F4F7),
+        muted: Color(0xFF9D9FAB),
+        line: Color(0xFF30303A),
+        accent: Color(0xFF7B61FF),
+      ),
+      preview: [Color(0xFF101014), Color(0xFF7B61FF), Color(0xFFF4F4F7)],
     ),
     NotoSkin(
       name: 'Pixelada',
@@ -56,8 +66,17 @@ class NotoSkin {
       radius: 0,
       border: 2,
       hardShadow: true,
-      font: 'PixelifySans',
-      preview: [Color(0xFF2B2D42), Color(0xFFFFB703), Color(0xFFFFFFFF)],
+      font: 'PressStart2P',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF23232F),
+        raised: Color(0xFF2E2E40),
+        text: Color(0xFFE0F7FF),
+        muted: Color(0xFF8EA0B5),
+        line: Color(0xFF00E5FF),
+        accent: Color(0xFF00E5FF),
+      ),
+      preview: [Color(0xFF23232F), Color(0xFF00E5FF), Color(0xFFE0F7FF)],
     ),
     NotoSkin(
       name: 'Game Boy',
@@ -65,34 +84,34 @@ class NotoSkin {
       radius: 0,
       border: 2,
       hardShadow: true,
-      font: 'PixelifySans',
+      font: 'VT323',
       palette: SkinPalette(
         dark: false,
-        surface: Color(0xFFC4CFA1),
-        raised: Color(0xFFD5DEB4),
+        surface: Color(0xFF9BBC0F),
+        raised: Color(0xFF8BAC0F),
         text: Color(0xFF0F380F),
         muted: Color(0xFF306230),
-        line: Color(0xFF0F380F),
+        line: Color(0xFF306230),
         accent: Color(0xFF306230),
       ),
-      preview: [Color(0xFFC4CFA1), Color(0xFF306230), Color(0xFF0F380F)],
+      preview: [Color(0xFF9BBC0F), Color(0xFF306230), Color(0xFF0F380F)],
     ),
     NotoSkin(
       name: 'Terminal',
       description: 'Preto e verde, como um computador antigo',
       radius: 0,
       border: 1,
-      font: 'VT323',
+      font: 'JetBrainsMono',
       palette: SkinPalette(
         dark: true,
-        surface: Color(0xFF050805),
-        raised: Color(0xFF0B140B),
-        text: Color(0xFF7CFC7C),
-        muted: Color(0xFF3FAF3F),
-        line: Color(0xFF1F5F1F),
-        accent: Color(0xFF39FF14),
+        surface: Color(0xFF000800),
+        raised: Color(0xFF021202),
+        text: Color(0xFF33FF66),
+        muted: Color(0xFF4ADE80),
+        line: Color(0xFF145214),
+        accent: Color(0xFF33FF66),
       ),
-      preview: [Color(0xFF050805), Color(0xFF39FF14), Color(0xFF7CFC7C)],
+      preview: [Color(0xFF000800), Color(0xFF33FF66), Color(0xFF33FF66)],
     ),
     NotoSkin(
       name: 'Neon',
@@ -103,14 +122,14 @@ class NotoSkin {
       font: 'Orbitron',
       palette: SkinPalette(
         dark: true,
-        surface: Color(0xFF0B0820),
-        raised: Color(0xFF151036),
-        text: Color(0xFFF2EEFF),
-        muted: Color(0xFFB3A8E0),
-        line: Color(0xFFFF2BD6),
-        accent: Color(0xFF00F0FF),
+        surface: Color(0xFF0D0221),
+        raised: Color(0xFF1A0533),
+        text: Color(0xFFFFFFFF),
+        muted: Color(0xFFD8B4FE),
+        line: Color(0xFF7E2A8F),
+        accent: Color(0xFFFF2FB3),
       ),
-      preview: [Color(0xFF0B0820), Color(0xFFFF2BD6), Color(0xFF00F0FF)],
+      preview: [Color(0xFF0D0221), Color(0xFFFF2FB3), Color(0xFFFFFFFF)],
     ),
     NotoSkin(
       name: 'Brutalista',
@@ -118,31 +137,49 @@ class NotoSkin {
       radius: .3,
       border: 2.5,
       hardShadow: true,
-      font: 'SpaceGrotesk',
-      preview: [Color(0xFFFFF4D6), Color(0xFFFF5A1F), Color(0xFF111111)],
+      font: 'ArchivoBlack',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFF2EFE6),
+        raised: Color(0xFFFFFFFF),
+        text: Color(0xFF111111),
+        muted: Color(0xFF55524A),
+        line: Color(0xFF111111),
+        accent: Color(0xFFFF4B2E),
+      ),
+      preview: [Color(0xFFF2EFE6), Color(0xFFFF4B2E), Color(0xFF111111)],
     ),
     NotoSkin(
       name: 'Caderno',
       description: 'Papel creme e letra de livro',
       radius: .5,
-      font: 'Lora',
+      font: 'Caveat',
       palette: SkinPalette(
         dark: false,
-        surface: Color(0xFFF6EEDC),
-        raised: Color(0xFFFFF9EC),
-        text: Color(0xFF3B2F25),
-        muted: Color(0xFF7A6652),
-        line: Color(0xFFD9C8A8),
-        accent: Color(0xFFB4532A),
+        surface: Color(0xFFF6F2E8),
+        raised: Color(0xFFFFFDF5),
+        text: Color(0xFF26221A),
+        muted: Color(0xFF6B6350),
+        line: Color(0xFFD9D2BF),
+        accent: Color(0xFF2979FF),
       ),
-      preview: [Color(0xFFF6EEDC), Color(0xFFB4532A), Color(0xFF3B2F25)],
+      preview: [Color(0xFFF6F2E8), Color(0xFF2979FF), Color(0xFF26221A)],
     ),
     NotoSkin(
       name: 'Bolha',
       description: 'Tudo bem redondinho e fofo',
       radius: 2.2,
-      font: 'Fredoka',
-      preview: [Color(0xFFFFF0F6), Color(0xFFFF6FB5), Color(0xFF4A2340)],
+      font: 'Baloo2',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFD9F3FF),
+        raised: Color(0xFFFFFFFF),
+        text: Color(0xFF1E1B2E),
+        muted: Color(0xFF6D6A85),
+        line: Color(0xFFC4B5FD),
+        accent: Color(0xFF7C4DFF),
+      ),
+      preview: [Color(0xFFD9F3FF), Color(0xFF7C4DFF), Color(0xFF1E1B2E)],
     ),
     NotoSkin(
       name: 'Oceano',
@@ -150,69 +187,69 @@ class NotoSkin {
       radius: 1.4,
       border: 1,
       glow: true,
-      font: 'Sora',
+      font: 'Raleway',
       palette: SkinPalette(
         dark: true,
-        surface: Color(0xFF0A1F2E),
-        raised: Color(0xFF123A52),
-        text: Color(0xFFE6F4F1),
-        muted: Color(0xFF8FB8B3),
-        line: Color(0xFF2DD4BF),
-        accent: Color(0xFF2DD4BF),
+        surface: Color(0xFF02182E),
+        raised: Color(0xFF044A6B),
+        text: Color(0xFFEAFCFF),
+        muted: Color(0xFF9FDCEC),
+        line: Color(0xFF1A7A8C),
+        accent: Color(0xFF38BDF8),
       ),
-      preview: [Color(0xFF0A1F2E), Color(0xFF2DD4BF), Color(0xFFE6F4F1)],
+      preview: [Color(0xFF02182E), Color(0xFF38BDF8), Color(0xFFEAFCFF)],
     ),
     NotoSkin(
       name: 'Pôr do Sol',
       description: 'Quentinho, laranja e rosa',
       radius: 1.6,
       border: 1,
-      font: 'Comfortaa',
+      font: 'Poppins',
       palette: SkinPalette(
-        dark: false,
-        surface: Color(0xFFFFF1E6),
-        raised: Color(0xFFFFE4C7),
-        text: Color(0xFF4A2C1A),
-        muted: Color(0xFF8A6A55),
-        line: Color(0xFFFFB08A),
-        accent: Color(0xFFFF6B35),
+        dark: true,
+        surface: Color(0xFF2B0A4A),
+        raised: Color(0xFF3D0F63),
+        text: Color(0xFFFFF7ED),
+        muted: Color(0xFFFBCFE8),
+        line: Color(0xFF8F1F74),
+        accent: Color(0xFFFFB300),
       ),
-      preview: [Color(0xFFFFF1E6), Color(0xFFFF6B35), Color(0xFF4A2C1A)],
+      preview: [Color(0xFF2B0A4A), Color(0xFFFFB300), Color(0xFFFFF7ED)],
     ),
     NotoSkin(
       name: 'Floresta',
       description: 'Verde escuro, letra de livro',
       radius: 0.8,
       border: 1,
-      font: 'Merriweather',
+      font: 'Lora',
       palette: SkinPalette(
         dark: true,
-        surface: Color(0xFF0E1F14),
-        raised: Color(0xFF1A3324),
-        text: Color(0xFFE8F5E9),
-        muted: Color(0xFF9DB8A6),
-        line: Color(0xFF2E5D3A),
-        accent: Color(0xFF7BC47F),
+        surface: Color(0xFF0B3D2E),
+        raised: Color(0xFF14532D),
+        text: Color(0xFFECFDF5),
+        muted: Color(0xFF86EFAC),
+        line: Color(0xFF166534),
+        accent: Color(0xFF86EFAC),
       ),
-      preview: [Color(0xFF0E1F14), Color(0xFF7BC47F), Color(0xFFE8F5E9)],
+      preview: [Color(0xFF0B3D2E), Color(0xFF86EFAC), Color(0xFFECFDF5)],
     ),
     NotoSkin(
-      name: 'Quadrinhos',
-      description: 'Amarelo, preto e rosa choque',
-      radius: 0.4,
-      border: 2.5,
-      hardShadow: true,
-      font: 'Bangers',
+      name: 'Espaço',
+      description: 'Planetas, foguete e estrelas',
+      radius: 1.4,
+      border: 1,
+      glow: true,
+      font: 'Orbitron',
       palette: SkinPalette(
-        dark: false,
-        surface: Color(0xFFFFF3B0),
-        raised: Color(0xFFFFFFFF),
-        text: Color(0xFF111111),
-        muted: Color(0xFF555555),
-        line: Color(0xFF111111),
-        accent: Color(0xFFFF2E63),
+        dark: true,
+        surface: Color(0xFF070B1E),
+        raised: Color(0xFF121836),
+        text: Color(0xFFEEF1FF),
+        muted: Color(0xFFA3ACD6),
+        line: Color(0xFF2A3366),
+        accent: Color(0xFF8B9CFF),
       ),
-      preview: [Color(0xFFFFF3B0), Color(0xFFFF2E63), Color(0xFF111111)],
+      preview: [Color(0xFF070B1E), Color(0xFF8B9CFF), Color(0xFFEEF1FF)],
     ),
     NotoSkin(
       name: 'Noite Estrelada',
@@ -220,17 +257,17 @@ class NotoSkin {
       radius: 1.2,
       border: 1,
       glow: true,
-      font: 'Outfit',
+      font: 'Playfair',
       palette: SkinPalette(
         dark: true,
-        surface: Color(0xFF0B1026),
-        raised: Color(0xFF1A2340),
-        text: Color(0xFFF2F4FF),
-        muted: Color(0xFF9AA3C7),
-        line: Color(0xFFFFD166),
-        accent: Color(0xFFFFD166),
+        surface: Color(0xFF0B1E4B),
+        raised: Color(0xFF1D3A7A),
+        text: Color(0xFFFFFBEB),
+        muted: Color(0xFFBFDBFE),
+        line: Color(0xFF3556A8),
+        accent: Color(0xFFFFD23E),
       ),
-      preview: [Color(0xFF0B1026), Color(0xFFFFD166), Color(0xFFF2F4FF)],
+      preview: [Color(0xFF0B1E4B), Color(0xFFFFD23E), Color(0xFFFFFBEB)],
     ),
     // 4.5.2: os "Temas prontos" viraram skins — as skins agora são o único
     // conjunto de aparências do app. Cada preset antigo sem skin
@@ -250,14 +287,14 @@ class NotoSkin {
       font: 'Inter',
       palette: SkinPalette(
         dark: true,
-        surface: Color(0xFF000000),
-        raised: Color(0xFF101014),
-        text: Color(0xFFF2F2F5),
-        muted: Color(0xFF9A9AA5),
-        line: Color(0xFF2A2A33),
-        accent: Color(0xFF6366F1),
+        surface: Color(0xFF04050A),
+        raised: Color(0xFF0D1120),
+        text: Color(0xFFE8ECF7),
+        muted: Color(0xFF8B96B5),
+        line: Color(0xFF232C47),
+        accent: Color(0xFF93C5FD),
       ),
-      preview: [Color(0xFF000000), Color(0xFF6366F1), Color(0xFFF2F2F5)],
+      preview: [Color(0xFF04050A), Color(0xFF93C5FD), Color(0xFFE8ECF7)],
     ),
     NotoSkin(
       name: 'Chiclete',
@@ -267,14 +304,14 @@ class NotoSkin {
       font: 'Fredoka',
       palette: SkinPalette(
         dark: false,
-        surface: Color(0xFFFFF0F6),
-        raised: Color(0xFFFFFFFF),
-        text: Color(0xFF4A2340),
-        muted: Color(0xFF9A6A8A),
-        line: Color(0xFFF5C6DD),
-        accent: Color(0xFFEC4899),
+        surface: Color(0xFFFF8AC2),
+        raised: Color(0xFFFFB3D9),
+        text: Color(0xFF4A042A),
+        muted: Color(0xFF831843),
+        line: Color(0xFFF472B6),
+        accent: Color(0xFFFF2E88),
       ),
-      preview: [Color(0xFFFFF0F6), Color(0xFFEC4899), Color(0xFF4A2340)],
+      preview: [Color(0xFFFF8AC2), Color(0xFFFF2E88), Color(0xFF4A042A)],
     ),
     NotoSkin(
       name: 'Código',
@@ -284,14 +321,14 @@ class NotoSkin {
       font: 'FiraCode',
       palette: SkinPalette(
         dark: true,
-        surface: Color(0xFF000000),
-        raised: Color(0xFF0B0F0B),
-        text: Color(0xFFD6F5D6),
-        muted: Color(0xFF7AB87A),
-        line: Color(0xFF1F3D1F),
-        accent: Color(0xFF22C55E),
+        surface: Color(0xFF0D1117),
+        raised: Color(0xFF161B22),
+        text: Color(0xFFE6EDF3),
+        muted: Color(0xFF8B949E),
+        line: Color(0xFF30363D),
+        accent: Color(0xFF3FB950),
       ),
-      preview: [Color(0xFF000000), Color(0xFF22C55E), Color(0xFFD6F5D6)],
+      preview: [Color(0xFF0D1117), Color(0xFF3FB950), Color(0xFFE6EDF3)],
     ),
     NotoSkin(
       name: 'Lavanda',
@@ -301,116 +338,116 @@ class NotoSkin {
       font: 'Quicksand',
       palette: SkinPalette(
         dark: false,
-        surface: Color(0xFFF3EFFA),
-        raised: Color(0xFFFFFFFF),
-        text: Color(0xFF33294D),
-        muted: Color(0xFF7A6E99),
-        line: Color(0xFFD9CFF2),
-        accent: Color(0xFFA855F7),
+        surface: Color(0xFFE9E4FB),
+        raised: Color(0xFFF5F1FF),
+        text: Color(0xFF2E1065),
+        muted: Color(0xFF6D5AA8),
+        line: Color(0xFFC4B5FD),
+        accent: Color(0xFF8B5CF6),
       ),
-      preview: [Color(0xFFF3EFFA), Color(0xFFA855F7), Color(0xFF33294D)],
+      preview: [Color(0xFFE9E4FB), Color(0xFF8B5CF6), Color(0xFF2E1065)],
     ),
     NotoSkin(
       name: 'Café',
       description: 'Marrom de café, letra clássica',
       radius: 0.6,
       border: 1,
-      font: 'DMSerifDisplay',
+      font: 'LibreBaskerville',
       palette: SkinPalette(
-        dark: false,
-        surface: Color(0xFFF5EDE3),
-        raised: Color(0xFFFFF8EF),
-        text: Color(0xFF3A2A1A),
-        muted: Color(0xFF8A7360),
-        line: Color(0xFFD9C8B4),
-        accent: Color(0xFFF97316),
+        dark: true,
+        surface: Color(0xFF2B1A12),
+        raised: Color(0xFF4B2E20),
+        text: Color(0xFFF5E6D3),
+        muted: Color(0xFFD7A05A),
+        line: Color(0xFF6B4226),
+        accent: Color(0xFFD7A05A),
       ),
-      preview: [Color(0xFFF5EDE3), Color(0xFFF97316), Color(0xFF3A2A1A)],
+      preview: [Color(0xFF2B1A12), Color(0xFFD7A05A), Color(0xFFF5E6D3)],
     ),
     NotoSkin(
       name: 'Menta',
       description: 'Verde menta claro e redondo',
       radius: 1.6,
       border: 1,
-      font: 'Manrope',
+      font: 'Nunito',
       palette: SkinPalette(
         dark: false,
-        surface: Color(0xFFEAF7F0),
-        raised: Color(0xFFFFFFFF),
-        text: Color(0xFF123B2C),
-        muted: Color(0xFF5E8570),
-        line: Color(0xFFBFE3D2),
-        accent: Color(0xFF14B8A6),
+        surface: Color(0xFFD9FBE9),
+        raised: Color(0xFFECFDF5),
+        text: Color(0xFF064E3B),
+        muted: Color(0xFF047857),
+        line: Color(0xFF6EE7B7),
+        accent: Color(0xFF10B981),
       ),
-      preview: [Color(0xFFEAF7F0), Color(0xFF14B8A6), Color(0xFF123B2C)],
+      preview: [Color(0xFFD9FBE9), Color(0xFF10B981), Color(0xFF064E3B)],
     ),
     NotoSkin(
-      name: 'Cereja',
-      description: 'Vermelho cereja no escuro',
-      radius: 1,
+      name: 'Cidade',
+      description: 'Prédios acesos na madrugada',
+      radius: 0.6,
       border: 1,
-      font: 'Playfair',
+      font: 'SpaceGrotesk',
       palette: SkinPalette(
         dark: true,
-        surface: Color(0xFF1E0E14),
-        raised: Color(0xFF2E1620),
-        text: Color(0xFFFFE8EC),
-        muted: Color(0xFFC08A97),
-        line: Color(0xFF5C2A38),
-        accent: Color(0xFFF43F5E),
+        surface: Color(0xFF0F1226),
+        raised: Color(0xFF1A1E3A),
+        text: Color(0xFFF4F1E6),
+        muted: Color(0xFFA9ABC4),
+        line: Color(0xFF2C3158),
+        accent: Color(0xFFFFC857),
       ),
-      preview: [Color(0xFF1E0E14), Color(0xFFF43F5E), Color(0xFFFFE8EC)],
+      preview: [Color(0xFF0F1226), Color(0xFFFFC857), Color(0xFFF4F1E6)],
     ),
     NotoSkin(
       name: 'Gelo',
       description: 'Azul gelo, levinho',
       radius: 0.6,
       border: 1,
-      font: 'Urbanist',
+      font: 'Manrope',
       palette: SkinPalette(
         dark: false,
-        surface: Color(0xFFEFF7FA),
+        surface: Color(0xFFEAF7FF),
         raised: Color(0xFFFFFFFF),
-        text: Color(0xFF12303A),
-        muted: Color(0xFF5E7F8A),
-        line: Color(0xFFC2DEE8),
-        accent: Color(0xFF06B6D4),
+        text: Color(0xFF0C2D48),
+        muted: Color(0xFF475569),
+        line: Color(0xFFBAE6FD),
+        accent: Color(0xFF38BDF8),
       ),
-      preview: [Color(0xFFEFF7FA), Color(0xFF06B6D4), Color(0xFF12303A)],
+      preview: [Color(0xFFEAF7FF), Color(0xFF38BDF8), Color(0xFF0C2D48)],
     ),
     NotoSkin(
       name: 'Grafite',
       description: 'Cinza grafite, cantos retos',
       radius: 0.25,
       border: 1,
-      font: 'Rubik',
+      font: 'SpaceGrotesk',
       palette: SkinPalette(
         dark: true,
-        surface: Color(0xFF1A1C20),
-        raised: Color(0xFF23262C),
-        text: Color(0xFFEDEFF2),
-        muted: Color(0xFF9AA1AB),
-        line: Color(0xFF34383F),
-        accent: Color(0xFF2563EB),
+        surface: Color(0xFF17171A),
+        raised: Color(0xFF26262B),
+        text: Color(0xFFF4F4F5),
+        muted: Color(0xFF9CA3AF),
+        line: Color(0xFF3F3F46),
+        accent: Color(0xFF9CA3AF),
       ),
-      preview: [Color(0xFF1A1C20), Color(0xFF2563EB), Color(0xFFEDEFF2)],
+      preview: [Color(0xFF17171A), Color(0xFF9CA3AF), Color(0xFFF4F4F5)],
     ),
     NotoSkin(
       name: 'Limão',
       description: 'Amarelo limão, bem redondo',
       radius: 1.6,
       border: 1,
-      font: 'Comfortaa',
+      font: 'Rubik',
       palette: SkinPalette(
         dark: false,
-        surface: Color(0xFFFBFBEF),
-        raised: Color(0xFFFFFFFF),
-        text: Color(0xFF2E3312),
-        muted: Color(0xFF7A8148),
-        line: Color(0xFFE0E5B0),
+        surface: Color(0xFFF7FF8A),
+        raised: Color(0xFFFEFCE8),
+        text: Color(0xFF1A2E05),
+        muted: Color(0xFF4D7C0F),
+        line: Color(0xFFA3E635),
         accent: Color(0xFF84CC16),
       ),
-      preview: [Color(0xFFFBFBEF), Color(0xFF84CC16), Color(0xFF2E3312)],
+      preview: [Color(0xFFF7FF8A), Color(0xFF84CC16), Color(0xFF1A2E05)],
     ),
     // 4.5.2: mais 10 skins (brinde)
     NotoSkin(
@@ -419,17 +456,17 @@ class NotoSkin {
       radius: 0.8,
       border: 1.5,
       glow: true,
-      font: 'ArchivoBlack',
+      font: 'Cinzel',
       palette: SkinPalette(
         dark: true,
-        surface: Color(0xFF1A0A08),
-        raised: Color(0xFF2B120C),
-        text: Color(0xFFFFE8D6),
-        muted: Color(0xFFD8A08A),
-        line: Color(0xFFFF4500),
-        accent: Color(0xFFFF6B00),
+        surface: Color(0xFF1A0505),
+        raised: Color(0xFF57150C),
+        text: Color(0xFFFFF7ED),
+        muted: Color(0xFFFDBA74),
+        line: Color(0xFF9A3412),
+        accent: Color(0xFFFF6B35),
       ),
-      preview: [Color(0xFF1A0A08), Color(0xFFFF6B00), Color(0xFFFFE8D6)],
+      preview: [Color(0xFF1A0505), Color(0xFFFF6B35), Color(0xFFFFF7ED)],
     ),
     NotoSkin(
       name: 'Aurora Boreal',
@@ -437,120 +474,119 @@ class NotoSkin {
       radius: 1.5,
       border: 1,
       glow: true,
-      font: 'WorkSans',
+      font: 'Raleway',
       palette: SkinPalette(
         dark: true,
-        surface: Color(0xFF04121F),
-        raised: Color(0xFF0A2438),
-        text: Color(0xFFE0FFF4),
-        muted: Color(0xFF8FD8C0),
-        line: Color(0xFF00E5A0),
-        accent: Color(0xFF00E5A0),
+        surface: Color(0xFF02141F),
+        raised: Color(0xFF063A4D),
+        text: Color(0xFFECFDF5),
+        muted: Color(0xFF6EE7B7),
+        line: Color(0xFF065F46),
+        accent: Color(0xFF3DFFB0),
       ),
-      preview: [Color(0xFF04121F), Color(0xFF00E5A0), Color(0xFFE0FFF4)],
+      preview: [Color(0xFF02141F), Color(0xFF3DFFB0), Color(0xFFECFDF5)],
     ),
     NotoSkin(
       name: 'Deserto',
       description: 'Areia quente e sol de meio-dia',
       radius: 1.1,
       border: 1,
-      font: 'ZillaSlab',
+      font: 'JosefinSans',
       palette: SkinPalette(
         dark: false,
-        surface: Color(0xFFFAF0DC),
-        raised: Color(0xFFFFFBF0),
-        text: Color(0xFF4A2F14),
-        muted: Color(0xFF8A6F4D),
-        line: Color(0xFFD9A441),
-        accent: Color(0xFFC97B1A),
+        surface: Color(0xFFF2D5A0),
+        raised: Color(0xFFFDE68A),
+        text: Color(0xFF451A03),
+        muted: Color(0xFF92400E),
+        line: Color(0xFFD97706),
+        accent: Color(0xFFD97706),
       ),
-      preview: [Color(0xFFFAF0DC), Color(0xFFC97B1A), Color(0xFF4A2F14)],
+      preview: [Color(0xFFF2D5A0), Color(0xFFD97706), Color(0xFF451A03)],
     ),
     NotoSkin(
       name: 'Sakura',
       description: 'Rosa de flor de cerejeira',
       radius: 1.7,
       border: 1,
-      font: 'Courgette',
+      font: 'Comfortaa',
       palette: SkinPalette(
         dark: false,
-        surface: Color(0xFFFFF0F5),
-        raised: Color(0xFFFFFFFF),
-        text: Color(0xFF4A1F2E),
-        muted: Color(0xFF9A6A7A),
-        line: Color(0xFFFFB7C9),
-        accent: Color(0xFFFF7BAC),
+        surface: Color(0xFFFFE4EE),
+        raised: Color(0xFFFFF1F2),
+        text: Color(0xFF500724),
+        muted: Color(0xFF9D174D),
+        line: Color(0xFFF9A8D4),
+        accent: Color(0xFFF472B6),
       ),
-      preview: [Color(0xFFFFF0F5), Color(0xFFFF7BAC), Color(0xFF4A1F2E)],
+      preview: [Color(0xFFFFE4EE), Color(0xFFF472B6), Color(0xFF500724)],
     ),
     NotoSkin(
-      name: 'Abóbora',
-      description: 'Halloween, laranja e arrepio',
-      radius: 0.6,
-      border: 2,
-      hardShadow: true,
-      font: 'Creepster',
+      name: 'Chuva',
+      description: 'Dia cinza de chuva e trovão',
+      radius: 1,
+      border: 1,
+      font: 'Mulish',
       palette: SkinPalette(
         dark: true,
-        surface: Color(0xFF140B02),
-        raised: Color(0xFF241505),
-        text: Color(0xFFFFE9C9),
-        muted: Color(0xFFC99A5A),
-        line: Color(0xFF7A4A12),
-        accent: Color(0xFFFF8C00),
+        surface: Color(0xFF1B2836),
+        raised: Color(0xFF243447),
+        text: Color(0xFFE6F1FA),
+        muted: Color(0xFF9DB3C7),
+        line: Color(0xFF35495F),
+        accent: Color(0xFF7FC8F8),
       ),
-      preview: [Color(0xFF140B02), Color(0xFFFF8C00), Color(0xFFFFE9C9)],
+      preview: [Color(0xFF1B2836), Color(0xFF7FC8F8), Color(0xFFE6F1FA)],
     ),
     NotoSkin(
       name: 'Inverno',
       description: 'Neve, gelo e azul frio',
       radius: 1.4,
       border: 1,
-      font: 'DMSans',
+      font: 'Montserrat',
       palette: SkinPalette(
         dark: false,
-        surface: Color(0xFFF2F7FB),
+        surface: Color(0xFFEEF4FB),
         raised: Color(0xFFFFFFFF),
-        text: Color(0xFF1E2E3A),
-        muted: Color(0xFF6A7F8F),
-        line: Color(0xFFB8D4E8),
-        accent: Color(0xFF4A90D9),
+        text: Color(0xFF1E3A5F),
+        muted: Color(0xFF64748B),
+        line: Color(0xFFBFDBFE),
+        accent: Color(0xFF60A5FA),
       ),
-      preview: [Color(0xFFF2F7FB), Color(0xFF4A90D9), Color(0xFF1E2E3A)],
+      preview: [Color(0xFFEEF4FB), Color(0xFF60A5FA), Color(0xFF1E3A5F)],
     ),
     NotoSkin(
-      name: 'Uva',
-      description: 'Roxo profundo de uva madura',
-      radius: 1.3,
+      name: 'Outono',
+      description: 'Folhas laranja caindo',
+      radius: 1.2,
       border: 1,
-      font: 'Baloo2',
+      font: 'Lora',
       palette: SkinPalette(
-        dark: true,
-        surface: Color(0xFF1E0E2E),
-        raised: Color(0xFF2E1845),
-        text: Color(0xFFF0E6FF),
-        muted: Color(0xFFB39DD8),
-        line: Color(0xFF7B4BA6),
-        accent: Color(0xFF9D4EDD),
+        dark: false,
+        surface: Color(0xFFFBE9D0),
+        raised: Color(0xFFFFF6E8),
+        text: Color(0xFF4A2511),
+        muted: Color(0xFF8A5A3A),
+        line: Color(0xFFE3C39C),
+        accent: Color(0xFFD9480F),
       ),
-      preview: [Color(0xFF1E0E2E), Color(0xFF9D4EDD), Color(0xFFF0E6FF)],
+      preview: [Color(0xFFFBE9D0), Color(0xFFD9480F), Color(0xFF4A2511)],
     ),
     NotoSkin(
       name: 'Praia',
       description: 'Areia, mar e sol de verão',
       radius: 1.8,
       border: 1,
-      font: 'Caveat',
+      font: 'Outfit',
       palette: SkinPalette(
         dark: false,
-        surface: Color(0xFFFFF8E7),
-        raised: Color(0xFFFFFFFF),
-        text: Color(0xFF1F3A3A),
-        muted: Color(0xFF5F7A7A),
-        line: Color(0xFF7FD1C0),
-        accent: Color(0xFF00A896),
+        surface: Color(0xFF7DD3FC),
+        raised: Color(0xFFE0F2FE),
+        text: Color(0xFF082F49),
+        muted: Color(0xFF0369A1),
+        line: Color(0xFF38BDF8),
+        accent: Color(0xFF0EA5E9),
       ),
-      preview: [Color(0xFFFFF8E7), Color(0xFF00A896), Color(0xFF1F3A3A)],
+      preview: [Color(0xFF7DD3FC), Color(0xFF0EA5E9), Color(0xFF082F49)],
     ),
     NotoSkin(
       name: 'Pântano',
@@ -561,42 +597,173 @@ class NotoSkin {
       font: 'SpecialElite',
       palette: SkinPalette(
         dark: true,
-        surface: Color(0xFF0E1A0C),
-        raised: Color(0xFF1A2E16),
-        text: Color(0xFFE2F5D0),
-        muted: Color(0xFF8FAF7A),
-        line: Color(0xFF3E6B2F),
-        accent: Color(0xFF7CFC00),
+        surface: Color(0xFF1C2410),
+        raised: Color(0xFF2A3618),
+        text: Color(0xFFECFCCB),
+        muted: Color(0xFFA3E635),
+        line: Color(0xFF3F6212),
+        accent: Color(0xFFA3E635),
       ),
-      preview: [Color(0xFF0E1A0C), Color(0xFF7CFC00), Color(0xFFE2F5D0)],
+      preview: [Color(0xFF1C2410), Color(0xFFA3E635), Color(0xFFECFCCB)],
     ),
     NotoSkin(
-      name: 'Vinho',
-      description: 'Vinho tinto, elegante e escuro',
-      radius: 1.0,
+      name: 'Balões',
+      description: 'Balões de ar quente no céu',
+      radius: 1.8,
       border: 1,
-      font: 'CrimsonPro',
+      font: 'Fredoka',
       palette: SkinPalette(
-        dark: true,
-        surface: Color(0xFF1F0A12),
-        raised: Color(0xFF33101E),
-        text: Color(0xFFF9E8EC),
-        muted: Color(0xFFC08A9A),
-        line: Color(0xFF722F45),
-        accent: Color(0xFFB3123F),
+        dark: false,
+        surface: Color(0xFFCDEBFF),
+        raised: Color(0xFFF3FAFF),
+        text: Color(0xFF12324A),
+        muted: Color(0xFF4D6F88),
+        line: Color(0xFFA9D4F0),
+        accent: Color(0xFFFF6B6B),
       ),
-      preview: [Color(0xFF1F0A12), Color(0xFFB3123F), Color(0xFFF9E8EC)],
+      preview: [Color(0xFFCDEBFF), Color(0xFFFF6B6B), Color(0xFF12324A)],
     ),
   ];
 
   static int safeIndex(int index) =>
       index >= 0 && index < all.length ? index : 0;
 
+  /// Skin que vale para uma nota: a dela, quando ela tem uma; senão, a do
+  /// app. Nulo na nota = "seguir a skin do app", sem guardar nada a mais.
+  static NotoSkin skinForNote(int? noteSkin, int appSkin) =>
+      all[safeIndex(noteSkin ?? appSkin)];
+
   /// Skin em uso. O app tem uma loja só, então guardar aqui é seguro; a tela
   /// é reconstruída inteira quando a skin muda.
   static NotoSkin current = all.first;
 
   bool get isPixel => radius == 0;
+
+  /// Plano de fundo animado da skin (4.7): uma cena própria, desenhada
+  /// por código (noto_scenes.dart), que conta o tema da skin. A
+  /// Brutalista e o Caderno são estáticos de propósito (blocos e papel).
+  SkinBackground get background {
+    switch (name) {
+      case 'Padrão':
+        return const SkinBackground(SkinScene.calm, 14.0);
+      case 'Pixelada':
+        return const SkinBackground(SkinScene.pixelSky, 30.0);
+      case 'Game Boy':
+        return const SkinBackground(SkinScene.lcd, 8.0);
+      case 'Terminal':
+        return const SkinBackground(SkinScene.codeRain, 6.0);
+      case 'Neon':
+        return const SkinBackground(SkinScene.neonSign, 4.0);
+      case 'Brutalista':
+        return const SkinBackground(SkinScene.blocks, 6.0);
+      case 'Caderno':
+        return const SkinBackground(SkinScene.paper, 6.0);
+      case 'Bolha':
+        return const SkinBackground(SkinScene.soap, 14.0);
+      case 'Oceano':
+        return const SkinBackground(SkinScene.sea, 9.0);
+      case 'Pôr do Sol':
+        return const SkinBackground(SkinScene.synthwave, 4.0);
+      case 'Floresta':
+        return const SkinBackground(SkinScene.forest, 12.0);
+      case 'Espaço':
+        return const SkinBackground(SkinScene.space, 20.0);
+      case 'Noite Estrelada':
+        return const SkinBackground(SkinScene.starryNight, 16.0);
+      case 'Meia-noite':
+        return const SkinBackground(SkinScene.moonClouds, 60.0);
+      case 'Chiclete':
+        return const SkinBackground(SkinScene.gum, 6.0);
+      case 'Código':
+        return const SkinBackground(SkinScene.editor, 30.0);
+      case 'Lavanda':
+        return const SkinBackground(SkinScene.lavender, 6.0);
+      case 'Café':
+        return const SkinBackground(SkinScene.coffee, 7.0);
+      case 'Menta':
+        return const SkinBackground(SkinScene.mint, 12.0);
+      case 'Cidade':
+        return const SkinBackground(SkinScene.city, 16.0);
+      case 'Gelo':
+        return const SkinBackground(SkinScene.frost, 12.0);
+      case 'Grafite':
+        return const SkinBackground(SkinScene.blueprint, 16.0);
+      case 'Limão':
+        return const SkinBackground(SkinScene.citrus, 10.0);
+      case 'Vulcão':
+        return const SkinBackground(SkinScene.lava, 7.0);
+      case 'Aurora Boreal':
+        return const SkinBackground(SkinScene.aurora, 14.0);
+      case 'Deserto':
+        return const SkinBackground(SkinScene.dunes, 8.0);
+      case 'Sakura':
+        return const SkinBackground(SkinScene.sakura, 14.0);
+      case 'Chuva':
+        return const SkinBackground(SkinScene.rain, 6.0);
+      case 'Inverno':
+        return const SkinBackground(SkinScene.snow, 16.0);
+      case 'Outono':
+        return const SkinBackground(SkinScene.autumn, 14.0);
+      case 'Praia':
+        return const SkinBackground(SkinScene.beach, 12.0);
+      case 'Pântano':
+        return const SkinBackground(SkinScene.swamp, 14.0);
+      case 'Balões':
+        return const SkinBackground(SkinScene.balloons, 24.0);
+      default:
+        return const SkinBackground(SkinScene.calm, 14);
+    }
+  }
+
+  /// Cenas sem movimento (não precisam de animação rodando).
+  bool get staticBackground =>
+      background.scene == SkinScene.blocks ||
+      background.scene == SkinScene.paper;
+}
+
+/// Plano de fundo de uma skin: a cena e a duração de um ciclo.
+class SkinBackground {
+  const SkinBackground(this.scene, this.seconds);
+  final SkinScene scene;
+  final double seconds;
+}
+
+/// Uma cena por skin (ver noto_scenes.dart).
+enum SkinScene {
+  none,
+  calm,
+  pixelSky,
+  lcd,
+  codeRain,
+  neonSign,
+  blocks,
+  paper,
+  soap,
+  sea,
+  synthwave,
+  forest,
+  space,
+  starryNight,
+  moonClouds,
+  gum,
+  editor,
+  lavender,
+  coffee,
+  mint,
+  city,
+  frost,
+  blueprint,
+  citrus,
+  lava,
+  aurora,
+  dunes,
+  sakura,
+  rain,
+  snow,
+  autumn,
+  beach,
+  swamp,
+  balloons,
 }
 
 class SkinPalette {
@@ -623,11 +790,33 @@ class SkinPalette {
 BorderRadius skinRadius(double r) =>
     BorderRadius.circular(r * NotoSkin.current.radius);
 
+/// Mesmo que [skinRadius], mas para uma skin passada — usado pelo card e
+/// pelo editor de uma nota com skin própria, sem tocar na skin do app.
+BorderRadius skinRadiusFor(NotoSkin skin, double r) =>
+    BorderRadius.circular(r * skin.radius);
+
 Radius skinRad(double r) => Radius.circular(r * NotoSkin.current.radius);
+
+/// Mesmo que [skinRad], mas para uma skin passada.
+Radius skinRadFor(NotoSkin skin, double r) =>
+    Radius.circular(r * skin.radius);
 
 /// Sombra da skin: dura e deslocada (pixel/brutal), brilho (neon) ou nenhuma.
 List<BoxShadow> skinShadow(Color line, Color accent) {
   final skin = NotoSkin.current;
+  if (skin.hardShadow) {
+    return [BoxShadow(color: line, offset: const Offset(3, 3))];
+  }
+  if (skin.glow) {
+    return [
+      BoxShadow(color: accent.withValues(alpha: .35), blurRadius: 10),
+    ];
+  }
+  return const [];
+}
+
+/// Mesmo que [skinShadow], mas para uma skin passada.
+List<BoxShadow> skinShadowFor(NotoSkin skin, Color line, Color accent) {
   if (skin.hardShadow) {
     return [BoxShadow(color: line, offset: const Offset(3, 3))];
   }
@@ -826,3 +1015,11 @@ Map<String, String> widgetColorsFor({
     'widget_square': square ? '1' : '0',
   };
 }
+
+/// Período do dia: 0 = manhã (5h–12h), 1 = tarde (12h–18h), 2 = noite.
+/// Usado pelas cenas que mudam com a hora (Pixelada, Floresta) e pelos
+/// temas programados por horário.
+int dayPeriod(DateTime now) =>
+    now.hour >= 5 && now.hour < 12 ? 0 : (now.hour >= 12 && now.hour < 18 ? 1 : 2);
+
+const dayPeriodNames = ['Manhã (5h às 12h)', 'Tarde (12h às 18h)', 'Noite (18h às 5h)'];

@@ -153,7 +153,7 @@ Future<void> shareNoteAsImage(
                             } catch (_) {
                               if (dialogContext.mounted) Navigator.pop(dialogContext);
                               messenger.showSnackBar(
-                                const SnackBar(
+                                const SnackBar(duration: const Duration(seconds: 2),
                                   content: Text('Não deu para criar a imagem.'),
                                 ),
                               );
@@ -169,6 +169,137 @@ Future<void> shareNoteAsImage(
         ),
       ),
     ),
+  );
+}
+
+/// Uma opção do seletor em folha inferior: o mesmo visual em todo o app
+/// (linhas com ícone e um check na escolhida), em vez da lista nativa do
+/// sistema, que não segue o estilo do Noto.
+class NotoSheetOption<T> {
+  const NotoSheetOption({
+    required this.value,
+    required this.label,
+    this.icon,
+    this.subtitle,
+    this.danger = false,
+  });
+
+  final T value;
+  final String label;
+  final IconData? icon;
+  final String? subtitle;
+
+  /// Ação destrutiva (ex.: excluir): fica separada no fim, em vermelho.
+  final bool danger;
+}
+
+/// Abre o seletor estilizado em folha inferior: título, linhas com ícone e
+/// um check na opção escolhida (quando [current] é informado). Devolve o
+/// valor tocado, ou null se fechar sem escolher. Sem [current], vira um
+/// menu de ações (nenhuma linha ganha check).
+Future<T?> showNotoOptionSheet<T>(
+  BuildContext context, {
+  required String title,
+  String? subtitle,
+  required List<NotoSheetOption<T>> options,
+  T? current,
+}) {
+  // A ação destrutiva fica por último, separada por uma linha, como no
+  // protótipo aprovado: nada de "excluir" no meio das outras opções.
+  final normal = options.where((o) => !o.danger).toList();
+  final dangerous = options.where((o) => o.danger).toList();
+  return showModalBottomSheet<T>(
+    context: context,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (sheetContext) {
+      final cs = Theme.of(sheetContext).colorScheme;
+      Widget row(NotoSheetOption<T> option) {
+        final color = option.danger ? cs.error : cs.onSurface;
+        final picked = current != null && option.value == current;
+        return InkWell(
+          borderRadius: skinRadius(14),
+          onTap: () => Navigator.pop(sheetContext, option.value),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            child: Row(
+              children: [
+                if (option.icon != null) ...[
+                  Icon(option.icon, color: option.danger ? cs.error : cs.primary),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        option.label,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: picked ? FontWeight.w700 : FontWeight.w500,
+                          color: color,
+                        ),
+                      ),
+                      if (option.subtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          option.subtitle!,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: cs.onSurface.withValues(alpha: .6),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (picked)
+                  Icon(Icons.check_rounded, color: cs.primary),
+              ],
+            ),
+          ),
+        );
+      }
+
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 4, 10, 2),
+                child: Text(
+                  title,
+                  style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              if (subtitle != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                  child: Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: cs.onSurface.withValues(alpha: .65),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 4),
+              for (final option in normal) row(option),
+              if (dangerous.isNotEmpty) ...[
+                const Divider(height: 20),
+                for (final option in dangerous) row(option),
+              ],
+            ],
+          ),
+        ),
+      );
+    },
   );
 }
 

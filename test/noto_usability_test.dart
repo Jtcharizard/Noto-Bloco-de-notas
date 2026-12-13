@@ -39,7 +39,11 @@ void main() {
   test('tonal buttons and containers follow the selected theme', () {
     final store = AppStore();
     final purple = notoTheme(store, Brightness.light).colorScheme;
+    // A cor de destaque da skin é o padrão até o usuário escolher uma
+    // (store.accentCustom). Sem marcar a escolha, trocar só o índice
+    // não muda o tema quando a skin tem paleta própria (4.6.2).
     store.accent = 2;
+    store.accentCustom = true;
     final blue = notoTheme(store, Brightness.light).colorScheme;
     expect(purple.primaryContainer, isNot(blue.primaryContainer));
     expect(purple.secondaryContainer, isNot(blue.secondaryContainer));

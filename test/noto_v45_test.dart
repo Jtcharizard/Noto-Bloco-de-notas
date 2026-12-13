@@ -2,10 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:bloco_personalizavel/noto_app.dart';
+import 'package:bloco_personalizavel/noto_extras.dart';
 import 'package:bloco_personalizavel/noto_home.dart';
 import 'package:bloco_personalizavel/noto_models.dart';
 import 'package:bloco_personalizavel/noto_skins.dart';
 import 'package:bloco_personalizavel/noto_smart.dart';
+import 'package:bloco_personalizavel/noto_store.dart';
+import 'package:bloco_personalizavel/noto_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -98,6 +101,118 @@ void main() {
           expect(pubspec, contains('family: ${skin.font}'), reason: skin.name);
         }
       }
+    });
+
+    test('skin da nota vence a do app; sem ela, segue o app', () {
+      // Índice 1 = Pixelada (cantos quadrados), 0 = Padrão.
+      expect(NotoSkin.skinForNote(1, 0), NotoSkin.all[1]);
+      expect(NotoSkin.skinForNote(null, 1), NotoSkin.all[1]);
+      // Índice guardado inválido não quebra: cai na Padrão.
+      expect(NotoSkin.skinForNote(99, 0), NotoSkin.all[0]);
+      expect(NotoSkin.skinForNote(-1, 0), NotoSkin.all[0]);
+    });
+
+    test('cantos e sombra seguem a skin passada, sem tocar na do app', () {
+      NotoSkin.current = NotoSkin.all.first;
+      final pixel = NotoSkin.all[1];
+      expect(skinRadiusFor(pixel, 12), BorderRadius.zero);
+      expect(skinShadowFor(pixel, Colors.black, Colors.red).single.blurRadius, 0);
+      expect(skinRadiusFor(NotoSkin.all.first, 12), BorderRadius.circular(12));
+      // A skin do app não mudou por causa do teste.
+      expect(NotoSkin.current, NotoSkin.all.first);
+    });
+
+    test('nota guarda a skin e nota antiga abre sem ela', () {
+      final note = Note(
+        id: 'x',
+        title: 'T',
+        body: 'B',
+        updatedAt: DateTime(2026, 12, 1),
+        skin: 1,
+      );
+      final saved = jsonDecode(jsonEncode(note.toJson())) as Map<String, dynamic>;
+      expect(Note.fromJson(saved).skin, 1);
+      // Nota antiga, sem a chave 'skin': abre normal e segue o app.
+      saved.remove('skin');
+      expect(Note.fromJson(saved).skin, isNull);
+    });
+  });
+
+  group('fonte padrão das notas novas', () {
+    test('sem ajuste salvo, começa seguindo a fonte do aplicativo', () async {
+      SharedPreferences.setMockInitialValues({'font': 5});
+      final store = AppStore();
+      await store.load();
+      expect(store.font, 5);
+      // Migração: quem já usava o app não perde o que tinha.
+      expect(store.defaultNoteFont, 5);
+    });
+
+    test('ajuste salvo vale sozinho e o modelo usa o padrão', () async {
+      SharedPreferences.setMockInitialValues({
+        'font': 2,
+        'defaultNoteFont': 7,
+      });
+      final store = AppStore();
+      await store.load();
+      expect(store.font, 2);
+      expect(store.defaultNoteFont, 7);
+      final note = store.noteFromTemplate(starterTemplates.first);
+      expect(note.font, 7);
+    });
+
+    test('cada skin tem uma cena de fundo própria', () {
+      final scenes = <SkinScene>{};
+      for (final skin in NotoSkin.all) {
+        final bg = skin.background;
+        expect(bg.scene, isNot(SkinScene.none), reason: skin.name);
+        expect(bg.seconds, greaterThan(0), reason: skin.name);
+        expect(scenes.add(bg.scene), isTrue, reason: 'repetida: ${skin.name}');
+      }
+      expect(
+        NotoSkin.all.where((s) => s.staticBackground).map((s) => s.name),
+        ['Brutalista', 'Caderno'],
+      );
+    });
+
+    test('o brilho do tema segue a paleta da skin', () {
+      // Desde a 4.6.2 as 33 skins têm paleta: o notoTheme deriva o
+      // claro/escuro de pal.dark, e o ajuste antigo de tema não vale
+      // mais nada — o que o usuário pediu não muda o resultado.
+      final store = AppStore();
+      for (var i = 0; i < NotoSkin.all.length; i++) {
+        store.skin = i;
+        final theme = notoTheme(store, Brightness.light);
+        final dark = NotoSkin.all[i].palette!.dark;
+        expect(
+          theme.brightness,
+          dark ? Brightness.dark : Brightness.light,
+          reason: NotoSkin.all[i].name,
+        );
+      }
+    });
+
+    test('toda skin tem as cores da prévia (porte 4.6.2)', () {
+      // As 33 skins da prévia, com as cores dela: nenhuma fica sem
+      // paleta própria (antes Padrão, Pixelada, Brutalista e Bolha
+      // usavam só o tema padrão) e a Batata continua fora do app.
+      expect(NotoSkin.all.length, 33);
+      expect(
+        NotoSkin.all.map((s) => s.name),
+        isNot(contains('Batata')),
+      );
+      for (final skin in NotoSkin.all) {
+        expect(skin.palette, isNotNull, reason: skin.name);
+      }
+      NotoSkin skin(String name) =>
+          NotoSkin.all.firstWhere((s) => s.name == name);
+      // Vulcão da prévia: fundo escuro, destaque laranja, fonte Cinzel.
+      expect(skin('Vulcão').palette!.accent, const Color(0xFFFF6B35));
+      expect(skin('Vulcão').font, 'Cinzel');
+      // Pôr do Sol da prévia é escuro, não creme claro como era antes.
+      expect(skin('Pôr do Sol').palette!.dark, isTrue);
+      // Neon da prévia tem destaque rosa, não ciano.
+      expect(skin('Neon').palette!.accent, const Color(0xFFFF2FB3));
     });
   });
 
