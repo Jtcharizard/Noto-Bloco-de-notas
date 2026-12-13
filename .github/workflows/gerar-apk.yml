@@ -223,9 +223,13 @@ jobs:
           gh release create diagnostico diagnostico/* --target "$GITHUB_SHA" --title "Diagnóstico (emulador)" --notes "Prints e log do teste no Android virtual." --prerelease
 
   publicar:
-    # Só publica o APK depois que ele abriu de verdade no Android virtual.
-    needs: emulador
-    if: github.event_name == 'workflow_dispatch'
+    # Publica o APK depois do build. No dispatch espera também o teste no
+    # Android virtual; no push o emulador não roda, então basta o build.
+    needs: [android, emulador]
+    if: >-
+      always() &&
+      needs.android.result == 'success' &&
+      (needs.emulador.result == 'success' || needs.emulador.result == 'skipped')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -240,7 +244,6 @@ jobs:
           path: apk
 
       - name: Publicar APK para download sem login
-        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
