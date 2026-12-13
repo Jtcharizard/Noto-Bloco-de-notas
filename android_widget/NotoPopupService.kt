@@ -13,13 +13,12 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PixelFormat
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
@@ -29,6 +28,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.text.Editable
 import android.text.InputType
@@ -45,6 +45,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import org.json.JSONObject
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Notas popup: janelinhas flutuantes por cima de qualquer app, editáveis ali
@@ -777,11 +779,15 @@ class NotoPopupService : Service() {
         return null
     }
 
-    /** Papel de parede da nota como fundo do cartão: corta o centro para
-     * a proporção do popup, escurece como no editor e arredonda as
-     * bordas com o raio da skin (0 = quadrado). Foto própria ("file:...")
-     * lê o arquivo; os prontos vêm dos assets do app. Se a imagem não
-     * abrir, volta nulo e o cartão usa só a cor da nota. */
+    /**
+     * Papel de parede do popup que se mexe devagar. A imagem é cortada
+     * para a proporção do cartão e desenhada pelo Android com zoom e
+     * deslocamento lentos (Ken Burns), sem passar pelo Flutter. Assim a
+     * janela flutuante não parece uma foto parada e não gasta com uma
+     * segunda tela do Flutter. Foto própria ("file:...") lê o arquivo;
+     * os prontos vêm dos assets do app. Se a imagem não abrir, volta nulo
+     * e o cartão usa só a cor da nota.
+     */
     private fun wallpaperDrawable(path: String, darkness: Double, radius: Float): Drawable? {
         val raw = runCatching {
             val stream = when {
@@ -802,19 +808,83 @@ class NotoPopupService : Service() {
         val scaled = Bitmap.createScaledBitmap(cropped, 720, 640, true)
         if (cropped != raw) raw.recycle()
         if (scaled != cropped) cropped.recycle()
-        val out = Bitmap.createBitmap(720, 640, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(out)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val rect = RectF(0f, 0f, 720f, 640f)
-        canvas.drawRoundRect(rect, radius, radius, paint)
-        paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
-        canvas.drawBitmap(scaled, 0f, 0f, paint)
-        paint.xfermode = null
-        paint.color = Color.argb((255 * darkness.coerceIn(0.0, 1.0)).toInt(), 0, 0, 0)
-        canvas.drawRoundRect(rect, radius, radius, paint)
-        if (scaled != out) scaled.recycle()
-        return BitmapDrawable(resources, out)
+        val veil = Color.argb((255 * darkness.coerceIn(0.0, 1.0)).toInt(), 0, 0, 0)
+        return KenBurnsDrawable(scaled, radius, veil)
     }
+
+    /**
+     * Fundo animado do cartão: zoom e deslocamento lentos da imagem, com
+     * os cantos da skin e o véu de escurecimento por cima. Cada quadro
+     * agenda o próximo; quando a janela sai da tela ou é minimizada, o
+     * desenho para e não gasta bateria.
+     */
+    private inner class KenBurnsDrawable(
+        private val photo: Bitmap,
+        private val radius: Float,
+        private val veil: Int,
+    ) : Drawable() {
+        private val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        private val veilPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val matrix = Matrix()
+        private val clip = Path()
+        private val round = RectF()
+        private var start = 0L
+        private var lastFrame = 0L
+
+        override fun draw(canvas: Canvas) {
+            val b = bounds
+            if (b.isEmpty) return
+            val now = SystemClock.uptimeMillis()
+            if (start == 0L) start = now
+            val phase = ((now - start) % LOOP_MS).toFloat() / LOOP_MS
+            val w = b.width().toFloat()
+            val h = b.height().toFloat()
+            // O zoom fica entre 1,06 e 1,16; a sobra cobre o deslocamento,
+            // então nunca aparece borda vazia no cartão.
+            val zoom = 1.06f + .05f * (1f - cos(phase * TWO_PI)) / 2f
+            val cover = maxOf(w / photo.width, h / photo.height)
+            val scale = cover * zoom
+            val drawW = photo.width * scale
+            val drawH = photo.height * scale
+            val maxX = ((drawW - w) / 2f * .8f).coerceAtLeast(0f)
+            val maxY = ((drawH - h) / 2f * .8f).coerceAtLeast(0f)
+            val dx = maxX * cos(phase * TWO_PI)
+            val dy = maxY * sin(phase * TWO_PI + 1.2f)
+            matrix.setScale(scale, scale)
+            matrix.postTranslate(b.left + (w - drawW) / 2f + dx, b.top + (h - drawH) / 2f + dy)
+            round.set(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat())
+            clip.reset()
+            clip.addRoundRect(round, radius, radius, Path.Direction.CW)
+            canvas.save()
+            canvas.clipPath(clip)
+            canvas.drawBitmap(photo, matrix, imagePaint)
+            veilPaint.color = veil
+            canvas.drawRect(round, veilPaint)
+            canvas.restore()
+            // Próximo quadro: ~25 por segundo, o suficiente para um
+            // movimento bem lento sem esquentar o celular.
+            if (now - lastFrame >= FRAME_MS - 2) {
+                lastFrame = now
+                scheduleSelf(this, now + FRAME_MS)
+            }
+        }
+
+        override fun setVisible(visible: Boolean, restart: Boolean): Boolean {
+            val changed = super.setVisible(visible, restart)
+            if (visible) {
+                start = 0L
+                lastFrame = 0L
+                scheduleSelf(this, SystemClock.uptimeMillis() + 16)
+            } else {
+                unscheduleSelf(this)
+            }
+            return changed
+        }
+    }
+
+    private val TWO_PI = (Math.PI * 2).toFloat()
+    private val LOOP_MS = 40000L
+    private val FRAME_MS = 40L
 
     /** Fundo do cartão do popup: papel de parede da nota com a borda da
      * cor do texto, ou nulo quando não há papel de parede. Cantos e borda

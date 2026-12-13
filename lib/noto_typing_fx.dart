@@ -45,6 +45,18 @@ enum WritingFxShape {
   /// Traço de tinta que engrossa e afina, para skins de papel.
   ink,
 
+  /// Cacto brotando, para a skin Deserto.
+  cactus,
+
+  /// Flor de cerejeira abrindo, para a Sakura.
+  blossom,
+
+  /// Folha de outono girando, para a skin Outono.
+  autumnLeaf,
+
+  /// Lápis riscando o papel, para o Caderno.
+  pencil,
+
   /// Bolha macia que estica e encolhe.
   blob,
 
@@ -320,13 +332,31 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
         weight: 1,
       );
     case 'Caderno':
-    case 'Deserto':
-    case 'Sakura':
-    case 'Outono':
       return WritingFxStyle(
-        WritingFxShape.ink,
+        WritingFxShape.pencil,
         accent,
         second: second,
+        weight: 1.1,
+      );
+    case 'Deserto':
+      return const WritingFxStyle(
+        WritingFxShape.cactus,
+        Color(0xFF4F7A3A),
+        second: Color(0xFFD9964A),
+        weight: 1.1,
+      );
+    case 'Sakura':
+      return const WritingFxStyle(
+        WritingFxShape.blossom,
+        Color(0xFFF472B6),
+        second: Color(0xFFFFF176),
+        weight: 1.1,
+      );
+    case 'Outono':
+      return const WritingFxStyle(
+        WritingFxShape.autumnLeaf,
+        Color(0xFFD97706),
+        second: Color(0xFFB45309),
         weight: 1.1,
       );
     case 'Neon':
@@ -580,6 +610,14 @@ class _WritingFxPainter extends CustomPainter {
         _stamp(canvas, s, grow, alpha);
       case WritingFxShape.ink:
         _ink(canvas, s, grow, alpha);
+      case WritingFxShape.cactus:
+        _cactus(canvas, s, grow, alpha);
+      case WritingFxShape.blossom:
+        _blossom(canvas, s, grow, alpha);
+      case WritingFxShape.autumnLeaf:
+        _autumnLeaf(canvas, s, grow, alpha);
+      case WritingFxShape.pencil:
+        _pencil(canvas, s, grow, alpha);
       case WritingFxShape.blob:
         _blob(canvas, s, grow, alpha);
       case WritingFxShape.zigzag:
@@ -1478,6 +1516,128 @@ class _WritingFxPainter extends CustomPainter {
       Rect.fromCenter(center: basket.translate(0, s), width: 2.4 * s, height: 1.8 * s),
       Paint()
         ..color = (style.second ?? style.main).withValues(alpha: alpha)
+        ..style = PaintingStyle.fill,
+    );
+  }
+
+  /// Cacto: tronco subindo com dois braços e a areia embaixo.
+  void _cactus(Canvas canvas, double s, double grow, double alpha) {
+    final h = (5 + 6 * grow) * s;
+    final base = 10 * s;
+    final x = 6 * s;
+    final stem = _paint(style.main, 2.2 * s * style.weight, alpha);
+    canvas.drawLine(Offset(x, base), Offset(x, base - h), stem);
+    // Braço esquerdo sobe um pouco e o direito desce.
+    for (final side in [-1.0, 1.0]) {
+      if (grow < .45) continue;
+      final y = base - h * (side < 0 ? .62 : .44);
+      final len = h * .26;
+      final arm = Path()
+        ..moveTo(x, y)
+        ..lineTo(x + side * len, y)
+        ..lineTo(x + side * len, y - len * side);
+      canvas.drawPath(
+        arm,
+        _paint(style.main, 1.8 * s * style.weight, alpha),
+      );
+    }
+    canvas.drawLine(
+      Offset(x - 7 * s, base),
+      Offset(x + 8 * s, base),
+      _paint(style.second ?? style.main, 1.2 * s, alpha * .85),
+    );
+    if (grow > .7) {
+      canvas.drawCircle(
+        Offset(x, base - h - 1.4 * s),
+        1.6 * s,
+        Paint()
+          ..color = (style.second ?? style.main).withValues(alpha: alpha)
+          ..style = PaintingStyle.fill,
+      );
+    }
+  }
+
+  /// Flor de cerejeira: cinco pétalas abrindo em volta do miolo.
+  void _blossom(Canvas canvas, double s, double grow, double alpha) {
+    final c = Offset(8 * s, 5 * s);
+    final r = (4 + 4.5 * grow) * s;
+    final petal = Paint()
+      ..color = style.main.withValues(alpha: alpha * .95)
+      ..style = PaintingStyle.fill;
+    for (var i = 0; i < 5; i++) {
+      final a = i / 5 * math.pi * 2 - math.pi / 2 + t * .6;
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: c + Offset(math.cos(a), math.sin(a)) * r * .72,
+          width: r * .95,
+          height: r * .72,
+        ),
+        petal,
+      );
+    }
+    canvas.drawCircle(
+      c,
+      r * .32,
+      Paint()
+        ..color = (style.second ?? Colors.white).withValues(alpha: alpha)
+        ..style = PaintingStyle.fill,
+    );
+  }
+
+  /// Folha de outono: lâmina com nervura, girando de leve ao crescer.
+  void _autumnLeaf(Canvas canvas, double s, double grow, double alpha) {
+    final c = Offset(8 * s, 5 * s);
+    final r = (4 + 4.5 * grow) * s;
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(math.sin(t * math.pi * 2) * .5 - .5);
+    final blade = Path()
+      ..moveTo(0, -r)
+      ..quadraticBezierTo(r * .9, -r * .35, 0, r)
+      ..quadraticBezierTo(-r * .9, -r * .35, 0, -r)
+      ..close();
+    canvas.drawPath(
+      blade,
+      Paint()
+        ..color = style.main.withValues(alpha: alpha)
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawPath(blade, _paint(style.second ?? style.main, 1 * s, alpha * .9));
+    canvas.drawLine(
+      Offset(0, -r),
+      Offset(0, r * 1.3),
+      _paint(style.second ?? style.main, 1.1 * s, alpha * .9),
+    );
+    canvas.restore();
+  }
+
+  /// Lápis: o corpo inclinado risca o papel, com a ponta na frente.
+  void _pencil(Canvas canvas, double s, double grow, double alpha) {
+    final len = (7 + 9 * grow) * s;
+    final tip = Offset(len, 8 * s);
+    final body = Path()
+      ..moveTo(tip.dx, tip.dy)
+      ..lineTo(tip.dx - 4 * s, tip.dy - 1.6 * s)
+      ..lineTo(tip.dx - 4 * s - len * .55, tip.dy - 6.5 * s)
+      ..lineTo(tip.dx - len * .55, tip.dy - 4.9 * s)
+      ..close();
+    canvas.drawPath(
+      body,
+      Paint()
+        ..color = style.main.withValues(alpha: alpha * .85)
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawPath(body, _paint(style.second ?? style.main, 1 * s, alpha));
+    canvas.drawLine(
+      Offset(tip.dx - 4 * s, tip.dy - 1.6 * s),
+      Offset(tip.dx - 2 * s, tip.dy + .6 * s),
+      _paint(style.second ?? style.main, 1.2 * s, alpha),
+    );
+    canvas.drawCircle(
+      Offset(tip.dx - 1.4 * s, tip.dy + 1 * s),
+      1.1 * s,
+      Paint()
+        ..color = style.main.withValues(alpha: alpha)
         ..style = PaintingStyle.fill,
     );
   }

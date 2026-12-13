@@ -43,6 +43,12 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
 
+## Novidades da v4.10.10
+
+- **Fundo do popup em movimento:** a janelinha flutuante não mostra mais a cena parada. O papel de parede ganha um zoom e um deslocamento bem lentos, desenhados pelo próprio Android. Não abre uma segunda tela do Flutter, então não pesa na memória e para de se mexer quando a janela é minimizada.
+- **Aurora Boreal com montanhas:** ao escrever, a cena podia quebrar no meio do desenho e as montanhas nevadas sumiam. Agora as cortinas extras usam as cores do tema sem passar do limite, e as montanhas ficam sempre na tela.
+- **Ícones na escrita:** as skins Caderno, Deserto, Sakura e Outono deixaram o traço de tinta. Agora cada letra desenha um ícone: um lápis riscando o papel, um cacto, uma flor de cerejeira e uma folha de outono.
+
 ## Novidades da v4.10.9
 
 - **Animação sem pulos:** a cena não muda mais de velocidade no meio do ciclo. Antes, cada letra escrita multiplicava a velocidade do desenho e jogava nuvens, chuva e peixes para outro ponto da tela. Agora o ritmo é fixo e a escrita só acrescenta movimento, como mais brilho e mais partículas.

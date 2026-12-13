@@ -1375,11 +1375,15 @@ class SkinScenePainter extends CustomPainter {
         final top = s.height * (.06 + band * .1) + math.sin(k * 1.3 + t * _tau * _faster(1, .5) + band) * (46 + 26 * energy) + math.sin(k * 3.1 - t * _tau * 2) * 16;
         final h = s.height * .3 + math.sin(k * 2 + t * _tau + band * 2) * 70;
         final r = Rect.fromLTWH(x, top, 6.5, h);
+        // A escrita pode acrescentar cortinas: o índice dobra na lista de
+        // cores. Antes ele passava do fim e a cena quebrava no meio do
+        // desenho, e as montanhas (pintadas depois) sumiam.
+        final tone = _a(colors[band % colors.length], 1);
         c.drawRect(r, Paint()
           ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [_a(colors[band], 0), _a(colors[band], .42), _a(colors[band], 0)],
+            colors: [tone.withValues(alpha: 0), tone.withValues(alpha: .42), tone.withValues(alpha: 0)],
             stops: const [0, .25, 1],
           ).createShader(r));
       }
