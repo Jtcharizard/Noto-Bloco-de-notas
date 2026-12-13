@@ -43,6 +43,13 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
 
+## Novidades da v4.10.8
+
+- **Fundo sem reiniciar a cada letra:** a cena agora esquenta aos poucos com a escrita e esfria devagar. O movimento aumenta enquanto você digita, em vez de recomeçar o ciclo a cada tecla.
+- **Marca do café e da praia mais claras:** o Café ganhou uma xícara com vapor (antes parecia um cigarro) e a Praia ganhou um guarda-sol na areia (antes era uma concha difícil de entender).
+- **Limão visível:** a rodela de limão ganhou contorno escuro e amarelo mais firme, para não sumir no papel claro da skin.
+- **Fundo nas notas popup:** a janelinha flutuante também usa a cena da skin como fundo, quando a nota não tem papel de parede nem cor própria. Como o popup é uma janela do Android (fora do Flutter), ali a cena aparece como imagem parada, com o mesmo véu do editor.
+
 ## Novidades da v4.10.7
 
 - **A cena aparece em todas as notas:** notas que seguem a skin do app também ganham o fundo animado, com a cena da skin do app reagindo à escrita.

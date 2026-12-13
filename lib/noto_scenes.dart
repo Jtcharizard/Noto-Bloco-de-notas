@@ -1,8 +1,11 @@
+import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'noto_skins.dart';
 
@@ -1789,6 +1792,58 @@ class SkinScenePainter extends CustomPainter {
 }
 
 
+/// Desenha a cena de uma skin num PNG, para o popup nativo usar como
+/// fundo (a janelinha flutuante não roda o Flutter). Pinta a mesma arte do
+/// editor, com o véu da cor da skin por cima para o texto ficar legível.
+Future<String?> writeSceneSnapshot({
+  required SkinScene scene,
+  required Color accent,
+  required Color text,
+  required Color surface,
+  required Color raised,
+  required Color muted,
+  double scrim = .5,
+  int width = 720,
+  int height = 640,
+}) async {
+  try {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final size = Size(width.toDouble(), height.toDouble());
+    SkinScenePainter(
+      scene: scene,
+      t: .35,
+      accent: accent,
+      text: text,
+      surface: surface,
+      raised: raised,
+      muted: muted,
+    ).paint(canvas, size);
+    final veil = scrim.clamp(0.0, 1.0);
+    if (veil > 0) {
+      canvas.drawRect(
+        Offset.zero & size,
+        Paint()..color = surface.withValues(alpha: veil),
+      );
+    }
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(width, height);
+    picture.dispose();
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    if (data == null) return null;
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/noto_popup_scene.png');
+    await file.writeAsBytes(
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      flush: true,
+    );
+    return file.path;
+  } catch (_) {
+    return null;
+  }
+}
+
 /// Fundo com a cena de uma skin, animado. Usado no editor com a skin da
 /// nota ou, quando ela segue o app, a skin do app. [scrim] cobre a cena
 /// com a cor de fundo da skin
@@ -1810,7 +1865,8 @@ class SkinSceneBackground extends StatefulWidget {
   final double scrim;
   final ValueListenable<double>? intensity;
 
-  /// Cada letra escrita soma um no contador: a cena acende na hora.
+  /// Cada letra escrita soma um no contador: a cena esquenta um pouco
+  /// mais (movimento contínuo, sem reiniciar o ciclo).
   final ValueListenable<int>? kick;
 
   /// Onde o cursor está (coordenadas da tela), para o anel de energia
@@ -1859,7 +1915,10 @@ class _SkinSceneBackgroundState extends State<SkinSceneBackground>
 
   void _onKick() {
     _focusGlobal = widget.focus?.call() ?? _focusGlobal;
-    _energy = 1;
+    // A escrita esquenta a cena aos poucos (até 1) e ela esfria devagar.
+    // Assim o fundo ganha mais movimento contínuo enquanto se escreve, em
+    // vez de reiniciar o ciclo a cada letra.
+    _energy = math.min(1.0, _energy + .2);
     _idleSeconds = 0;
     // Cena parada (blocos, papel) também acende, e a que dormiu acorda:
     // precisa do relógio rodando de novo.
@@ -1875,7 +1934,8 @@ class _SkinSceneBackgroundState extends State<SkinSceneBackground>
     if (last == null) return;
     final dt = (elapsed - last).inMicroseconds / 1000000;
     if (_energy > 0) {
-      _energy = math.max(0, _energy - dt * .9);
+      // Esfria devagar: parar de escrever não corta o movimento de uma vez.
+      _energy = math.max(0, _energy - dt * .3);
       // Cena parada só precisa do relógio enquanto a faísca existe.
       if (_energy == 0 && widget.skin.staticBackground) setState(() {});
     }

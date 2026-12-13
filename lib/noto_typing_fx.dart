@@ -87,8 +87,8 @@ enum WritingFxShape {
   /// Ramo de flor balançando, para a Lavanda.
   sprig,
 
-  /// Vapor subindo, para o Café.
-  steam,
+  /// Copo de café com vapor subindo, para o Café.
+  coffee,
 
   /// Par de folhas, para a Menta.
   leaf,
@@ -108,8 +108,8 @@ enum WritingFxShape {
   /// Floco de neve de seis pontas, para o Inverno.
   snow,
 
-  /// Concha de praia com ondinha.
-  shell,
+  /// Guarda-sol de praia na areia.
+  beach,
 
   /// Junco balançando no brejo, para o Pântano.
   reed,
@@ -211,8 +211,8 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
       );
     case 'Café':
       return WritingFxStyle(
-        WritingFxShape.steam,
-        accent,
+        WritingFxShape.coffee,
+        const Color(0xFF7B4B26),
         second: const Color(0xFFF5E6D3),
         weight: 1,
       );
@@ -239,11 +239,13 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
         weight: .9,
       );
     case 'Limão':
-      return WritingFxStyle(
+      // Amarelo firme com contorno escuro: no papel claro da skin, o
+      // amarelo pálido do destaque sumia.
+      return const WritingFxStyle(
         WritingFxShape.citrus,
-        accent,
-        second: const Color(0xFFF7FF8A),
-        weight: 1,
+        Color(0xFFF4D03F),
+        second: Color(0xFFFFFBE0),
+        weight: 1.1,
       );
     case 'Vulcão':
       return WritingFxStyle(
@@ -261,9 +263,9 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
       );
     case 'Praia':
       return WritingFxStyle(
-        WritingFxShape.shell,
+        WritingFxShape.beach,
         accent,
-        second: const Color(0xFFE0F2FE),
+        second: const Color(0xFF1E6F8C),
         weight: 1,
       );
     case 'Pântano':
@@ -543,8 +545,8 @@ class _WritingFxPainter extends CustomPainter {
         _gum(canvas, s, grow, alpha);
       case WritingFxShape.sprig:
         _sprig(canvas, s, grow, alpha);
-      case WritingFxShape.steam:
-        _steam(canvas, s, grow, alpha);
+      case WritingFxShape.coffee:
+        _coffee(canvas, s, grow, alpha);
       case WritingFxShape.leaf:
         _leaf(canvas, s, grow, alpha);
       case WritingFxShape.skyline:
@@ -557,8 +559,8 @@ class _WritingFxPainter extends CustomPainter {
         _volcano(canvas, s, grow, alpha);
       case WritingFxShape.snow:
         _snow(canvas, s, grow, alpha);
-      case WritingFxShape.shell:
-        _shell(canvas, s, grow, alpha);
+      case WritingFxShape.beach:
+        _beach(canvas, s, grow, alpha);
       case WritingFxShape.reed:
         _reed(canvas, s, grow, alpha);
       case WritingFxShape.balloon:
@@ -1075,27 +1077,54 @@ class _WritingFxPainter extends CustomPainter {
     }
   }
 
-  /// Vapor do café: duas linhas onduladas subindo do copo.
-  void _steam(Canvas canvas, double s, double grow, double alpha) {
-    canvas.drawLine(
-      Offset(0, 10 * s),
-      Offset((14 + 12 * grow) * s, 10 * s),
-      _paint(style.second ?? style.main, 1.6 * s, alpha * .9),
-    );
+  /// Xícara de café: corpo com alça, pires e vapor subindo.
+  void _coffee(Canvas canvas, double s, double grow, double alpha) {
+    final w = (4 + 2 * grow) * s;
+    final top = 4 * s;
+    final bottom = 11 * s;
+    // Vapor: duas curvas acima da xícara.
     for (var i = 0; i < 2; i++) {
-      final x = (4 + i * 7) * s;
-      final path = Path()..moveTo(x, 8 * s);
-      final lift = (4 + 5 * grow) * s;
-      path.cubicTo(
-        x - 2.4 * s,
-        8 * s - lift * .35,
-        x + 2.4 * s,
-        8 * s - lift * .65,
-        x,
-        8 * s - lift,
-      );
-      canvas.drawPath(path, _paint(style.main, 1.3 * s, alpha * .8));
+      final x = (1 + i * 4.5) * s;
+      final path = Path()
+        ..moveTo(x, top - 1.5 * s)
+        ..cubicTo(
+          x - 2.2 * s,
+          top - 4.6 * s,
+          x + 2.2 * s,
+          top - 6.6 * s,
+          x,
+          top - 9.4 * s,
+        );
+      canvas.drawPath(path, _paint(style.second ?? style.main, 1.2 * s, alpha * .85));
     }
+    // Corpo da xícara, mais estreito embaixo.
+    final cup = Path()
+      ..moveTo(-w, top)
+      ..lineTo(w, top)
+      ..lineTo(w * .7, bottom)
+      ..lineTo(-w * .7, bottom)
+      ..close();
+    canvas.drawPath(
+      cup,
+      Paint()
+        ..color = style.main.withValues(alpha: alpha * .28)
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawPath(cup, _paint(style.main, 1.5 * s, alpha));
+    // Alça na direita.
+    canvas.drawArc(
+      Rect.fromCircle(center: Offset(w, top + 3.4 * s), radius: 2.2 * s),
+      -math.pi / 2,
+      math.pi * .9,
+      false,
+      _paint(style.main, 1.4 * s, alpha),
+    );
+    // Borda do café e pires.
+    canvas.drawLine(
+      Offset(-w * 1.25, bottom),
+      Offset(w * 1.25, bottom),
+      _paint(style.second ?? style.main, 1.5 * s, alpha * .9),
+    );
   }
 
   /// Par de folhas de menta num cabinho curto.
@@ -1186,20 +1215,45 @@ class _WritingFxPainter extends CustomPainter {
     );
   }
 
-  /// Rodela de limão: casca, gomos e um brilho.
+  /// Rodela de limão: casca com contorno escuro, gomos e um brilho.
+  /// O contorno escuro segura a forma no papel claro da skin.
   void _citrus(Canvas canvas, double s, double grow, double alpha) {
-    final r = (4 + 5 * grow) * s;
+    final r = (5 + 5 * grow) * s;
     final c = Offset(9 * s, 6 * s);
-    canvas.drawCircle(c, r, _paint(style.main, 1.4 * s, alpha));
-    canvas.drawCircle(c, r * .78, _paint(style.second ?? style.main, 1 * s, alpha * .8));
+    const rind = Color(0xFF4F5A00);
+    // Casca amarela cheia, com contorno grosso para não sumir no papel.
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..color = style.main.withValues(alpha: alpha)
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawCircle(c, r, _paint(rind, 1.6 * s, alpha));
+    // Miolo claro e os gomos.
+    canvas.drawCircle(
+      c,
+      r * .74,
+      Paint()
+        ..color = (style.second ?? Colors.white).withValues(alpha: alpha)
+        ..style = PaintingStyle.fill,
+    );
     for (var i = 0; i < 6; i++) {
       final a = i / 6 * math.pi * 2;
       canvas.drawLine(
         c,
-        c + Offset(math.cos(a), math.sin(a)) * r * .78,
-        _paint(style.second ?? style.main, .9 * s, alpha * .7),
+        c + Offset(math.cos(a), math.sin(a)) * r * .74,
+        _paint(rind, .9 * s, alpha * .75),
       );
     }
+    // Brilho no canto de cima.
+    canvas.drawCircle(
+      c.translate(-r * .32, -r * .34),
+      r * .16,
+      Paint()
+        ..color = Colors.white.withValues(alpha: alpha * .9)
+        ..style = PaintingStyle.fill,
+    );
   }
 
   /// Vulcão: montanha com lava subindo e brilho na cratera.
@@ -1259,36 +1313,53 @@ class _WritingFxPainter extends CustomPainter {
     }
   }
 
-  /// Concha da praia: leque com nervuras e uma onda na base.
-  void _shell(Canvas canvas, double s, double grow, double alpha) {
-    final r = (5 + 6 * grow) * s;
-    final c = Offset(9 * s, 9 * s);
-    final shell = Path()
-      ..moveTo(c.dx, c.dy)
-      ..arcTo(Rect.fromCircle(center: c, radius: r), math.pi, math.pi, false)
-      ..close();
-    canvas.drawPath(
-      shell,
-      Paint()
-        ..color = style.main.withValues(alpha: alpha * .3)
-        ..style = PaintingStyle.fill,
-    );
-    canvas.drawPath(shell, _paint(style.main, 1.3 * s, alpha));
-    for (var i = 1; i <= 3; i++) {
-      final a = math.pi + i / 4 * math.pi;
-      canvas.drawLine(
-        c,
-        c + Offset(math.cos(a), math.sin(a)) * r,
-        _paint(style.second ?? style.main, .8 * s, alpha * .7),
+  /// Guarda-sol de praia: cúpula listrada, haste e areia.
+  void _beach(Canvas canvas, double s, double grow, double alpha) {
+    final r = (4 + 6 * grow) * s;
+    final c = Offset(1 * s, 6 * s);
+    final domeRect = Rect.fromCircle(center: c, radius: r);
+    // Cúpula em quatro fatias, alternando as duas cores do tema.
+    for (var i = 0; i < 4; i++) {
+      final wedge = Path()
+        ..moveTo(c.dx, c.dy)
+        ..arcTo(domeRect, math.pi + i * math.pi / 4, math.pi / 4, false)
+        ..close();
+      canvas.drawPath(
+        wedge,
+        Paint()
+          ..color = (i.isEven ? style.main : (style.second ?? style.main))
+              .withValues(alpha: alpha * .95)
+          ..style = PaintingStyle.fill,
       );
     }
-    final wave = Path()
-      ..moveTo(0, 9 * s)
-      ..quadraticBezierTo(4 * s, 6.5 * s, 8 * s, 9 * s);
     canvas.drawPath(
-      wave,
-      _paint(style.second ?? style.main, 1.4 * s, alpha * .8),
+      Path()
+        ..moveTo(c.dx - r, c.dy)
+        ..arcTo(domeRect, math.pi, math.pi, false)
+        ..close(),
+      _paint(style.main, 1.3 * s, alpha),
     );
+    // Haste até a areia.
+    canvas.drawLine(
+      c,
+      Offset(c.dx, 12 * s),
+      _paint(style.second ?? style.main, 1.4 * s, alpha),
+    );
+    // Areia: uma linha e dois grãos.
+    canvas.drawLine(
+      Offset(c.dx - 8 * s, 12 * s),
+      Offset(c.dx + 8 * s, 12 * s),
+      _paint(style.main, 1.1 * s, alpha * .75),
+    );
+    for (var i = 0; i < 2; i++) {
+      canvas.drawCircle(
+        Offset(c.dx - 4 * s + i * 7 * s, 12 * s),
+        1.1 * s,
+        Paint()
+          ..color = (style.second ?? style.main).withValues(alpha: alpha * .8)
+          ..style = PaintingStyle.fill,
+      );
+    }
   }
 
   /// Junco do brejo: duas hastes com espiga e brilho na ponta.

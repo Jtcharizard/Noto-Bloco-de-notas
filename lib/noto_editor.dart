@@ -1245,6 +1245,25 @@ class _EditorPageState extends State<EditorPage>
     final popupAccent = widget.store.accentCustom
         ? cs.primary
         : (_noteSkin.palette?.accent ?? cs.primary);
+    // Fundo do popup: papel de parede da nota ou, quando ela não tem papel
+    // nem cor própria, a cena da skin (a mesma do editor) vira uma imagem
+    // de fundo, com o véu claro por cima.
+    var popupWallpaper = wallpaperArg;
+    var popupDarkness = widget.note.wallpaperDarkness;
+    if (popupWallpaper == null && widget.note.color == 0) {
+      final pal = _noteSkin.palette;
+      popupWallpaper = await writeSceneSnapshot(
+        scene: _noteSkin.background.scene,
+        accent: pal?.accent ?? cs.primary,
+        text: pal?.text ?? cs.onSurface,
+        surface: pal?.surface ?? cs.surface,
+        raised: pal?.raised ?? cs.surfaceContainer,
+        muted: pal?.muted ?? cs.outline,
+        scrim: .5,
+      );
+      if (popupWallpaper != null) popupDarkness = .5;
+    }
+    if (!mounted) return;
     final ok =
         await _shortcutChannel.invokeMethod<bool>('openPopup', {
           'id': widget.note.id,
@@ -1253,8 +1272,8 @@ class _EditorPageState extends State<EditorPage>
           'bg': noteColor.toARGB32(),
           'fg': ink.toARGB32(),
           'accent': popupAccent.toARGB32(),
-          'wallpaper': wallpaperArg,
-          'wallpaperDarkness': widget.note.wallpaperDarkness,
+          'wallpaper': popupWallpaper,
+          'wallpaperDarkness': popupDarkness,
           'fontTitle': NotoAppearance.familyAt(
             widget.note.titleFont ?? widget.note.font,
           ),
