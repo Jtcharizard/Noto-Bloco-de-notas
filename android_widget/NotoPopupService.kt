@@ -246,6 +246,7 @@ class NotoPopupService : Service() {
         val popup = Popup(
             id, title, body, bg, fg, accent, wallpaper, darkness, fontTitle, fontBody,
             skinRadius ?: 1.0, skinBorder ?: 1.0, skinHardShadow ?: false,
+            frames ?: emptyList(), sceneSeconds ?: 14.0,
         )
         build(popup)
         val offset = popups.size * dp(24f)
