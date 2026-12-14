@@ -13,6 +13,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
@@ -873,6 +874,18 @@ class NotoPopupService : Service() {
         override fun run() {
             invalidateSelf()
         }
+
+        override fun setAlpha(alpha: Int) {
+            imagePaint.alpha = alpha
+            veilPaint.alpha = alpha
+        }
+
+        override fun setColorFilter(colorFilter: ColorFilter?) {
+            imagePaint.colorFilter = colorFilter
+        }
+
+        @Suppress("DEPRECATION")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 
         override fun setVisible(visible: Boolean, restart: Boolean): Boolean {
             val changed = super.setVisible(visible, restart)
