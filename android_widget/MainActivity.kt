@@ -85,13 +85,6 @@ class MainActivity : FlutterActivity() {
                             .putExtra("skinRadius", (call.argument<Number>("skinRadius") ?: 1.0).toDouble())
                             .putExtra("skinBorder", (call.argument<Number>("skinBorder") ?: 1.0).toDouble())
                             .putExtra("skinHardShadow", call.argument<Boolean>("skinHardShadow") ?: false)
-                            // Quadros da cena animada da skin (a nota popup
-                            // se mexe como no editor) e a duração do ciclo.
-                            .putStringArrayListExtra(
-                                "frames",
-                                ArrayList(call.argument<List<String>>("frames") ?: emptyList()),
-                            )
-                            .putExtra("sceneSeconds", (call.argument<Number>("sceneSeconds") ?: 14.0).toDouble())
                         startPopupService(start)
                         if (call.argument<Boolean>("leave") == true) moveTaskToBack(true)
                     }

@@ -83,10 +83,6 @@ class NotoPopupService : Service() {
         var skinRadius: Double = 1.0,
         var skinBorder: Double = 1.0,
         var skinHardShadow: Boolean = false,
-        // Quadros da cena animada da skin (nota popup de verdade se
-        // mexendo) e a duração de um ciclo dela, em segundos.
-        var frames: List<String> = emptyList(),
-        var sceneSeconds: Double = 14.0,
     ) {
         /** Estilo com que o fundo foi montado (skin, cores e foto): se não
          * muda, o fundo animado continua rodando em vez de recomeçar a
@@ -94,13 +90,12 @@ class NotoPopupService : Service() {
          * janela já aberta guardava a foto antiga para sempre. */
         val skinSignature: String
             get() = "$bg/$fg/$accent/$wallpaper/$darkness/" +
-                "$skinRadius/$skinBorder/$skinHardShadow/" +
-                "${frames.size}:${frames.firstOrNull()}:$sceneSeconds"
+                "$skinRadius/$skinBorder/$skinHardShadow"
         var drawnSkin: String? = null
 
-        /** O fundo do cartão se mexe (quadros da cena, foto ou brilhos)? */
+        /** O fundo do cartão se mexe (foto ou brilhos)? */
         val animated: Boolean
-            get() = frames.size >= 2 || wallpaper != null || !skinHardShadow
+            get() = wallpaper != null || !skinHardShadow
 
         lateinit var root: FrameLayout
         lateinit var card: LinearLayout
@@ -152,8 +147,6 @@ class NotoPopupService : Service() {
                         if (intent.hasExtra("skinRadius")) intent.getDoubleExtra("skinRadius", 1.0) else null,
                         if (intent.hasExtra("skinBorder")) intent.getDoubleExtra("skinBorder", 1.0) else null,
                         if (intent.hasExtra("skinHardShadow")) intent.getBooleanExtra("skinHardShadow", false) else null,
-                        intent.getStringArrayListExtra("frames"),
-                        if (intent.hasExtra("sceneSeconds")) intent.getDoubleExtra("sceneSeconds", 14.0) else null,
                     )
                 }
             }
@@ -216,8 +209,6 @@ class NotoPopupService : Service() {
         skinRadius: Double? = null,
         skinBorder: Double? = null,
         skinHardShadow: Boolean? = null,
-        frames: List<String>? = null,
-        sceneSeconds: Double? = null,
     ) {
         popups[id]?.let {
             // Já aberta: só traz de volta e atualiza o texto se não estiver editando.
@@ -232,8 +223,6 @@ class NotoPopupService : Service() {
             it.darkness = darkness
             it.fontTitle = fontTitle
             it.fontBody = fontBody
-            if (frames != null) it.frames = frames
-            if (sceneSeconds != null) it.sceneSeconds = sceneSeconds
             it.titleView.setTextColor(fg)
             it.bodyView.setTextColor(fg)
             if (skinRadius != null) it.skinRadius = skinRadius
@@ -246,7 +235,6 @@ class NotoPopupService : Service() {
         val popup = Popup(
             id, title, body, bg, fg, accent, wallpaper, darkness, fontTitle, fontBody,
             skinRadius ?: 1.0, skinBorder ?: 1.0, skinHardShadow ?: false,
-            frames ?: emptyList(), sceneSeconds ?: 14.0,
         )
         build(popup)
         val offset = popups.size * dp(24f)
@@ -310,10 +298,6 @@ class NotoPopupService : Service() {
                 o.optDouble("skinRadius", 1.0),
                 o.optDouble("skinBorder", 1.0),
                 o.optBoolean("skinHardShadow", false),
-                o.optJSONArray("frames")?.let { list ->
-                    (0 until list.length()).map { list.optString(it) }.filter { it.isNotEmpty() }
-                } ?: emptyList(),
-                o.optDouble("sceneSeconds", 14.0),
             )
             build(popup)
             popup.params.x = o.optInt("x", dp(24f))
@@ -770,8 +754,6 @@ class NotoPopupService : Service() {
                 .put("skinRadius", p.skinRadius)
                 .put("skinBorder", p.skinBorder)
                 .put("skinHardShadow", p.skinHardShadow)
-                .put("frames", org.json.JSONArray(p.frames))
-                .put("sceneSeconds", p.sceneSeconds)
                 .put("x", p.params.x)
                 .put("y", p.params.y)
                 .put("min", p.minimized)
@@ -982,101 +964,6 @@ class NotoPopupService : Service() {
         }
     }
 
-    /**
-     * Fundo da cena animada da skin: os quadros que o Flutter pintou, em
-     * laço, um por cima do outro enquanto o próximo aparece. É assim que
-     * a nota popup mostra a mesma animação do editor, sem rodar o Flutter
-     * dentro da janela.
-     */
-    private inner class SceneFramesDrawable(
-        private val frames: List<Bitmap>,
-        private val radius: Float,
-        private val veil: Int,
-        private val step: Long,
-        private val p: Popup,
-    ) : Drawable(), Runnable {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        private val veilPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val clip = Path()
-        private val round = RectF()
-        private val dst = RectF()
-        private var start = 0L
-        private var lastFrame = 0L
-
-        /** Um quadro esticado para cobrir o cartão. */
-        private fun drawFrame(canvas: Canvas, bmp: Bitmap, b: Rect, w: Float, h: Float, alpha: Int) {
-            val cover = maxOf(w / bmp.width, h / bmp.height)
-            val drawW = bmp.width * cover
-            val drawH = bmp.height * cover
-            dst.set(
-                b.left + (w - drawW) / 2f,
-                b.top + (h - drawH) / 2f,
-                b.left + (w + drawW) / 2f,
-                b.top + (h + drawH) / 2f,
-            )
-            paint.alpha = alpha
-            canvas.drawBitmap(bmp, null, dst, paint)
-        }
-
-        override fun draw(canvas: Canvas) {
-            val b = bounds
-            if (b.isEmpty) return
-            val now = SystemClock.uptimeMillis()
-            if (start == 0L) start = now
-            val w = b.width().toFloat()
-            val h = b.height().toFloat()
-            val count = frames.size
-            val elapsed = now - start
-            val index = ((elapsed / step) % count).toInt()
-            val pass = (elapsed % step).toFloat() / step
-            round.set(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat())
-            clip.reset()
-            clip.addRoundRect(round, radius, radius, Path.Direction.CW)
-            canvas.save()
-            canvas.clipPath(clip)
-            drawFrame(canvas, frames[index], b, w, h, 255)
-            // Passagem suave: o quadro seguinte entra por cima aos poucos.
-            if (pass > 0f) drawFrame(canvas, frames[(index + 1) % count], b, w, h, (pass * 255).toInt())
-            veilPaint.color = veil
-            canvas.drawRect(round, veilPaint)
-            canvas.restore()
-            drawSkinStroke(canvas, round, radius, p)
-            // ~25 quadros por segundo; a troca de imagem é lenta e suave.
-            if (now - lastFrame >= FRAME_MS - 2) {
-                lastFrame = now
-                scheduleSelf(this, now + FRAME_MS)
-            }
-        }
-
-        override fun run() {
-            invalidateSelf()
-        }
-
-        override fun setAlpha(alpha: Int) {
-            paint.alpha = alpha
-            veilPaint.alpha = alpha
-        }
-
-        override fun setColorFilter(colorFilter: ColorFilter?) {
-            paint.colorFilter = colorFilter
-        }
-
-        @Suppress("DEPRECATION")
-        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
-
-        override fun setVisible(visible: Boolean, restart: Boolean): Boolean {
-            val changed = super.setVisible(visible, restart)
-            if (visible) {
-                start = 0L
-                lastFrame = 0L
-                scheduleSelf(this, SystemClock.uptimeMillis() + 16)
-            } else {
-                unscheduleSelf(this)
-            }
-            return changed
-        }
-    }
-
     private val TWO_PI = (Math.PI * 2).toFloat()
     private val LOOP_MS = 40000L
     private val FRAME_MS = 40L
@@ -1090,32 +977,10 @@ class NotoPopupService : Service() {
      * meio: assim o Android entrega os quadros direto à janela. */
     private fun cardBackground(p: Popup): Drawable {
         val radius = (dp(20f) * p.skinRadius).toFloat()
-        if (p.frames.size >= 2) sceneFrames(p, radius)?.let { return it }
         p.wallpaper?.let { path ->
             wallpaperDrawable(path, p.darkness, radius, p)?.let { return it }
         }
         return SkinGlowDrawable(p)
-    }
-
-    /** Lê os quadros da cena e monta o fundo animado; nulo se faltar
-     * arquivo (aí o cartão cai na foto ou nos brilhos). */
-    private fun sceneFrames(p: Popup, radius: Float): Drawable? {
-        val bitmaps = p.frames.mapNotNull { path ->
-            runCatching {
-                val file = File(path)
-                if (!file.exists()) null else BitmapFactory.decodeFile(path)
-            }.getOrNull()
-        }
-        if (bitmaps.size < 2) return null
-        // O véu já vai meio cozido nas imagens (o mesmo do editor): aqui
-        // entra só uma parte do escurecimento da nota.
-        val veil = Color.argb(
-            (255 * (p.darkness * .5).coerceIn(0.0, 1.0)).toInt(), 0, 0, 0,
-        )
-        // Um ciclo da cena espalhado pelos quadros, com um mínimo de
-        // tempo por quadro para a passagem não ficar nervosa.
-        val step = ((p.sceneSeconds * 1000) / bitmaps.size).toLong().coerceAtLeast(320L)
-        return SceneFramesDrawable(bitmaps, radius, veil, step, p)
     }
 
     /** Borda da skin no cartão (a mesma nos dois fundos). */

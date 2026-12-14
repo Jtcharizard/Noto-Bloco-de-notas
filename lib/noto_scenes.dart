@@ -1911,53 +1911,6 @@ Future<Uint8List?> _scenePng({
   }
 }
 
-/// Quadros de uma cena animada da skin, para a nota popup se mexer de
-/// verdade: a janelinha nativa não roda o Flutter, então ela recebe uma
-/// volta do ciclo em imagens e toca em laço, com passagem suave entre
-/// elas. Devolve a lista de arquivos (vazia se não deu para pintar).
-Future<List<String>> writeSceneFrames({
-  required SkinScene scene,
-  required Color accent,
-  required Color text,
-  required Color surface,
-  required Color raised,
-  required Color muted,
-  double scrim = .5,
-  int frames = 12,
-  int width = 448,
-  int height = 400,
-}) async {
-  final out = <String>[];
-  try {
-    final dir = Directory(
-      '${(await getTemporaryDirectory()).path}/noto_popup_scene',
-    );
-    if (await dir.exists()) await dir.delete(recursive: true);
-    await dir.create(recursive: true);
-    for (var i = 0; i < frames; i++) {
-      final bytes = await _scenePng(
-        scene: scene,
-        t: i / frames,
-        accent: accent,
-        text: text,
-        surface: surface,
-        raised: raised,
-        muted: muted,
-        scrim: scrim,
-        width: width,
-        height: height,
-      );
-      if (bytes == null) continue;
-      final file = File('${dir.path}/quadro_${i.toString().padLeft(2, '0')}.png');
-      await file.writeAsBytes(bytes, flush: true);
-      out.add(file.path);
-    }
-  } catch (_) {
-    return const [];
-  }
-  return out.length >= 2 ? out : const [];
-}
-
 /// Fundo com a cena de uma skin, animado. Usado no editor com a skin da
 /// nota ou, quando ela segue o app, a skin do app. [scrim] cobre a cena
 /// com a cor de fundo da skin

@@ -7,7 +7,6 @@ import 'noto_home.dart';
 import 'noto_store.dart';
 import 'noto_theme.dart';
 import 'noto_tutorial.dart';
-import 'noto_update.dart';
 import 'noto_vault.dart';
 
 final notoNavigatorKey = GlobalKey<NavigatorState>();
@@ -54,8 +53,6 @@ class _NotoAppState extends State<NotoApp> with WidgetsBindingObserver {
     try {
       await store.load().timeout(const Duration(seconds: 25));
       await store.applyPopupEdits();
-      // Uma vez por dia, sem travar a abertura: se saiu versão nova, avisa.
-      unawaited(_checkUpdates());
     } catch (error) {
       if (mounted) setState(() => _loadError = error);
     } finally {
@@ -88,31 +85,6 @@ class _NotoAppState extends State<NotoApp> with WidgetsBindingObserver {
         store.requestVaultLock();
       }
     }
-  }
-
-  /// Olha se saiu versão nova (no máximo uma vez por dia). Sem internet,
-  /// nada acontece; o app continua offline no resto.
-  Future<void> _checkUpdates() async {
-    final now = DateTime.now();
-    final last = store.lastUpdateCheck;
-    if (last != null && now.difference(last).inHours < 24) return;
-    store.lastUpdateCheck = now;
-    await store.save();
-    final found = await fetchNotoUpdate(notoAppVersion);
-    if (!mounted || found == null) return;
-    store.noticeUpdate(found.version, found.url);
-    final context = notoNavigatorKey.currentContext;
-    if (context == null) return;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(
-        duration: const Duration(seconds: 8),
-        content: Text('Noto ${found.version} já saiu.'),
-        action: SnackBarAction(
-          label: 'Baixar',
-          onPressed: () => openNotoUpdate(found),
-        ),
-      ),
-    );
   }
 
   void _leaveVault() {

@@ -74,6 +74,9 @@ class _EditorPageState extends State<EditorPage>
   );
   final List<NotoTable> tables = [];
   final List<Map<String, dynamic>> codeBlocks = [];
+
+  /// Fotos da nota (note.editor['photos']): cartões logo depois do texto.
+  final List<String> photos = [];
   final List<String> undoStack = [];
   final List<String> redoStack = [];
   TextAlign alignment = TextAlign.left;
@@ -177,6 +180,9 @@ class _EditorPageState extends State<EditorPage>
         },
       );
     }
+    photos.addAll(
+      ((metadata['photos'] as List?) ?? const []).map((e) => e.toString()),
+    );
     tables.addAll(
       ((metadata['tables'] as List?) ?? []).map(
         (e) => NotoTable.fromJson(Map<String, dynamic>.from(e as Map)),
@@ -240,6 +246,7 @@ class _EditorPageState extends State<EditorPage>
   Map<String, dynamic> _editorData() => {
     'checklist': widget.note.checklist,
     'code': codeBlocks,
+    if (photos.isNotEmpty) 'photos': photos,
     'styles': body.marks,
     'tables': tables.map((t) => t.toJson()).toList(),
     'align': alignment.index,
@@ -257,6 +264,7 @@ class _EditorPageState extends State<EditorPage>
     'body': body.text,
     'checklist': widget.note.checklist,
     'code': codeBlocks,
+    'photos': photos,
     'styles': body.marks,
     'tables': tables.map((t) => t.toJson()).toList(),
     'align': alignment.index,
@@ -401,6 +409,11 @@ class _EditorPageState extends State<EditorPage>
         (data['tables'] as List).map(
           (e) => NotoTable.fromJson(Map<String, dynamic>.from(e as Map)),
         ),
+      );
+    photos
+      ..clear()
+      ..addAll(
+        ((data['photos'] as List?) ?? const []).map((e) => e.toString()),
       );
     alignment = TextAlign.values[data['align'] as int];
     tableEpoch++;
@@ -1296,40 +1309,24 @@ class _EditorPageState extends State<EditorPage>
     // de fundo, com o véu claro por cima.
     var popupWallpaper = wallpaperArg;
     var popupDarkness = widget.note.wallpaperDarkness;
-    // A cena da skin vira o fundo do popup (a mesma do editor). Cena
-    // parada (blocos, papel) vira uma foto só. Cena animada vira uma
-    // volta do ciclo em quadros, que o lado Android toca em laço: antes
-    // ela ficava de fora e a janelinha mostrava só um degradê parado.
-    // Com preto puro, nada de cena: o fundo tem de ficar preto.
-    var popupFrames = const <String>[];
+    // A cena da skin vira o fundo do popup (a mesma do editor), como
+    // uma foto parada. Com preto puro, nada de cena: o fundo tem de
+    // ficar preto.
     final oledNow =
         widget.store.pureBlack &&
         (_noteSkin.palette?.dark ?? cs.brightness == Brightness.dark);
     if (!oledNow && popupWallpaper == null && widget.note.color == 0) {
       final pal = _noteSkin.palette;
-      if (_noteSkin.staticBackground) {
-        popupWallpaper = await writeSceneSnapshot(
-          scene: _noteSkin.background.scene,
-          accent: pal?.accent ?? cs.primary,
-          text: pal?.text ?? cs.onSurface,
-          surface: pal?.surface ?? cs.surface,
-          raised: pal?.raised ?? cs.surfaceContainer,
-          muted: pal?.muted ?? cs.outline,
-          scrim: .5,
-        );
-        if (popupWallpaper != null) popupDarkness = .5;
-      } else {
-        popupFrames = await writeSceneFrames(
-          scene: _noteSkin.background.scene,
-          accent: pal?.accent ?? cs.primary,
-          text: pal?.text ?? cs.onSurface,
-          surface: pal?.surface ?? cs.surface,
-          raised: pal?.raised ?? cs.surfaceContainer,
-          muted: pal?.muted ?? cs.outline,
-          scrim: .5,
-        );
-        if (popupFrames.isNotEmpty) popupDarkness = .25;
-      }
+      popupWallpaper = await writeSceneSnapshot(
+        scene: _noteSkin.background.scene,
+        accent: pal?.accent ?? cs.primary,
+        text: pal?.text ?? cs.onSurface,
+        surface: pal?.surface ?? cs.surface,
+        raised: pal?.raised ?? cs.surfaceContainer,
+        muted: pal?.muted ?? cs.outline,
+        scrim: .5,
+      );
+      if (popupWallpaper != null) popupDarkness = .5;
     }
     if (!mounted) return;
     final ok =
@@ -1341,10 +1338,6 @@ class _EditorPageState extends State<EditorPage>
           'fg': ink.toARGB32(),
           'accent': popupAccent.toARGB32(),
           'wallpaper': popupWallpaper,
-          // Quadros da cena animada e a duração de um ciclo dela: o
-          // popup toca os quadros no mesmo ritmo do editor.
-          'frames': popupFrames,
-          'sceneSeconds': _noteSkin.background.seconds,
           'wallpaperDarkness': popupDarkness,
           'fontTitle': NotoAppearance.familyAt(
             widget.note.titleFont ?? widget.note.font,
@@ -1920,6 +1913,12 @@ class _EditorPageState extends State<EditorPage>
               ),
             const _MenuAction('focus', Icons.fullscreen_rounded, 'Modo foco'),
             const _MenuAction('draw', Icons.brush_outlined, 'Desenhar'),
+            if (!checklist)
+              const _MenuAction(
+                'photo',
+                Icons.add_photo_alternate_outlined,
+                'Foto na nota',
+              ),
             _MenuAction(
               'protect',
               protectedNote ? Icons.lock_open_rounded : Icons.edit_off_outlined,
@@ -2035,6 +2034,8 @@ class _EditorPageState extends State<EditorPage>
         await _saveAsTemplate();
       case 'draw':
         await _openDrawing();
+      case 'photo':
+        await _addPhoto();
       case 'duplicate':
         await _duplicate();
       case 'vault':
@@ -3446,6 +3447,139 @@ class _EditorPageState extends State<EditorPage>
     setState(() {});
   }
 
+  /// Pega uma foto da galeria e guarda na nota: ela aparece como cartão
+  /// logo depois do texto, junto com as outras fotos da nota.
+  Future<void> _addPhoto() async {
+    final path = await pickPersistentImage('notafoto');
+    if (path == null || !mounted) return;
+    setState(() => photos.add(path));
+    _editorChanged();
+    await widget.store.save();
+  }
+
+  Future<void> _removePhoto(String path) async {
+    setState(() => photos.remove(path));
+    _editorChanged();
+    FileCache.forget(path);
+    try {
+      await File(path).delete();
+    } catch (_) {}
+    await widget.store.save();
+  }
+
+  /// Tela cheia com a foto, com pinça para dar zoom.
+  void _viewPhoto(String path) {
+    if (!FileCache.exists(path)) return;
+    final size = MediaQuery.sizeOf(context);
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: const EdgeInsets.all(12),
+        child: SizedBox(
+          width: size.width - 24,
+          height: size.height * .7,
+          child: Stack(
+            children: [
+              Center(
+                child: InteractiveViewer(
+                  maxScale: 5,
+                  child: Image.file(File(path), fit: BoxFit.contain),
+                ),
+              ),
+              Positioned(
+                top: 0,
+                right: 0,
+                child: IconButton(
+                  tooltip: 'Fechar',
+                  icon: const Icon(Icons.close_rounded, color: Colors.white),
+                  onPressed: () => Navigator.pop(dialogContext),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Cartões das fotos da nota, abaixo do texto.
+  Widget _photosSection(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.photo_library_outlined,
+                size: 16,
+                color: cs.onSurface.withValues(alpha: .6),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                photos.length == 1 ? '1 foto' : '${photos.length} fotos',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: cs.onSurface.withValues(alpha: .7),
+                ),
+              ),
+            ],
+          ),
+          for (final path in photos)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Stack(
+                children: [
+                  GestureDetector(
+                    onTap: () => _viewPhoto(path),
+                    child: ClipRRect(
+                      borderRadius: skinRadiusFor(_noteSkin, 12),
+                      child: Container(
+                        width: double.infinity,
+                        constraints: const BoxConstraints(maxHeight: 300),
+                        color: Colors.black.withValues(alpha: .06),
+                        child: FileCache.exists(path)
+                            ? Image.file(File(path), fit: BoxFit.cover)
+                            : Padding(
+                                padding: const EdgeInsets.all(18),
+                                child: Text(
+                                  'Foto não encontrada no aparelho',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: cs.onSurface.withValues(alpha: .7),
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: Material(
+                      color: Colors.black54,
+                      shape: const CircleBorder(),
+                      child: IconButton(
+                        tooltip: 'Apagar foto',
+                        iconSize: 18,
+                        icon: const Icon(Icons.close_rounded, color: Colors.white),
+                        onPressed: () => _removePhoto(path),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   /// O desenho da nota, no topo do conteúdo: toca para desenhar de novo.
   Widget _drawingPreview() {
     final path = _drawingPath!;
@@ -4334,6 +4468,8 @@ class _EditorPageState extends State<EditorPage>
                                           _vivoOverlay(context, bodyFamily),
                                         ],
                                       ),
+                                      if (photos.isNotEmpty)
+                                        _photosSection(context),
                                       for (final code in codeBlocks)
                                         NotoCodeBlock(
                                           key: ValueKey(

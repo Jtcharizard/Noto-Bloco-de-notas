@@ -12,7 +12,6 @@ import 'noto_library.dart';
 import 'noto_store.dart';
 import 'noto_theme.dart';
 import 'noto_tutorial.dart';
-import 'noto_update.dart';
 
 /// Uma saudação sorteada: o começo, o fim e a frase de baixo.
 /// O nome entra entre o começo e o fim: "Bom dia, " + "Juan" + "!"
@@ -940,22 +939,6 @@ class SettingsPage extends StatelessWidget {
         ),
       ),
       if (hasWallpaper) _WallpaperTuning(store: store),
-      // Versão nova: só aparece quando o app encontrou uma (precisa de
-      // internet na checagem; as notas continuam offline).
-      if (store.availableVersion != null)
-        NotoTile(
-          icon: Icons.system_update_rounded,
-          iconColor: Theme.of(context).colorScheme.primary,
-          title: 'Noto ${store.availableVersion} disponível',
-          subtitle: 'Toque para baixar a versão nova',
-          onTap: () {
-            final url = store.availableUrl;
-            final version = store.availableVersion;
-            if (url != null && version != null) {
-              openNotoUpdate(NotoUpdate(version, url));
-            }
-          },
-        ),
       NotoTile(
         icon: Icons.upload_file_outlined,
         title: 'Fazer backup agora',

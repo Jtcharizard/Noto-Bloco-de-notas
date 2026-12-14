@@ -17,16 +17,16 @@ jobs:
       - name: Baixar projeto
         uses: actions/checkout@v5
 
-      - name: Extrair Noto 4.10.14 do ZIP
+      - name: Extrair Noto 4.10.15 do ZIP
         if: true
         run: |
           set -euo pipefail
-          test -f Noto-4.10.14.zip
-          mkdir -p "$RUNNER_TEMP/noto-41014"
-          unzip -q Noto-4.10.14.zip -d "$RUNNER_TEMP/noto-41014"
-          project_dir="$(find "$RUNNER_TEMP/noto-41014" -type f -name pubspec.yaml -print -quit | xargs -r dirname)"
+          test -f Noto-4.10.15.zip
+          mkdir -p "$RUNNER_TEMP/noto-41015"
+          unzip -q Noto-4.10.15.zip -d "$RUNNER_TEMP/noto-41015"
+          project_dir="$(find "$RUNNER_TEMP/noto-41015" -type f -name pubspec.yaml -print -quit | xargs -r dirname)"
           if [ -z "$project_dir" ] || [ ! -f "$project_dir/pubspec.yaml" ]; then
-            echo "::error::Não encontrei pubspec.yaml dentro de Noto-4.10.14.zip"
+            echo "::error::Não encontrei pubspec.yaml dentro de Noto-4.10.15.zip"
             exit 1
           fi
           echo "Projeto encontrado em: $project_dir"
@@ -49,8 +49,7 @@ jobs:
           flutter create --platforms=android --no-pub .
           sed -i 's/android:label="bloco_personalizavel"/android:label="Noto"/' android/app/src/main/AndroidManifest.xml
           sed -i '/<application/i\    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />' android/app/src/main/AndroidManifest.xml
-          # Só para checar se saiu versão nova (as notas não saem do aparelho).
-          sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET" />' android/app/src/main/AndroidManifest.xml
+          # Sem INTERNET: o app não checa mais versão e as notas não saem do aparelho.
           sed -i '/<application/i\    <uses-permission android:name="android.permission.RECORD_AUDIO" />' android/app/src/main/AndroidManifest.xml
           sed -i '/<application/i\    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />' android/app/src/main/AndroidManifest.xml
           sed -i '/<application/i\    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />' android/app/src/main/AndroidManifest.xml

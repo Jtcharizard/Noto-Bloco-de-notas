@@ -43,6 +43,12 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
 
+## Novidades da v4.10.15
+
+- **Fotos na nota:** o menu da nota ganhou "Foto na nota". A imagem escolhida na galeria aparece como cartão logo depois do texto, com toque para ver em tela cheia (com zoom) e X para apagar — o arquivo também sai do aparelho. A nota guarda as fotos junto das outras informações dela, então elas voltam quando a nota é reaberta.
+- **O app voltou a ser 100% offline:** saiu a checagem diária de versão no GitHub e o aviso "atualização disponível" que aparecia em Ajustes. Nenhuma parte do app olha a internet agora.
+- **Popup mais leve:** saiu o código que pintava os 12 quadros da cena. O popup desenha só a foto parada da cena da skin e os brilhos do Android, então abrir o popup usa menos memória.
+
 ## Novidades da v4.10.14
 
 - **Popup com a cena da skin, animada:** nas skins animadas, o popup só tinha os brilhos do Android, que pareciam um degradê parado. Agora o app pinta uma volta do ciclo da cena em 12 quadros e o popup toca esses quadros em laço, com passagem suave e no mesmo ritmo do editor. Cena parada (Brutalista, Caderno) continua como foto com movimento lento.

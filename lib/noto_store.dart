@@ -149,21 +149,6 @@ class AppStore extends ChangeNotifier {
   /// Acessibilidade: aumenta as letras do app inteiro em 15%.
   bool largeText = false;
 
-  /// Última vez que o app olhou se saiu versão nova. Fica guardado para
-  /// não consultar a internet toda vez que abre.
-  DateTime? lastUpdateCheck;
-
-  /// Versão nova encontrada (só na memória: some ao fechar o app).
-  String? availableVersion;
-  String? availableUrl;
-
-  /// Guarda a versão nova encontrada e avisa as telas para mostrarem o
-  /// aviso. Nada é salvo: sem internet na próxima abertura, some.
-  void noticeUpdate(String version, String url) {
-    availableVersion = version;
-    availableUrl = url;
-    notifyListeners();
-  }
   int cardRadius = 16;
   int gridColumns = 2;
   int previewLines = 4;
@@ -580,9 +565,6 @@ class AppStore extends ChangeNotifier {
     homeShowToday = prefs.getBool('homeShowToday') ?? true;
     pureBlack = prefs.getBool('pureBlack') ?? false;
     largeText = prefs.getBool('largeText') ?? false;
-    lastUpdateCheck = DateTime.tryParse(
-      prefs.getString('lastUpdateCheck') ?? '',
-    );
     cardRadius = (prefs.getInt('cardRadius') ?? 16).clamp(0, 28).toInt();
     gridColumns = (prefs.getInt('gridColumns') ?? 2).clamp(2, 3).toInt();
     previewLines = (prefs.getInt('previewLines') ?? 4).clamp(0, 8).toInt();
@@ -825,14 +807,6 @@ class AppStore extends ChangeNotifier {
     await prefs.setBool('homeShowToday', homeShowToday);
     await prefs.setBool('pureBlack', pureBlack);
     await prefs.setBool('largeText', largeText);
-    if (lastUpdateCheck == null) {
-      await prefs.remove('lastUpdateCheck');
-    } else {
-      await prefs.setString(
-        'lastUpdateCheck',
-        lastUpdateCheck!.toIso8601String(),
-      );
-    }
     await prefs.setInt('cardRadius', cardRadius);
     await prefs.setInt('gridColumns', gridColumns);
     await prefs.setInt('previewLines', previewLines);
