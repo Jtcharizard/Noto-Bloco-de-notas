@@ -822,7 +822,7 @@ class NotoPopupService : Service() {
         private val photo: Bitmap,
         private val radius: Float,
         private val veil: Int,
-    ) : Drawable() {
+    ) : Drawable(), Runnable {
         private val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         private val veilPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val matrix = Matrix()
@@ -867,6 +867,11 @@ class NotoPopupService : Service() {
                 lastFrame = now
                 scheduleSelf(this, now + FRAME_MS)
             }
+        }
+
+        /** Quadro pedido por [scheduleSelf]: só manda o cartão se redesenhar. */
+        override fun run() {
+            invalidateSelf()
         }
 
         override fun setVisible(visible: Boolean, restart: Boolean): Boolean {
