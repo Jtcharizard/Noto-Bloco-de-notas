@@ -43,6 +43,14 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
 
+## Novidades da v4.10.13
+
+- **Popup se mexendo de verdade:** o fundo animado do cartão estava dentro de uma camada extra do Android, que podia não repassar os quadros; além disso, uma janela já aberta guardava a foto antiga e nunca mais mudava. Agora o fundo é o próprio desenho do cartão, o serviço pede um quadro novo 25 vezes por segundo e a janela refaz o fundo quando a skin, a cor ou a foto da nota mudam.
+- **Sumário na lateral:** um botão novo na barra do topo abre o sumário ao lado do texto, com todos os títulos da nota. Um toque em qualquer título pula para o trecho. A opção antiga “Ir para seção” saiu do menu, porque fazia a mesma coisa.
+- **Skins claras legíveis:** a folha de aparência usava a cor de texto do tema do app, então uma skin clara com o app escuro mostrava título branco no papel creme. Agora ela usa o tema da própria nota. Texto, texto fraco e cor de destaque também ganham o contraste mínimo para ler, e skins de letra de mão ou pixel usam a fonte normal no texto pequeno.
+- **Tamanho do texto em um lugar só:** a folha de aparência tinha um controle de tamanho que mudava todas as notas. Ele saiu; o tamanho fica em Ajustes, junto com “Letras maiores”.
+- **Repositório mais leve:** saíram os ZIPs antigos do projeto (cada um era uma cópia inteira do código). Fica só o ZIP da versão atual, que o build usa.
+
 ## Novidades da v4.10.12
 
 - **Popup sempre em movimento:** a nota popup recebia uma foto parada da cena da skin, então o fundo nunca se mexia. Agora as skins animadas deixam o Android desenhar os brilhos lentos na cor da nota; só as skins paradas (Brutalista, Caderno) ainda usam a foto.

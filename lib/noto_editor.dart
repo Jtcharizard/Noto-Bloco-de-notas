@@ -1091,73 +1091,96 @@ class _EditorPageState extends State<EditorPage>
     );
   }
 
-  /// Sumário da nota: pula para cada título (linhas com #).
-  Future<void> _showSections() async {
+  /// Sumário da nota na lateral: os títulos (linhas com #) ficam à
+  /// direita do texto e um toque pula para o trecho.
+  Widget _summaryPanel(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final fg = editorTextColor ?? cs.onSurface;
     final sections = extractSections(body.text);
-    if (sections.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(duration: const Duration(seconds: 2),
-          content: Text(
-            'Sem seções ainda. Use Formatar texto > Título para criar uma.',
-          ),
-        ),
-      );
-      return;
-    }
-    final picked = await showModalBottomSheet<NoteSection>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(ctx).height * .7,
-        ),
-        child: ListView(
-          shrinkWrap: true,
-          padding: EdgeInsets.fromLTRB(
-            8,
-            0,
-            8,
-            MediaQuery.viewPaddingOf(ctx).bottom + 12,
-          ),
-          children: [
-            const ListTile(
-              title: Text(
-                'Ir para seção',
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20),
-              ),
-            ),
-            for (final section in sections)
-              ListTile(
-                contentPadding: EdgeInsets.only(
-                  left: 16.0 + (section.level - 1) * 18,
-                  right: 16,
-                ),
-                leading: Icon(
-                  section.level == 1
-                      ? Icons.title_rounded
-                      : Icons.subdirectory_arrow_right_rounded,
-                ),
-                title: Text(
-                  section.title,
-                  style: TextStyle(
-                    fontWeight: section.level == 1
-                        ? FontWeight.w800
-                        : FontWeight.w600,
+    return Container(
+      width: 178,
+      decoration: BoxDecoration(
+        color: cs.surface.withValues(alpha: .94),
+        borderRadius: skinRadiusFor(_noteSkin, 14),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 4, 6),
+                  child: Text(
+                    'Sumário',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: fg,
+                    ),
                   ),
                 ),
-                onTap: () => Navigator.pop(ctx, section),
               ),
-          ],
-        ),
+              IconButton(
+                tooltip: 'Fechar sumário',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Icons.close_rounded, size: 18, color: fg),
+                onPressed: () => setState(() => summaryOpen = false),
+              ),
+            ],
+          ),
+          Expanded(
+            child: sections.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 2, 12, 12),
+                    child: Text(
+                      'Sem títulos ainda. Use Formatar texto > Título.',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.35,
+                        color: fg.withValues(alpha: .7),
+                      ),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    itemCount: sections.length,
+                    itemBuilder: (_, index) {
+                      final section = sections[index];
+                      return InkWell(
+                        onTap: () {
+                          body.selection = TextSelection.collapsed(
+                            offset: section.offset.clamp(0, body.text.length),
+                          );
+                          bodyFocus.requestFocus();
+                        },
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            10.0 + (section.level - 1) * 10,
+                            7,
+                            8,
+                            7,
+                          ),
+                          child: Text(
+                            section.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: section.level == 1 ? 12.5 : 11.5,
+                              fontWeight: section.level == 1
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: fg,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
       ),
     );
-    if (picked == null || !mounted) return;
-    body.selection = TextSelection.collapsed(
-      offset: picked.offset.clamp(0, body.text.length),
-    );
-    bodyFocus.requestFocus();
   }
 
   static const _shortcutChannel = MethodChannel('noto/share');
@@ -1863,10 +1886,12 @@ class _EditorPageState extends State<EditorPage>
               protectedNote ? Icons.lock_open_rounded : Icons.edit_off_outlined,
               protectedNote ? 'Tirar proteção' : 'Proteger nota',
             ),
-            if (!checklist) ...[
-              const _MenuAction('preview', Icons.visibility_outlined, 'Ver formatada'),
-              const _MenuAction('sections', Icons.toc_rounded, 'Ir para seção'),
-            ],
+            if (!checklist)
+              const _MenuAction(
+                'preview',
+                Icons.visibility_outlined,
+                'Ver formatada',
+              ),
             const _MenuAction('info', Icons.info_outline_rounded, 'Informações'),
           ],
         ),
@@ -2015,8 +2040,6 @@ class _EditorPageState extends State<EditorPage>
         );
       case 'delete-list':
         _deleteTaskList();
-      case 'sections':
-        await _showSections();
       case 'paste-md':
         await _pasteMarkdown();
       case 'popup':
@@ -2540,6 +2563,9 @@ class _EditorPageState extends State<EditorPage>
 
   bool saved = false;
   bool focusMode = false;
+
+  // Sumário aberto na lateral (botão de sumário na barra do topo).
+  bool summaryOpen = false;
 
   // Tarefas vazias ("- [ ] " sozinho) não contam como conteúdo.
   bool get hasContent =>
@@ -4051,6 +4077,15 @@ class _EditorPageState extends State<EditorPage>
                 ),
                 actions: [
                   IconButton(
+                    tooltip: summaryOpen ? 'Fechar sumário' : 'Sumário',
+                    icon: Icon(
+                      Icons.toc_rounded,
+                      color: summaryOpen ? cs.primary : null,
+                    ),
+                    onPressed: () =>
+                        setState(() => summaryOpen = !summaryOpen),
+                  ),
+                  IconButton(
                     tooltip: 'Lembrete',
                     icon: Icon(
                       widget.note.reminderAt == null
@@ -4128,6 +4163,10 @@ class _EditorPageState extends State<EditorPage>
                           kToolbarHeight,
                     ),
                   Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(
                         focusMode ? 24 : 20,
@@ -4300,6 +4339,17 @@ class _EditorPageState extends State<EditorPage>
                           ),
                         ],
                       ),
+                    ),
+                        ),
+                        if (summaryOpen && !focusMode)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              right: 8,
+                              bottom: 8,
+                            ),
+                            child: _summaryPanel(context),
+                          ),
+                      ],
                     ),
                   ),
                   // Total da lista da nota comum (conta e data ficam
@@ -4558,13 +4608,20 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
     // própria ou a que ela herda dos Ajustes) no fundo, no texto e no
     // destaque. Sem isso, a folha que escolhe a cara da nota aparecia com
     // o tema do app.
+    final skin = NotoSkin.skinForNote(note.skin, widget.store.skin);
+    // O brilho segue a skin da nota, não o tema do app: uma skin clara
+    // com o app escuro deixava o título branco no papel creme.
     final theme = notoTheme(
       widget.store,
-      Theme.of(context).brightness,
+      skin.palette == null
+          ? Theme.of(context).brightness
+          : skin.palette!.dark
+          ? Brightness.dark
+          : Brightness.light,
       skinIndex: note.skin ?? widget.store.skin,
     );
     final cs = theme.colorScheme;
-    final skin = NotoSkin.skinForNote(note.skin, widget.store.skin);
+    final textTheme = theme.textTheme;
     return Theme(
       data: theme,
       child: Material(
@@ -4581,15 +4638,16 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
           children: [
             Text(
               'Aparência da nota',
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w900),
+              style: textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w900,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
               'Tudo o que muda a cara desta nota — o popup herda tudo. '
               'A skin vale só para esta nota.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: cs.onSurface.withValues(alpha: .65),
+              style: textTheme.bodyMedium?.copyWith(
+                color: cs.onSurface.withValues(alpha: .75),
               ),
             ),
             const SizedBox(height: 16),
@@ -4692,25 +4750,6 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
                     .name,
               ),
               onTap: () => _pickFont(title: false),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Tamanho do texto · ${widget.store.fontSize.round()}',
-            ),
-            Slider(
-              value: widget.store.fontSize,
-              min: 14,
-              max: 26,
-              divisions: 12,
-              label: '${widget.store.fontSize.round()}',
-              onChanged: (value) =>
-                  _save(() => widget.store.fontSize = value),
-            ),
-            Text(
-              'Vale para o texto de todas as notas no editor.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: cs.onSurface.withValues(alpha: .6),
-              ),
             ),
             const SizedBox(height: 18),
             const _SheetSectionTitle('Cor do texto'),

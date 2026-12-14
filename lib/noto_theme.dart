@@ -14,6 +14,40 @@ class NotoPalette {
   static const paperSoft = Color(0xFFFFFFFF);
 }
 
+/// Contraste entre duas cores (a conta do WCAG).
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final hi = la > lb ? la : lb;
+  final lo = la > lb ? lb : la;
+  return (hi + .05) / (lo + .05);
+}
+
+/// Cor legível sobre [bg]: só muda o que precisa. Antes, skins claras
+/// deixavam texto e destaque com combinações impossíveis de ler (rosa
+/// sobre rosa, cinza claro sobre creme, amarelo sobre creme).
+Color _readableOn(Color color, Color bg, {double min = 4.5}) {
+  if (_contrast(color, bg) >= min) return color;
+  final target = bg.computeLuminance() > .5 ? Colors.black : Colors.white;
+  var out = color;
+  for (var step = 1; step <= 12; step++) {
+    out = Color.lerp(color, target, step * .08)!;
+    if (_contrast(out, bg) >= min) return out;
+  }
+  return out;
+}
+
+/// Fontes de skin boas no título e ruins no texto pequeno (letra de mão,
+/// pixel, máquina de escrever). Nelas, corpo e rótulos usam a fonte dos
+/// Ajustes; o título continua com a letra da skin.
+const _decorativeFonts = {
+  'Caveat',
+  'ArchivoBlack',
+  'SpecialElite',
+  'PressStart2P',
+  'VT323',
+};
+
 /// [skinIndex] desenha o tema com outra skin sem trocar a do app: é o
 /// que o editor faz quando a nota tem skin própria. Sem ele, vale a skin
 /// do app e `NotoSkin.current` é atualizado, como antes.
@@ -35,18 +69,6 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
   // texto, bordas, fonte e cantos; só o destaque (primary) troca de dono.
   final selectedAccent = store.accentCustom ? userAccent : (pal?.accent ?? userAccent);
   final dark = brightness == Brightness.dark;
-  // Ajuste mínimo, só para legibilidade: no claro, só as cores muito
-  // luminosas (amarelo, lima) escurecem 10%; no escuro, clareia 8%.
-  // Vermelho (0xFFEF4444, luminância ~0.23) não é tocado em nenhum dos dois,
-  // então aparece vermelho de verdade nos botões. Antes era 28% para preto
-  // no claro e 18% para branco no escuro, e o vermelho virava outra cor.
-  final accent = dark
-      ? Color.lerp(selectedAccent, Colors.white, .08)!
-      : selectedAccent.computeLuminance() > .55
-      ? Color.lerp(selectedAccent, Colors.black, .10)!
-      : selectedAccent;
-  Color tint(Color base, double amount) =>
-      Color.alphaBlend(accent.withValues(alpha: amount), base);
   // Preto puro vence a paleta da skin, não só o tema padrão: em qualquer
   // skin escura o fundo vira preto de verdade. Skin clara continua clara.
   final black = dark && store.pureBlack;
@@ -55,18 +77,35 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
       : pal != null
       ? pal.surface
       : dark
-      ? tint(const Color(0xFF121216), .05)
-      : tint(NotoPalette.paper, .035);
+      ? Color.alphaBlend(selectedAccent.withValues(alpha: .05), const Color(0xFF121216))
+      : Color.alphaBlend(selectedAccent.withValues(alpha: .035), NotoPalette.paper);
   final raised = black
       ? const Color(0xFF0D0D0F)
       : pal != null
       ? pal.raised
       : dark
-      ? tint(const Color(0xFF1D1D23), .08)
+      ? Color.alphaBlend(selectedAccent.withValues(alpha: .08), const Color(0xFF1D1D23))
       : NotoPalette.paperSoft;
-  final text = pal?.text ?? (dark ? const Color(0xFFF4F4F7) : NotoPalette.ink);
-  final muted = pal?.muted ??
-      (dark ? const Color(0xFFB4B4BE) : const Color(0xFF5E5E68));
+  // Ajuste mínimo de cor e, depois, o mínimo para ler: no claro, cores
+  // luminosas escurecem 10% e o que ainda ficar fraco escurece mais; no
+  // escuro, clareia 8%. O vermelho (0xFFEF4444) quase não muda.
+  final baseAccent = dark
+      ? Color.lerp(selectedAccent, Colors.white, .08)!
+      : selectedAccent.computeLuminance() > .55
+      ? Color.lerp(selectedAccent, Colors.black, .10)!
+      : selectedAccent;
+  final accent = _readableOn(baseAccent, surface);
+  final text = _readableOn(
+    pal?.text ?? (dark ? const Color(0xFFF4F4F7) : NotoPalette.ink),
+    surface,
+    min: 7,
+  );
+  final muted = _readableOn(
+    pal?.muted ?? (dark ? const Color(0xFFB4B4BE) : const Color(0xFF5E5E68)),
+    surface,
+  );
+  Color tint(Color base, double amount) =>
+      Color.alphaBlend(accent.withValues(alpha: amount), base);
   // Pixel e brutalista: bordas na cor do texto, bem marcadas.
   final line = pal != null
       ? pal.line
@@ -97,14 +136,30 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
     ),
   );
 
+  final skinFont = skin.font;
+  final readableFont = NotoAppearance.familyAt(store.font);
+  // Nas skins de letra decorativa, o texto pequeno (corpo, rótulos, menus)
+  // usa a fonte legível; o título fica com a letra da skin.
+  final smallFont = skinFont != null && _decorativeFonts.contains(skinFont)
+      ? readableFont
+      : null;
   final base = ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
-    fontFamily: skin.font ?? NotoAppearance.familyAt(store.font),
+    fontFamily: skinFont ?? readableFont,
   );
 
   return base.copyWith(
+    textTheme: base.textTheme.copyWith(
+      bodyLarge: base.textTheme.bodyLarge?.copyWith(fontFamily: smallFont),
+      bodyMedium: base.textTheme.bodyMedium?.copyWith(fontFamily: smallFont),
+      bodySmall: base.textTheme.bodySmall?.copyWith(fontFamily: smallFont),
+      labelLarge: base.textTheme.labelLarge?.copyWith(fontFamily: smallFont),
+      labelMedium: base.textTheme.labelMedium?.copyWith(fontFamily: smallFont),
+      labelSmall: base.textTheme.labelSmall?.copyWith(fontFamily: smallFont),
+      titleSmall: base.textTheme.titleSmall?.copyWith(fontFamily: smallFont),
+    ),
     scaffoldBackgroundColor: surface,
     canvasColor: surface,
     appBarTheme: AppBarTheme(

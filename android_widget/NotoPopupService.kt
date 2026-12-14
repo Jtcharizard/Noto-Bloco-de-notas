@@ -66,16 +66,16 @@ class NotoPopupService : Service() {
         val id: String,
         var title: String,
         var body: String,
-        val bg: Int,
-        val fg: Int,
-        val accent: Int,
+        var bg: Int,
+        var fg: Int,
+        var accent: Int,
         // Estilo da própria nota (4.5.4): papel de parede, escurecimento
         // dele e fontes do título e do corpo. Sem papel de parede, o popup
         // usa só a cor da nota (bg), como antes.
-        val wallpaper: String? = null,
-        val darkness: Double = 0.38,
-        val fontTitle: String? = null,
-        val fontBody: String? = null,
+        var wallpaper: String? = null,
+        var darkness: Double = 0.38,
+        var fontTitle: String? = null,
+        var fontBody: String? = null,
         // Cantos, borda e sombra da skin da nota (ou da do app, se a nota
         // não tiver uma): 1.0 = cantos normais, 0.0 = quadrado (pixelada).
         // São `var` porque o app pode mudar a skin com a janela aberta.
@@ -83,11 +83,18 @@ class NotoPopupService : Service() {
         var skinBorder: Double = 1.0,
         var skinHardShadow: Boolean = false,
     ) {
-        /** Skin com que o fundo foi montado: se não muda, o fundo animado
-         * continua rodando em vez de recomeçar a cada atualização. */
+        /** Estilo com que o fundo foi montado (skin, cores e foto): se não
+         * muda, o fundo animado continua rodando em vez de recomeçar a
+         * cada atualização. Cores e foto entram na conta porque antes uma
+         * janela já aberta guardava a foto antiga para sempre. */
         val skinSignature: String
-            get() = "$skinRadius/$skinBorder/$skinHardShadow"
+            get() = "$bg/$fg/$accent/$wallpaper/$darkness/" +
+                "$skinRadius/$skinBorder/$skinHardShadow"
         var drawnSkin: String? = null
+
+        /** O fundo do cartão se mexe (brilhos da skin ou foto)? */
+        val animated: Boolean
+            get() = wallpaper != null || !skinHardShadow
 
         lateinit var root: FrameLayout
         lateinit var card: LinearLayout
@@ -206,12 +213,22 @@ class NotoPopupService : Service() {
             // Já aberta: só traz de volta e atualiza o texto se não estiver editando.
             if (it.minimized) setMinimized(it, false)
             if (!it.focused) setTexts(it, title, body)
+            // A cara da nota pode ter mudado no app desde a última vez
+            // (skin, cor, foto): atualiza tudo e refaz o fundo.
+            it.bg = bg
+            it.fg = fg
+            it.accent = accent
+            it.wallpaper = wallpaper
+            it.darkness = darkness
+            it.fontTitle = fontTitle
+            it.fontBody = fontBody
+            it.titleView.setTextColor(fg)
+            it.bodyView.setTextColor(fg)
             if (skinRadius != null) it.skinRadius = skinRadius
             if (skinBorder != null) it.skinBorder = skinBorder
             if (skinHardShadow != null) it.skinHardShadow = skinHardShadow
-            if (skinRadius != null || skinBorder != null || skinHardShadow != null) {
-                applySkin(it)
-            }
+            applySkin(it)
+            startFrames()
             return
         }
         val popup = Popup(
@@ -225,7 +242,32 @@ class NotoPopupService : Service() {
         popups[id] = popup
         wm.addView(popup.root, popup.params)
         fitWindow(popup)
+        startFrames()
         remember(popup)
+    }
+
+    /**
+     * Relógio dos quadros. O fundo do cartão se agenda sozinho, mas isso
+     * depende de o Android repassar o callback do desenho; este relógio
+     * pede um quadro novo ~25 vezes por segundo de qualquer forma, então
+     * a nota popup se mexe mesmo se o desenho perder o callback. Só roda
+     * enquanto existe janela aberta.
+     */
+    private val frameTick = object : Runnable {
+        override fun run() {
+            var wanted = false
+            for (p in popups.values) {
+                if (p.minimized || !p.animated) continue
+                p.card.invalidate()
+                wanted = true
+            }
+            if (wanted) handler.postDelayed(this, FRAME_MS)
+        }
+    }
+
+    private fun startFrames() {
+        handler.removeCallbacks(frameTick)
+        handler.postDelayed(frameTick, FRAME_MS)
     }
 
     private fun restore() {
@@ -258,6 +300,7 @@ class NotoPopupService : Service() {
             popup.params.y = o.optInt("y", dp(120f))
             popups[id] = popup
             wm.addView(popup.root, popup.params)
+            startFrames()
             popup.expanded = o.optBoolean("expanded", false)
             popup.bodyW = o.optDouble("bodyW", 240.0).toFloat()
             popup.bodyH = o.optDouble("bodyH", if (popup.expanded) 230.0 else 140.0).toFloat()
@@ -583,6 +626,7 @@ class NotoPopupService : Service() {
         p.minimized = min
         p.card.visibility = if (min) View.GONE else View.VISIBLE
         p.bubble.visibility = if (min) View.VISIBLE else View.GONE
+        if (!min) startFrames()
         p.bubble.text = initial(p.titleView.text.toString())
         fitWindow(p)
         remember(p)
@@ -798,7 +842,12 @@ class NotoPopupService : Service() {
      * os prontos vêm dos assets do app. Se a imagem não abrir, volta nulo
      * e o cartão usa só a cor da nota.
      */
-    private fun wallpaperDrawable(path: String, darkness: Double, radius: Float): Drawable? {
+    private fun wallpaperDrawable(
+        path: String,
+        darkness: Double,
+        radius: Float,
+        p: Popup,
+    ): Drawable? {
         val raw = runCatching {
             val stream = when {
                 path.startsWith("file:") -> File(path.removePrefix("file:")).inputStream()
@@ -819,7 +868,7 @@ class NotoPopupService : Service() {
         if (cropped != raw) raw.recycle()
         if (scaled != cropped) cropped.recycle()
         val veil = Color.argb((255 * darkness.coerceIn(0.0, 1.0)).toInt(), 0, 0, 0)
-        return KenBurnsDrawable(scaled, radius, veil)
+        return KenBurnsDrawable(scaled, radius, veil, p)
     }
 
     /**
@@ -832,6 +881,7 @@ class NotoPopupService : Service() {
         private val photo: Bitmap,
         private val radius: Float,
         private val veil: Int,
+        private val p: Popup,
     ) : Drawable(), Runnable {
         private val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         private val veilPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -871,6 +921,7 @@ class NotoPopupService : Service() {
             veilPaint.color = veil
             canvas.drawRect(round, veilPaint)
             canvas.restore()
+            drawSkinStroke(canvas, round, radius, p)
             // Próximo quadro: ~25 por segundo, o suficiente para um
             // movimento bem lento sem esquentar o celular.
             if (now - lastFrame >= FRAME_MS - 2) {
@@ -913,51 +964,35 @@ class NotoPopupService : Service() {
     private val LOOP_MS = 40000L
     private val FRAME_MS = 40L
 
-    /** Fundo do cartão do popup: papel de parede da nota com a borda da
-     * cor do texto, ou nulo quando não há papel de parede. Cantos e borda
-     * seguem a skin da nota. */
-    private fun popupBackground(p: Popup): Drawable? {
-        val wallpaper = p.wallpaper ?: return null
-        val radius = (dp(20f) * p.skinRadius).toFloat()
-        val image = wallpaperDrawable(wallpaper, p.darkness, radius) ?: return null
-        val stroke = GradientDrawable().apply {
-            setColor(Color.TRANSPARENT)
-            cornerRadius = radius
-            setStroke(skinStrokeWidth(p), Color.argb(60, Color.red(p.fg), Color.green(p.fg), Color.blue(p.fg)))
-        }
-        // Sem tamanho próprio: a imagem não pode impor tamanho ao cartão.
-        return object : LayerDrawable(arrayOf(image, stroke)) {
-            override fun getIntrinsicWidth() = -1
-            override fun getIntrinsicHeight() = -1
-            override fun getMinimumWidth() = 0
-            override fun getMinimumHeight() = 0
-        }
-    }
-
     /** Grossura da borda do cartão, pela skin (mínimo 1dp). */
     private fun skinStrokeWidth(p: Popup): Int =
         dp(p.skinBorder.toFloat()).coerceAtLeast(dp(1f))
 
-    /** Fundo do cartão: papel de parede da nota (que se mexe devagar), ou
-     * a cor dela com um brilho lento da skin, mais os cantos e a borda. */
+    /** Fundo do cartão: a foto da nota (Ken Burns) ou os brilhos da skin,
+     * com a borda por cima. É o próprio fundo do cartão, sem camada no
+     * meio: assim o Android entrega os quadros direto à janela. */
     private fun cardBackground(p: Popup): Drawable {
-        popupBackground(p)?.let { return it }
-        // Sem foto: a cor da nota também se mexe, com dois brilhos bem
-        // lentos na cor de destaque e na cor do texto.
-        val stroke = GradientDrawable().apply {
-            setColor(Color.TRANSPARENT)
-            cornerRadius = (dp(20f) * p.skinRadius).toFloat()
-            setStroke(
-                skinStrokeWidth(p),
-                Color.argb(60, Color.red(p.fg), Color.green(p.fg), Color.blue(p.fg)),
-            )
+        val radius = (dp(20f) * p.skinRadius).toFloat()
+        p.wallpaper?.let { path ->
+            wallpaperDrawable(path, p.darkness, radius, p)?.let { return it }
         }
-        return object : LayerDrawable(arrayOf(SkinGlowDrawable(p), stroke)) {
-            override fun getIntrinsicWidth() = -1
-            override fun getIntrinsicHeight() = -1
-            override fun getMinimumWidth() = 0
-            override fun getMinimumHeight() = 0
-        }
+        return SkinGlowDrawable(p)
+    }
+
+    /** Borda da skin no cartão (a mesma nos dois fundos). */
+    private fun drawSkinStroke(canvas: Canvas, bound: RectF, radius: Float, p: Popup) {
+        val width = skinStrokeWidth(p).toFloat()
+        val inset = RectF(bound)
+        inset.inset(width / 2f, width / 2f)
+        strokePaint.color = Color.argb(
+            60, Color.red(p.fg), Color.green(p.fg), Color.blue(p.fg),
+        )
+        strokePaint.strokeWidth = width
+        canvas.drawRoundRect(inset, radius, radius, strokePaint)
+    }
+
+    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
     }
 
     /**
@@ -1013,37 +1048,36 @@ class NotoPopupService : Service() {
             canvas.clipPath(clip)
             basePaint.color = p.bg
             canvas.drawRect(round, basePaint)
-            if (p.skinHardShadow) {
-                // Skin chapada: sem brilho e sem movimento.
-                canvas.restore()
-                return
-            }
             val now = SystemClock.uptimeMillis()
-            if (start == 0L) start = now
-            val phase = ((now - start) % LOOP_MS).toFloat() / LOOP_MS
-            val big = maxOf(w, h) * .72f
-            prepare(big)
-            // Os dois brilhos passeiam em voltas longas e fora de fase,
-            // para o fundo nunca repetir o mesmo desenho.
-            val ax = w * (.26f + .20f * (1f - cos(phase * TWO_PI)) / 2f)
-            val ay = h * (.24f + .18f * (1f - sin(phase * TWO_PI + 1.1f)) / 2f)
-            val bx = w * (.78f - .16f * (1f - cos(phase * TWO_PI + 2.2f)) / 2f)
-            val by = h * (.80f - .16f * (1f - sin(phase * TWO_PI + .4f)) / 2f)
-            val zoom = 1.02f + .10f * (1f - cos(phase * TWO_PI)) / 2f
-            canvas.save()
-            canvas.translate(b.left + ax, b.top + ay)
-            canvas.scale(zoom, zoom)
-            glowPaint.shader = accentGlow
-            canvas.drawCircle(0f, 0f, big, glowPaint)
+            if (!p.skinHardShadow) {
+                if (start == 0L) start = now
+                val phase = ((now - start) % LOOP_MS).toFloat() / LOOP_MS
+                val big = maxOf(w, h) * .72f
+                prepare(big)
+                // Os dois brilhos passeiam em voltas longas e fora de fase,
+                // para o fundo nunca repetir o mesmo desenho.
+                val ax = w * (.26f + .20f * (1f - cos(phase * TWO_PI)) / 2f)
+                val ay = h * (.24f + .18f * (1f - sin(phase * TWO_PI + 1.1f)) / 2f)
+                val bx = w * (.78f - .16f * (1f - cos(phase * TWO_PI + 2.2f)) / 2f)
+                val by = h * (.80f - .16f * (1f - sin(phase * TWO_PI + .4f)) / 2f)
+                val zoom = 1.02f + .10f * (1f - cos(phase * TWO_PI)) / 2f
+                canvas.save()
+                canvas.translate(b.left + ax, b.top + ay)
+                canvas.scale(zoom, zoom)
+                glowPaint.shader = accentGlow
+                canvas.drawCircle(0f, 0f, big, glowPaint)
+                canvas.restore()
+                canvas.save()
+                canvas.translate(b.left + bx, b.top + by)
+                glowPaint.shader = textGlow
+                canvas.drawCircle(0f, 0f, big * .85f, glowPaint)
+                canvas.restore()
+            }
             canvas.restore()
-            canvas.save()
-            canvas.translate(b.left + bx, b.top + by)
-            glowPaint.shader = textGlow
-            canvas.drawCircle(0f, 0f, big * .85f, glowPaint)
-            canvas.restore()
-            canvas.restore()
+            // A borda vem por cima de tudo, sempre na cor da skin.
+            drawSkinStroke(canvas, round, radius, p)
             // ~25 quadros por segundo: lento e sem esquentar o celular.
-            if (now - lastFrame >= FRAME_MS - 2) {
+            if (!p.skinHardShadow && now - lastFrame >= FRAME_MS - 2) {
                 lastFrame = now
                 scheduleSelf(this, now + FRAME_MS)
             }

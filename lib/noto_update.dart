@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Versão do app. Manter igual à do pubspec.yaml (o número antes do +).
-const notoAppVersion = '4.10.12';
+const notoAppVersion = '4.10.13';
 
 const notoRepo = 'Jtcharizard/Noto-Bloco-de-notas';
 
