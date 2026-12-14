@@ -15,6 +15,7 @@ import 'noto_models.dart';
 import 'noto_rich_editor.dart';
 import 'noto_smart.dart';
 import 'noto_store.dart';
+import 'noto_update.dart';
 
 class FontPickerSheet extends StatefulWidget {
   const FontPickerSheet({super.key, required this.selected});
@@ -942,7 +943,7 @@ void showAboutNoto(BuildContext context) => showAboutDialog(
   context: context,
   applicationName: 'Noto',
   // Manter igual à versão do pubspec.yaml (o número antes do +).
-  applicationVersion: '4.10.11',
+  applicationVersion: notoAppVersion,
   applicationIcon: ClipRRect(
     borderRadius: skinRadius(18),
     child: Image.asset('assets/noto_mark.png', width: 68, height: 68),

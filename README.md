@@ -43,6 +43,15 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
 
+## Novidades da v4.10.12
+
+- **Popup sempre em movimento:** a nota popup recebia uma foto parada da cena da skin, então o fundo nunca se mexia. Agora as skins animadas deixam o Android desenhar os brilhos lentos na cor da nota; só as skins paradas (Brutalista, Caderno) ainda usam a foto.
+- **Skin Neutra:** skin nova, toda em cinza, sem cena e sem animação. É a mais limpa para quem liga o preto puro em tela OLED.
+- **Preto puro valendo de verdade:** antes ele só trocava o fundo quando a skin não tinha paleta. Agora qualquer skin escura fica preta, e a cena para de pintar por cima no app e na nota.
+- **Colar Markdown:** em Mais opções > Ferramentas, o texto copiado entra já formatado: títulos, listas e tarefas. Se a nota não tem título, o primeiro título do Markdown vira o título dela.
+- **Aviso de versão nova:** uma vez por dia o app olha no GitHub se saiu versão. Se saiu, mostra um aviso e um atalho em Ajustes para baixar. Só essa checagem usa internet; as notas continuam no aparelho.
+- **Letras maiores:** novo ajuste em Acessibilidade aumenta o texto do app em 15%, além do tamanho do sistema.
+
 ## Novidades da v4.10.11
 
 - **Popup se mexe mesmo sem papel de parede:** antes, só a foto da nota ganhava o movimento lento; nota sem foto ficava parada. Agora a cor da nota recebe dois brilhos suaves (a cor de destaque e a cor do texto) que passeiam bem devagar, com um zoom leve. Continua desenhado pelo Android, sem Flutter dentro da janela, e para quando a janela é minimizada.

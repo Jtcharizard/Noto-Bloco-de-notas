@@ -7,6 +7,7 @@ import 'noto_home.dart';
 import 'noto_store.dart';
 import 'noto_theme.dart';
 import 'noto_tutorial.dart';
+import 'noto_update.dart';
 import 'noto_vault.dart';
 
 final notoNavigatorKey = GlobalKey<NavigatorState>();
@@ -53,6 +54,8 @@ class _NotoAppState extends State<NotoApp> with WidgetsBindingObserver {
     try {
       await store.load().timeout(const Duration(seconds: 25));
       await store.applyPopupEdits();
+      // Uma vez por dia, sem travar a abertura: se saiu versão nova, avisa.
+      unawaited(_checkUpdates());
     } catch (error) {
       if (mounted) setState(() => _loadError = error);
     } finally {
@@ -87,6 +90,31 @@ class _NotoAppState extends State<NotoApp> with WidgetsBindingObserver {
     }
   }
 
+  /// Olha se saiu versão nova (no máximo uma vez por dia). Sem internet,
+  /// nada acontece; o app continua offline no resto.
+  Future<void> _checkUpdates() async {
+    final now = DateTime.now();
+    final last = store.lastUpdateCheck;
+    if (last != null && now.difference(last).inHours < 24) return;
+    store.lastUpdateCheck = now;
+    await store.save();
+    final found = await fetchNotoUpdate(notoAppVersion);
+    if (!mounted || found == null) return;
+    store.noticeUpdate(found.version, found.url);
+    final context = notoNavigatorKey.currentContext;
+    if (context == null) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 8),
+        content: Text('Noto ${found.version} já saiu.'),
+        action: SnackBarAction(
+          label: 'Baixar',
+          onPressed: () => openNotoUpdate(found),
+        ),
+      ),
+    );
+  }
+
   void _leaveVault() {
     notoNavigatorKey.currentState?.popUntil((route) => route.isFirst);
     store.releaseVaultLock();
@@ -99,7 +127,18 @@ class _NotoAppState extends State<NotoApp> with WidgetsBindingObserver {
       debugShowCheckedModeBanner: false,
       title: 'Noto',
       navigatorKey: notoNavigatorKey,
-      builder: (context, child) => Stack(
+      builder: (context, child) => MediaQuery(
+        // Acessibilidade: "Letras maiores" aumenta o texto do app inteiro
+        // sem perder o tamanho que a pessoa já escolheu no sistema.
+        data: store.largeText
+            ? MediaQuery.of(context).copyWith(
+                textScaler: _BoostTextScaler(
+                  MediaQuery.textScalerOf(context),
+                  1.15,
+                ),
+              )
+            : MediaQuery.of(context),
+        child: Stack(
         children: [
           NotoSafeFrame(child: child ?? const SizedBox()),
           if (store.vaultLockRequested && store.vaultScreensOpen > 0)
@@ -116,6 +155,7 @@ class _NotoAppState extends State<NotoApp> with WidgetsBindingObserver {
               ),
             ),
         ],
+      ),
       ),
       // Um tema só: o da skin. A skin decide o claro/escuro pela
       // paleta dela (pal.dark), então não há mais tema claro/escuro
@@ -152,6 +192,19 @@ class _NotoAppState extends State<NotoApp> with WidgetsBindingObserver {
             ),
     ),
   );
+}
+
+/// Escala o texto do sistema por [factor], mantendo o ajuste de quem usa.
+class _BoostTextScaler extends TextScaler {
+  const _BoostTextScaler(this.base, this.factor);
+  final TextScaler base;
+  final double factor;
+
+  @override
+  double scale(double fontSize) => base.scale(fontSize) * factor;
+
+  @override
+  double get textScaleFactor => base.textScaleFactor * factor;
 }
 
 class _LoadProblem extends StatelessWidget {

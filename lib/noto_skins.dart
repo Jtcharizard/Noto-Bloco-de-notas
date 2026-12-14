@@ -623,6 +623,24 @@ class NotoSkin {
       ),
       preview: [Color(0xFFCDEBFF), Color(0xFFFF6B6B), Color(0xFF12324A)],
     ),
+    // Neutra (4.10.12): sem cena e sem brilho, só cinza. É a skin para
+    // quem liga o preto puro: nada pinta por cima do fundo.
+    NotoSkin(
+      name: 'Neutra',
+      description: 'Cinza neutro, sem animação: ideal para tela OLED',
+      radius: 1,
+      border: 1,
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF121214),
+        raised: Color(0xFF1C1C1F),
+        text: Color(0xFFEDEDF0),
+        muted: Color(0xFF9C9CA4),
+        line: Color(0xFF2C2C31),
+        accent: Color(0xFFB9B9C2),
+      ),
+      preview: [Color(0xFF121214), Color(0xFFB9B9C2), Color(0xFFEDEDF0)],
+    ),
   ];
 
   static int safeIndex(int index) =>
@@ -710,6 +728,9 @@ class NotoSkin {
         return const SkinBackground(SkinScene.swamp, 14.0);
       case 'Balões':
         return const SkinBackground(SkinScene.balloons, 24.0);
+      // Sem cena: fundo liso, só a cor do tema.
+      case 'Neutra':
+        return const SkinBackground(SkinScene.none, 10.0);
       default:
         return const SkinBackground(SkinScene.calm, 14);
     }
@@ -718,7 +739,8 @@ class NotoSkin {
   /// Cenas sem movimento (não precisam de animação rodando).
   bool get staticBackground =>
       background.scene == SkinScene.blocks ||
-      background.scene == SkinScene.paper;
+      background.scene == SkinScene.paper ||
+      background.scene == SkinScene.none;
 }
 
 /// Plano de fundo de uma skin: a cena e a duração de um ciclo.

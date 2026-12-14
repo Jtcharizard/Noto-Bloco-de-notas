@@ -638,6 +638,101 @@ class UpcomingRemindersPage extends StatelessWidget {
   );
 }
 
+/// Uma nota pronta a partir de texto Markdown colado.
+class MarkdownNote {
+  const MarkdownNote(this.title, this.body);
+  final String? title;
+  final String body;
+}
+
+/// Converte Markdown colado para o jeito que o Noto guarda as notas:
+/// títulos viram "## " e "### ", listas viram "- " e as tarefas ficam
+/// "- [ ]". O resto do texto continua igual.
+MarkdownNote markdownToNote(String input) {
+  final lines = input
+      .replaceAll('\r\n', '\n')
+      .replaceAll('\r', '\n')
+      .split('\n');
+  String? title;
+  final out = <String>[];
+  var inFence = false;
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i];
+    final trimmed = line.trim();
+    if (trimmed.startsWith('```')) {
+      inFence = !inFence;
+      out.add(line);
+      continue;
+    }
+    if (inFence) {
+      out.add(line);
+      continue;
+    }
+    // Primeiro título de nível 1 e nota ainda sem título: vira o título.
+    final h1 = RegExp(r'^#\s+(.*)$').firstMatch(trimmed);
+    if (h1 != null && title == null && out.every((l) => l.trim().isEmpty)) {
+      title = _plainMarkdown(h1.group(1)!.trim());
+      continue;
+    }
+    final heading = RegExp(r'^(#{2,6})\s+(.*)$').firstMatch(trimmed);
+    if (heading != null) {
+      final level = heading.group(1)!.length <= 2 ? '## ' : '### ';
+      out.add('$level${_plainMarkdown(heading.group(2)!.trim())}');
+      continue;
+    }
+    if (RegExp(r'^\s*([-*_])\s*\1\s*\1[\s\-*_]*$').hasMatch(line)) {
+      out.add('---');
+      continue;
+    }
+    // Tarefas: "- [X]" vira "- [x]".
+    final task = RegExp(r'^(\s*)[-*+]\s+\[([ xX])\]\s*(.*)$')
+        .firstMatch(line);
+    if (task != null) {
+      final done = task.group(2)!.toLowerCase() == 'x';
+      out.add('${task.group(1)}- [${done ? 'x' : ' '}] ${task.group(3)}');
+      continue;
+    }
+    // Marcadores de lista: *, + e • viram "-".
+    final bullet = RegExp(r'^(\s*)[*+•]\s+(.*)$').firstMatch(line);
+    if (bullet != null) {
+      out.add('${bullet.group(1)}- ${bullet.group(2)}');
+      continue;
+    }
+    out.add(_plainMarkdown(line));
+  }
+  // Tira linhas vazias sobrando no começo e no fim.
+  while (out.isNotEmpty && out.first.trim().isEmpty) {
+    out.removeAt(0);
+  }
+  while (out.isNotEmpty && out.last.trim().isEmpty) {
+    out.removeLast();
+  }
+  return MarkdownNote(title, out.join('\n'));
+}
+
+/// Tira marcações de estilo (negrito, itálico, código, imagem) e deixa
+/// o texto que a pessoa lê. Links continuam no formato do Noto.
+String _plainMarkdown(String text) {
+  var s = text;
+  s = s.replaceAllMapped(
+    RegExp(r'!\[([^\]]*)\]\([^)]*\)'),
+    (m) => m.group(1) ?? '',
+  );
+  s = s.replaceAllMapped(
+    RegExp(r'\[([^\]]+)\]\(([^)]+)\)'),
+    (m) => '[${m.group(1)}](${m.group(2)})',
+  );
+  s = s.replaceAll('**', '').replaceAll('__', '');
+  s = s.replaceAll('~~', '');
+  s = s.replaceAll(RegExp(r'`([^`]*)`'), r'$1');
+  s = s.replaceAllMapped(
+    RegExp(r'(^|[\s(])\*([^*\s][^*]*)\*'),
+    (m) => '${m.group(1)}${m.group(2)}',
+  );
+  s = s.replaceAll(RegExp(r'<[^>]+>'), '');
+  return s;
+}
+
 class MarkdownPreviewPage extends StatelessWidget {
   const MarkdownPreviewPage({
     super.key,

@@ -47,18 +47,20 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
       : selectedAccent;
   Color tint(Color base, double amount) =>
       Color.alphaBlend(accent.withValues(alpha: amount), base);
+  // Preto puro vence a paleta da skin, não só o tema padrão: em qualquer
+  // skin escura o fundo vira preto de verdade. Skin clara continua clara.
   final black = dark && store.pureBlack;
-  final surface = pal != null
-      ? pal.surface
-      : black
+  final surface = black
       ? Colors.black
+      : pal != null
+      ? pal.surface
       : dark
       ? tint(const Color(0xFF121216), .05)
       : tint(NotoPalette.paper, .035);
-  final raised = pal != null
+  final raised = black
+      ? const Color(0xFF0D0D0F)
+      : pal != null
       ? pal.raised
-      : black
-      ? tint(const Color(0xFF0E0E10), .06)
       : dark
       ? tint(const Color(0xFF1D1D23), .08)
       : NotoPalette.paperSoft;

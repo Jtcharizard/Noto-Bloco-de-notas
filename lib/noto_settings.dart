@@ -12,6 +12,7 @@ import 'noto_library.dart';
 import 'noto_store.dart';
 import 'noto_theme.dart';
 import 'noto_tutorial.dart';
+import 'noto_update.dart';
 
 /// Uma saudação sorteada: o começo, o fim e a frase de baixo.
 /// O nome entra entre o começo e o fim: "Bom dia, " + "Juan" + "!"
@@ -892,8 +893,8 @@ class SettingsPage extends StatelessWidget {
     final backup = store.lastBackupAt == null
         ? 'Você ainda não fez nenhum backup'
         : 'Último: ${DateFormat('dd/MM/yyyy').format(store.lastBackupAt!)}';
-    // Preto puro só faz efeito com a skin escura: vale o claro/escuro
-    // da paleta da skin em uso, não mais o ajuste antigo de tema.
+    // Preto puro vale em qualquer skin escura (a paleta da skin decide
+    // o claro/escuro); skin clara continua clara.
     final resolvedDark =
         NotoSkin.current.palette?.dark ??
         MediaQuery.platformBrightnessOf(context) == Brightness.dark;
@@ -916,8 +917,8 @@ class SettingsPage extends StatelessWidget {
         title: const Text('Preto puro no tema escuro'),
         subtitle: Text(
           resolvedDark
-              ? 'Fundo totalmente preto, bom para telas OLED'
-              : 'Só vale quando o tema escuro está ativo',
+              ? 'Fundo totalmente preto, bom para telas OLED. A skin Neutra é a mais limpa para isso.'
+              : 'Vale nas skins escuras. A skin Neutra já é escura e sem animação.',
         ),
         value: store.pureBlack,
         onChanged: resolvedDark
@@ -939,6 +940,22 @@ class SettingsPage extends StatelessWidget {
         ),
       ),
       if (hasWallpaper) _WallpaperTuning(store: store),
+      // Versão nova: só aparece quando o app encontrou uma (precisa de
+      // internet na checagem; as notas continuam offline).
+      if (store.availableVersion != null)
+        NotoTile(
+          icon: Icons.system_update_rounded,
+          iconColor: Theme.of(context).colorScheme.primary,
+          title: 'Noto ${store.availableVersion} disponível',
+          subtitle: 'Toque para baixar a versão nova',
+          onTap: () {
+            final url = store.availableUrl;
+            final version = store.availableVersion;
+            if (url != null && version != null) {
+              openNotoUpdate(NotoUpdate(version, url));
+            }
+          },
+        ),
       NotoTile(
         icon: Icons.upload_file_outlined,
         title: 'Fazer backup agora',
@@ -1588,6 +1605,27 @@ class SettingsPage extends StatelessWidget {
     ];
   }
 
+  /// Acessibilidade: hoje, letras maiores em todo o app.
+  List<Widget> _accessibilityItems(BuildContext context) {
+    return [
+      const SectionTitle('Acessibilidade'),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        secondary: const Icon(Icons.format_size_rounded),
+        title: const Text('Letras maiores'),
+        subtitle: const Text(
+          'Aumenta o texto do app em 15%, além do tamanho do sistema',
+        ),
+        value: store.largeText,
+        onChanged: (value) {
+          store.largeText = value;
+          store.save();
+        },
+      ),
+      const SizedBox(height: 24),
+    ];
+  }
+
   List<Widget> _helpItems(BuildContext context) {
     return [
       const SectionTitle('Ajuda'),
@@ -1633,6 +1671,7 @@ class SettingsPage extends StatelessWidget {
           ..._widgetsItems(context),
           ..._tasksItems(context),
           ..._dataItems(context),
+          ..._accessibilityItems(context),
           ..._helpItems(context),
         ],
       ),

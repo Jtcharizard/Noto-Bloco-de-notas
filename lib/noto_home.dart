@@ -2533,7 +2533,14 @@ class _HomeShellState extends State<HomeShell> {
             // Com papel de parede na tela inicial, ele aparece no lugar
             // da cena da skin (antes a cena cobria o papel de parede).
             if (!_hasWallpaper)
-              const Positioned.fill(child: _AnimatedBackground()),
+              Positioned.fill(
+                child: _AnimatedBackground(
+                  // Preto puro ligado: nada de cena por cima do fundo.
+                  oled:
+                      widget.store.pureBlack &&
+                      Theme.of(context).brightness == Brightness.dark,
+                ),
+              ),
             SafeArea(
               child: Column(
                 children: [
@@ -3696,7 +3703,10 @@ class _SkinFabEffectState extends State<_SkinFabEffect>
 /// não ficarem sobre uma cor chapada. Respeita o "movimento reduzido"
 /// do sistema: com ele ligado, mostra o primeiro quadro parado.
 class _AnimatedBackground extends StatefulWidget {
-  const _AnimatedBackground();
+  const _AnimatedBackground({this.oled = false});
+
+  /// Preto puro ligado num tema escuro: fundo chapado, sem cena.
+  final bool oled;
 
   @override
   State<_AnimatedBackground> createState() => _AnimatedBackgroundState();
@@ -3726,6 +3736,8 @@ class _AnimatedBackgroundState extends State<_AnimatedBackground>
     final skin = NotoSkin.current;
     final cs = Theme.of(context).colorScheme;
     final bg = skin.background;
+    // Tela OLED: preto de verdade, sem gradiente nem cena.
+    if (widget.oled) return const ColoredBox(color: Colors.black);
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     final duration = _wantedDuration();
     if (_controller.duration != duration) _controller.duration = duration;

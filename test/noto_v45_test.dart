@@ -165,13 +165,18 @@ void main() {
       final scenes = <SkinScene>{};
       for (final skin in NotoSkin.all) {
         final bg = skin.background;
-        expect(bg.scene, isNot(SkinScene.none), reason: skin.name);
         expect(bg.seconds, greaterThan(0), reason: skin.name);
+        if (skin.name == 'Neutra') {
+          // A skin do preto puro não tem cena: nada pinta por cima.
+          expect(bg.scene, SkinScene.none);
+          continue;
+        }
+        expect(bg.scene, isNot(SkinScene.none), reason: skin.name);
         expect(scenes.add(bg.scene), isTrue, reason: 'repetida: ${skin.name}');
       }
       expect(
         NotoSkin.all.where((s) => s.staticBackground).map((s) => s.name),
-        ['Brutalista', 'Caderno'],
+        ['Brutalista', 'Caderno', 'Neutra'],
       );
     });
 
@@ -193,10 +198,10 @@ void main() {
     });
 
     test('toda skin tem as cores da prévia (porte 4.6.2)', () {
-      // As 33 skins da prévia, com as cores dela: nenhuma fica sem
-      // paleta própria (antes Padrão, Pixelada, Brutalista e Bolha
-      // usavam só o tema padrão) e a Batata continua fora do app.
-      expect(NotoSkin.all.length, 33);
+      // As 34 skins, com as cores de cada uma: nenhuma fica sem paleta
+      // própria (antes Padrão, Pixelada, Brutalista e Bolha usavam só o
+      // tema padrão) e a Batata continua fora do app.
+      expect(NotoSkin.all.length, 34);
       expect(
         NotoSkin.all.map((s) => s.name),
         isNot(contains('Batata')),

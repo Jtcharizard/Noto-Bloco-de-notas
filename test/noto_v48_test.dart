@@ -37,7 +37,7 @@ void main() {
     for (final added in ['Espaço', 'Cidade', 'Chuva', 'Outono', 'Balões']) {
       expect(names.contains(added), isTrue, reason: added);
     }
-    expect(NotoSkin.all.length, 33);
+    expect(NotoSkin.all.length, 34);
   });
 
   testWidgets('"---" sozinho na linha vira separador de verdade', (tester) async {

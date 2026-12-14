@@ -1250,7 +1250,17 @@ class _EditorPageState extends State<EditorPage>
     // de fundo, com o véu claro por cima.
     var popupWallpaper = wallpaperArg;
     var popupDarkness = widget.note.wallpaperDarkness;
-    if (popupWallpaper == null && widget.note.color == 0) {
+    // Só tira uma foto da cena quando ela é parada (blocos, papel). Nas
+    // skins animadas, a foto congelava o fundo do popup: sem ela, o lado
+    // Android desenha os brilhos lentos dele mesmo. Com preto puro, nada
+    // de foto: o fundo tem de ficar preto.
+    final oledNow =
+        widget.store.pureBlack &&
+        (_noteSkin.palette?.dark ?? cs.brightness == Brightness.dark);
+    if (!oledNow &&
+        popupWallpaper == null &&
+        widget.note.color == 0 &&
+        _noteSkin.staticBackground) {
       final pal = _noteSkin.palette;
       popupWallpaper = await writeSceneSnapshot(
         scene: _noteSkin.background.scene,
@@ -1498,6 +1508,40 @@ class _EditorPageState extends State<EditorPage>
     } else {
       _tool(value);
     }
+  }
+
+  /// Cola o texto copiado tratando Markdown: títulos viram "## ", listas
+  /// viram "- " e tarefas ficam prontas para marcar. Se a nota ainda não
+  /// tem título, o primeiro "# " vira o título.
+  Future<void> _pasteMarkdown() async {
+    var raw = '';
+    try {
+      raw = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
+    } catch (_) {
+      /* Sem área de transferência (ex.: testes). */
+    }
+    if (!mounted) return;
+    if (raw.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          duration: Duration(seconds: 2),
+          content: Text('Não tem texto copiado.'),
+        ),
+      );
+      return;
+    }
+    final md = markdownToNote(raw);
+    if (title.text.trim().isEmpty && md.title != null && md.title!.isNotEmpty) {
+      title.text = md.title!;
+    }
+    _insertText(md.body);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        duration: Duration(seconds: 2),
+        content: Text('Markdown colado'),
+      ),
+    );
   }
 
   /// Salva mudanças que não mexem no texto (proteção, rotina...).
@@ -1806,6 +1850,12 @@ class _EditorPageState extends State<EditorPage>
           'Ferramentas',
           [
             const _MenuAction('search', Icons.find_replace_rounded, 'Buscar e trocar'),
+            if (!checklist)
+              const _MenuAction(
+                'paste-md',
+                Icons.content_paste_go_rounded,
+                'Colar Markdown',
+              ),
             const _MenuAction('focus', Icons.fullscreen_rounded, 'Modo foco'),
             const _MenuAction('draw', Icons.brush_outlined, 'Desenhar'),
             _MenuAction(
@@ -1967,6 +2017,8 @@ class _EditorPageState extends State<EditorPage>
         _deleteTaskList();
       case 'sections':
         await _showSections();
+      case 'paste-md':
+        await _pasteMarkdown();
       case 'popup':
         await _openAsPopup();
       case 'home-shortcut':
@@ -4020,7 +4072,11 @@ class _EditorPageState extends State<EditorPage>
             // A cena animada da skin vira o fundo da nota (a dela ou a do
             // app, quando ela segue o app). Um véu da cor do tema mantém
             // o texto legível.
-            if (selectedWallpaper == null && noteColor == null)
+            if (selectedWallpaper == null &&
+                noteColor == null &&
+                !(widget.store.pureBlack &&
+                    (_noteSkin.palette?.dark ??
+                        Theme.of(context).brightness == Brightness.dark)))
               SkinSceneBackground(
                 skin: _noteSkin,
                 scrim: .5,
