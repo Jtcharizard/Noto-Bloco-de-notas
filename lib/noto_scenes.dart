@@ -1844,12 +1844,48 @@ Future<String?> writeSceneSnapshot({
   int height = 640,
 }) async {
   try {
+    final bytes = await _scenePng(
+      scene: scene,
+      t: .35,
+      accent: accent,
+      text: text,
+      surface: surface,
+      raised: raised,
+      muted: muted,
+      scrim: scrim,
+      width: width,
+      height: height,
+    );
+    if (bytes == null) return null;
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/noto_popup_scene.png');
+    await file.writeAsBytes(bytes, flush: true);
+    return file.path;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Uma cena animada da skin em PNG, no instante [t] do ciclo (0 a 1).
+Future<Uint8List?> _scenePng({
+  required SkinScene scene,
+  required double t,
+  required Color accent,
+  required Color text,
+  required Color surface,
+  required Color raised,
+  required Color muted,
+  required double scrim,
+  required int width,
+  required int height,
+}) async {
+  try {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     final size = Size(width.toDouble(), height.toDouble());
     SkinScenePainter(
       scene: scene,
-      t: .35,
+      t: t,
       accent: accent,
       text: text,
       surface: surface,
@@ -1869,16 +1905,57 @@ Future<String?> writeSceneSnapshot({
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
     if (data == null) return null;
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/noto_popup_scene.png');
-    await file.writeAsBytes(
-      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-      flush: true,
-    );
-    return file.path;
+    return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
   } catch (_) {
     return null;
   }
+}
+
+/// Quadros de uma cena animada da skin, para a nota popup se mexer de
+/// verdade: a janelinha nativa não roda o Flutter, então ela recebe uma
+/// volta do ciclo em imagens e toca em laço, com passagem suave entre
+/// elas. Devolve a lista de arquivos (vazia se não deu para pintar).
+Future<List<String>> writeSceneFrames({
+  required SkinScene scene,
+  required Color accent,
+  required Color text,
+  required Color surface,
+  required Color raised,
+  required Color muted,
+  double scrim = .5,
+  int frames = 12,
+  int width = 448,
+  int height = 400,
+}) async {
+  final out = <String>[];
+  try {
+    final dir = Directory(
+      '${(await getTemporaryDirectory()).path}/noto_popup_scene',
+    );
+    if (await dir.exists()) await dir.delete(recursive: true);
+    await dir.create(recursive: true);
+    for (var i = 0; i < frames; i++) {
+      final bytes = await _scenePng(
+        scene: scene,
+        t: i / frames,
+        accent: accent,
+        text: text,
+        surface: surface,
+        raised: raised,
+        muted: muted,
+        scrim: scrim,
+        width: width,
+        height: height,
+      );
+      if (bytes == null) continue;
+      final file = File('${dir.path}/quadro_${i.toString().padLeft(2, '0')}.png');
+      await file.writeAsBytes(bytes, flush: true);
+      out.add(file.path);
+    }
+  } catch (_) {
+    return const [];
+  }
+  return out.length >= 2 ? out : const [];
 }
 
 /// Fundo com a cena de uma skin, animado. Usado no editor com a skin da

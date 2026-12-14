@@ -1091,18 +1091,41 @@ class _EditorPageState extends State<EditorPage>
     );
   }
 
+  /// Largura do sumário: menor em tela estreita, para nunca esmagar o
+  /// texto da nota.
+  double _summaryWidth(BuildContext context) =>
+      (MediaQuery.sizeOf(context).width * .42).clamp(132.0, 174.0);
+
+  /// Sumário flutuante: em tela estreita (celular deitado, tela pequena)
+  /// ou com o teclado aberto, o painel passa por cima do texto em vez de
+  /// tomar a largura dele. Em tela larga ele fica encaixado na lateral.
+  bool _summaryFloats(BuildContext context) {
+    final media = MediaQuery.of(context);
+    return media.size.width < 520 || media.viewInsets.bottom > 0;
+  }
+
   /// Sumário da nota na lateral: os títulos (linhas com #) ficam à
-  /// direita do texto e um toque pula para o trecho.
-  Widget _summaryPanel(BuildContext context) {
+  /// direita do texto e um toque pula para o trecho. [floating] é a
+  /// versão que passa por cima do texto, com sombra.
+  Widget _summaryPanel(BuildContext context, {bool floating = false}) {
     final cs = Theme.of(context).colorScheme;
     final fg = editorTextColor ?? cs.onSurface;
     final sections = extractSections(body.text);
     return Container(
-      width: 178,
+      width: _summaryWidth(context),
       decoration: BoxDecoration(
-        color: cs.surface.withValues(alpha: .94),
+        color: cs.surface.withValues(alpha: floating ? .98 : .94),
         borderRadius: skinRadiusFor(_noteSkin, 14),
         border: Border.all(color: cs.outlineVariant),
+        boxShadow: floating
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: .18),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ]
+            : null,
       ),
       child: Column(
         children: [
@@ -1273,28 +1296,40 @@ class _EditorPageState extends State<EditorPage>
     // de fundo, com o véu claro por cima.
     var popupWallpaper = wallpaperArg;
     var popupDarkness = widget.note.wallpaperDarkness;
-    // Só tira uma foto da cena quando ela é parada (blocos, papel). Nas
-    // skins animadas, a foto congelava o fundo do popup: sem ela, o lado
-    // Android desenha os brilhos lentos dele mesmo. Com preto puro, nada
-    // de foto: o fundo tem de ficar preto.
+    // A cena da skin vira o fundo do popup (a mesma do editor). Cena
+    // parada (blocos, papel) vira uma foto só. Cena animada vira uma
+    // volta do ciclo em quadros, que o lado Android toca em laço: antes
+    // ela ficava de fora e a janelinha mostrava só um degradê parado.
+    // Com preto puro, nada de cena: o fundo tem de ficar preto.
+    var popupFrames = const <String>[];
     final oledNow =
         widget.store.pureBlack &&
         (_noteSkin.palette?.dark ?? cs.brightness == Brightness.dark);
-    if (!oledNow &&
-        popupWallpaper == null &&
-        widget.note.color == 0 &&
-        _noteSkin.staticBackground) {
+    if (!oledNow && popupWallpaper == null && widget.note.color == 0) {
       final pal = _noteSkin.palette;
-      popupWallpaper = await writeSceneSnapshot(
-        scene: _noteSkin.background.scene,
-        accent: pal?.accent ?? cs.primary,
-        text: pal?.text ?? cs.onSurface,
-        surface: pal?.surface ?? cs.surface,
-        raised: pal?.raised ?? cs.surfaceContainer,
-        muted: pal?.muted ?? cs.outline,
-        scrim: .5,
-      );
-      if (popupWallpaper != null) popupDarkness = .5;
+      if (_noteSkin.staticBackground) {
+        popupWallpaper = await writeSceneSnapshot(
+          scene: _noteSkin.background.scene,
+          accent: pal?.accent ?? cs.primary,
+          text: pal?.text ?? cs.onSurface,
+          surface: pal?.surface ?? cs.surface,
+          raised: pal?.raised ?? cs.surfaceContainer,
+          muted: pal?.muted ?? cs.outline,
+          scrim: .5,
+        );
+        if (popupWallpaper != null) popupDarkness = .5;
+      } else {
+        popupFrames = await writeSceneFrames(
+          scene: _noteSkin.background.scene,
+          accent: pal?.accent ?? cs.primary,
+          text: pal?.text ?? cs.onSurface,
+          surface: pal?.surface ?? cs.surface,
+          raised: pal?.raised ?? cs.surfaceContainer,
+          muted: pal?.muted ?? cs.outline,
+          scrim: .5,
+        );
+        if (popupFrames.isNotEmpty) popupDarkness = .25;
+      }
     }
     if (!mounted) return;
     final ok =
@@ -1306,6 +1341,10 @@ class _EditorPageState extends State<EditorPage>
           'fg': ink.toARGB32(),
           'accent': popupAccent.toARGB32(),
           'wallpaper': popupWallpaper,
+          // Quadros da cena animada e a duração de um ciclo dela: o
+          // popup toca os quadros no mesmo ritmo do editor.
+          'frames': popupFrames,
+          'sceneSeconds': _noteSkin.background.seconds,
           'wallpaperDarkness': popupDarkness,
           'fontTitle': NotoAppearance.familyAt(
             widget.note.titleFont ?? widget.note.font,
@@ -4341,7 +4380,9 @@ class _EditorPageState extends State<EditorPage>
                       ),
                     ),
                         ),
-                        if (summaryOpen && !focusMode)
+                        if (summaryOpen &&
+                            !focusMode &&
+                            !_summaryFloats(context))
                           Padding(
                             padding: const EdgeInsets.only(
                               right: 8,
@@ -4360,6 +4401,20 @@ class _EditorPageState extends State<EditorPage>
                 ],
               ),
             ),
+            // Tela estreita ou teclado aberto: o sumário flutua por cima
+            // do texto, com altura limitada, sem roubar a largura da nota.
+            if (summaryOpen && !focusMode && _summaryFloats(context))
+              Positioned(
+                top: MediaQuery.viewPaddingOf(context).top + kToolbarHeight + 8,
+                right: 8,
+                child: SizedBox(
+                  height: (MediaQuery.sizeOf(context).height * .42).clamp(
+                    190.0,
+                    360.0,
+                  ),
+                  child: _summaryPanel(context, floating: true),
+                ),
+              ),
             if (focusMode)
               Positioned(
                 top: 12,

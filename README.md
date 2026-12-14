@@ -43,6 +43,11 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
 
+## Novidades da v4.10.14
+
+- **Popup com a cena da skin, animada:** nas skins animadas, o popup só tinha os brilhos do Android, que pareciam um degradê parado. Agora o app pinta uma volta do ciclo da cena em 12 quadros e o popup toca esses quadros em laço, com passagem suave e no mesmo ritmo do editor. Cena parada (Brutalista, Caderno) continua como foto com movimento lento.
+- **Sumário que cabe na tela:** em tela larga ele segue encaixado na lateral, agora com largura de 132 a 174. Em tela estreita ou com o teclado aberto, ele vira uma gaveta flutuante por cima do texto, com sombra e altura limitada, para não esmagar a nota.
+
 ## Novidades da v4.10.13
 
 - **Popup se mexendo de verdade:** o fundo animado do cartão estava dentro de uma camada extra do Android, que podia não repassar os quadros; além disso, uma janela já aberta guardava a foto antiga e nunca mais mudava. Agora o fundo é o próprio desenho do cartão, o serviço pede um quadro novo 25 vezes por segundo e a janela refaz o fundo quando a skin, a cor ou a foto da nota mudam.
