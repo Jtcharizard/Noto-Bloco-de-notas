@@ -4498,9 +4498,26 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
   @override
   Widget build(BuildContext context) {
     final note = widget.note;
-    final cs = Theme.of(context).colorScheme;
+    // A folha mostra a cara desta nota, não a do app: usa a skin dela (a
+    // própria ou a que ela herda dos Ajustes) no fundo, no texto e no
+    // destaque. Sem isso, a folha que escolhe a cara da nota aparecia com
+    // o tema do app.
+    final theme = notoTheme(
+      widget.store,
+      Theme.of(context).brightness,
+      skinIndex: note.skin ?? widget.store.skin,
+    );
+    final cs = theme.colorScheme;
     final skin = NotoSkin.skinForNote(note.skin, widget.store.skin);
-    return SafeArea(
+    return Theme(
+      data: theme,
+      child: Material(
+        color: cs.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SafeArea(
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * .82,
         child: ListView(
@@ -4698,6 +4715,8 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
               onTap: _pickCover,
             ),
           ],
+        ),
+          ),
         ),
       ),
     );

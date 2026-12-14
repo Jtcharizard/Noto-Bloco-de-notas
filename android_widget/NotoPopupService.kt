@@ -18,7 +18,9 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
+import android.graphics.RadialGradient
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -929,17 +931,144 @@ class NotoPopupService : Service() {
     private fun skinStrokeWidth(p: Popup): Int =
         dp(p.skinBorder.toFloat()).coerceAtLeast(dp(1f))
 
-    /** Fundo do cartão: papel de parede da nota, ou a cor dela com os
-     * cantos e a borda da skin. */
+    /** Fundo do cartão: papel de parede da nota (que se mexe devagar), ou
+     * a cor dela com um brilho lento da skin, mais os cantos e a borda. */
     private fun cardBackground(p: Popup): Drawable {
         popupBackground(p)?.let { return it }
-        return GradientDrawable().apply {
-            setColor(p.bg)
+        // Sem foto: a cor da nota também se mexe, com dois brilhos bem
+        // lentos na cor de destaque e na cor do texto.
+        val stroke = GradientDrawable().apply {
+            setColor(Color.TRANSPARENT)
             cornerRadius = (dp(20f) * p.skinRadius).toFloat()
             setStroke(
                 skinStrokeWidth(p),
                 Color.argb(60, Color.red(p.fg), Color.green(p.fg), Color.blue(p.fg)),
             )
+        }
+        return object : LayerDrawable(arrayOf(SkinGlowDrawable(p), stroke)) {
+            override fun getIntrinsicWidth() = -1
+            override fun getIntrinsicHeight() = -1
+            override fun getMinimumWidth() = 0
+            override fun getMinimumHeight() = 0
+        }
+    }
+
+    /**
+     * Fundo animado do cartão quando a nota não tem papel de parede: dois
+     * brilhos suaves (cor de destaque e cor do texto) andam bem devagar
+     * por cima da cor da nota, com um zoom leve. Tudo desenhado pelo
+     * Android, sem Flutter dentro da janela. Skin de sombra dura
+     * (pixel/brutal) fica chapada, porque ali o desenho é reto.
+     */
+    private inner class SkinGlowDrawable(private val p: Popup) : Drawable(), Runnable {
+        private val basePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val clip = Path()
+        private val round = RectF()
+        private var start = 0L
+        private var lastFrame = 0L
+        private var glowRadius = 0f
+        private var accentGlow: RadialGradient? = null
+        private var textGlow: RadialGradient? = null
+
+        /** Cor com outra transparência (o brilho precisa sumir na borda). */
+        private fun fade(color: Int, alpha: Int): Int =
+            Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
+
+        /** Refaz os degradês só quando o tamanho do cartão muda. */
+        private fun prepare(radius: Float) {
+            if (radius == glowRadius) return
+            glowRadius = radius
+            accentGlow = RadialGradient(
+                0f, 0f, radius,
+                intArrayOf(fade(p.accent, 130), fade(p.accent, 0)),
+                floatArrayOf(0f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+            textGlow = RadialGradient(
+                0f, 0f, radius,
+                intArrayOf(fade(p.fg, 55), fade(p.fg, 0)),
+                floatArrayOf(0f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+
+        override fun draw(canvas: Canvas) {
+            val b = bounds
+            if (b.isEmpty) return
+            val w = b.width().toFloat()
+            val h = b.height().toFloat()
+            val radius = (dp(20f) * p.skinRadius).toFloat()
+            round.set(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat())
+            clip.reset()
+            clip.addRoundRect(round, radius, radius, Path.Direction.CW)
+            canvas.save()
+            canvas.clipPath(clip)
+            basePaint.color = p.bg
+            canvas.drawRect(round, basePaint)
+            if (p.skinHardShadow) {
+                // Skin chapada: sem brilho e sem movimento.
+                canvas.restore()
+                return
+            }
+            val now = SystemClock.uptimeMillis()
+            if (start == 0L) start = now
+            val phase = ((now - start) % LOOP_MS).toFloat() / LOOP_MS
+            val big = maxOf(w, h) * .72f
+            prepare(big)
+            // Os dois brilhos passeiam em voltas longas e fora de fase,
+            // para o fundo nunca repetir o mesmo desenho.
+            val ax = w * (.26f + .20f * (1f - cos(phase * TWO_PI)) / 2f)
+            val ay = h * (.24f + .18f * (1f - sin(phase * TWO_PI + 1.1f)) / 2f)
+            val bx = w * (.78f - .16f * (1f - cos(phase * TWO_PI + 2.2f)) / 2f)
+            val by = h * (.80f - .16f * (1f - sin(phase * TWO_PI + .4f)) / 2f)
+            val zoom = 1.02f + .10f * (1f - cos(phase * TWO_PI)) / 2f
+            canvas.save()
+            canvas.translate(b.left + ax, b.top + ay)
+            canvas.scale(zoom, zoom)
+            glowPaint.shader = accentGlow
+            canvas.drawCircle(0f, 0f, big, glowPaint)
+            canvas.restore()
+            canvas.save()
+            canvas.translate(b.left + bx, b.top + by)
+            glowPaint.shader = textGlow
+            canvas.drawCircle(0f, 0f, big * .85f, glowPaint)
+            canvas.restore()
+            canvas.restore()
+            // ~25 quadros por segundo: lento e sem esquentar o celular.
+            if (now - lastFrame >= FRAME_MS - 2) {
+                lastFrame = now
+                scheduleSelf(this, now + FRAME_MS)
+            }
+        }
+
+        /** Quadro pedido por [scheduleSelf]: só manda o cartão se redesenhar. */
+        override fun run() {
+            invalidateSelf()
+        }
+
+        override fun setAlpha(alpha: Int) {
+            basePaint.alpha = alpha
+            glowPaint.alpha = alpha
+        }
+
+        override fun setColorFilter(colorFilter: ColorFilter?) {
+            basePaint.colorFilter = colorFilter
+        }
+
+        @Suppress("DEPRECATION")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+
+        override fun setVisible(visible: Boolean, restart: Boolean): Boolean {
+            val changed = super.setVisible(visible, restart)
+            if (visible) {
+                start = 0L
+                lastFrame = 0L
+                scheduleSelf(this, SystemClock.uptimeMillis() + 16)
+            } else {
+                unscheduleSelf(this)
+            }
+            return changed
         }
     }
 

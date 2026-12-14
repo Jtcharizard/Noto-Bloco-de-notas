@@ -43,6 +43,11 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
 
+## Novidades da v4.10.11
+
+- **Popup se mexe mesmo sem papel de parede:** antes, só a foto da nota ganhava o movimento lento; nota sem foto ficava parada. Agora a cor da nota recebe dois brilhos suaves (a cor de destaque e a cor do texto) que passeiam bem devagar, com um zoom leve. Continua desenhado pelo Android, sem Flutter dentro da janela, e para quando a janela é minimizada.
+- **Aparência da nota com o tema da nota:** a folha que escolhe a cara da nota aparecia com o tema do app. Agora ela usa a skin da própria nota (a dela ou a que ela herda dos Ajustes) no fundo, no texto e no destaque, igual ao editor.
+
 ## Novidades da v4.10.10
 
 - **Fundo do popup em movimento:** a janelinha flutuante não mostra mais a cena parada. O papel de parede ganha um zoom e um deslocamento bem lentos, desenhados pelo próprio Android. Não abre uma segunda tela do Flutter, então não pesa na memória e para de se mexer quando a janela é minimizada.
