@@ -17,7 +17,7 @@ jobs:
       - name: Baixar projeto
         uses: actions/checkout@v5
 
-      - name: Extrair Noto 4.10.9 do ZIP
+      - name: Extrair Noto 4.10.10 do ZIP
         if: true
         run: |
           set -euo pipefail
