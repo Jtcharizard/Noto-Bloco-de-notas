@@ -83,6 +83,12 @@ class NotoPopupService : Service() {
         var skinBorder: Double = 1.0,
         var skinHardShadow: Boolean = false,
     ) {
+        /** Skin com que o fundo foi montado: se não muda, o fundo animado
+         * continua rodando em vez de recomeçar a cada atualização. */
+        val skinSignature: String
+            get() = "$skinRadius/$skinBorder/$skinHardShadow"
+        var drawnSkin: String? = null
+
         lateinit var root: FrameLayout
         lateinit var card: LinearLayout
         lateinit var expandBtn: TextView
@@ -299,6 +305,7 @@ class NotoPopupService : Service() {
             // Skin com sombra dura (pixel/brutal): sem elevação suave, só
             // a borda grossa — igual ao card na tela inicial.
             elevation = if (p.skinHardShadow) 0f else dp(10f).toFloat()
+            p.drawnSkin = p.skinSignature
             setPadding(dp(4f), dp(4f), dp(4f), dp(10f))
         }
 
@@ -1075,7 +1082,12 @@ class NotoPopupService : Service() {
     /** Reaplica os cantos, a borda e a sombra da skin num cartão já
      * desenhado (quando a skin muda com a janela aberta). */
     private fun applySkin(p: Popup) {
+        // O app manda a skin em toda atualização do popup. Se ela é a
+        // mesma, o fundo não é refeito: trocar o desenho reiniciaria o
+        // movimento lento a cada atualização e a janela pareceria parada.
+        if (p.drawnSkin == p.skinSignature) return
         p.card.background = cardBackground(p)
+        p.drawnSkin = p.skinSignature
         p.card.elevation = if (p.skinHardShadow) 0f else dp(10f).toFloat()
     }
 
