@@ -75,8 +75,10 @@ class _EditorPageState extends State<EditorPage>
   final List<NotoTable> tables = [];
   final List<Map<String, dynamic>> codeBlocks = [];
 
-  /// Fotos da nota (note.editor['photos']): cartões logo depois do texto.
+  /// Fotos da nota (note.editor['photos']): cada uma tem um marcador
+  /// no texto e aparece no ponto em que foi inserida.
   final List<String> photos = [];
+  String _lastBodyText = '';
   final List<String> undoStack = [];
   final List<String> redoStack = [];
   TextAlign alignment = TextAlign.left;
@@ -129,6 +131,7 @@ class _EditorPageState extends State<EditorPage>
       restoringEditor = true;
       title.text = widget.note.title;
       body.restore(widget.note.body, const [], 0);
+      _lastBodyText = body.text;
       tableEpoch++;
       restoringEditor = false;
       setState(() {});
@@ -183,6 +186,14 @@ class _EditorPageState extends State<EditorPage>
     photos.addAll(
       ((metadata['photos'] as List?) ?? const []).map((e) => e.toString()),
     );
+    // Notas da 4.10.15 guardavam as fotos só na lista, sem marcador no
+    // texto: põe os marcadores no fim para elas continuarem aparecendo.
+    final markerCount = notoPhotoMarker.allMatches(body.text).length;
+    if (markerCount < photos.length) {
+      final missing = photos.length - markerCount;
+      final markers = List.filled(missing, notoPhotoMarker).join('\n');
+      body.text = body.text.isEmpty ? markers : '${body.text}\n$markers';
+    }
     tables.addAll(
       ((metadata['tables'] as List?) ?? []).map(
         (e) => NotoTable.fromJson(Map<String, dynamic>.from(e as Map)),
@@ -209,6 +220,7 @@ class _EditorPageState extends State<EditorPage>
     body.selection = TextSelection.collapsed(
       offset: ((metadata['cursor'] as int?) ?? 0).clamp(0, body.text.length),
     );
+    _lastBodyText = body.text;
     lastSnapshot = _snapshot();
     title.addListener(_editorChanged);
     body.addListener(_editorChanged);
@@ -294,6 +306,7 @@ class _EditorPageState extends State<EditorPage>
 
   void _editorChanged() {
     if (restoringEditor || !mounted) return;
+    _syncPhotosWithText();
     final typed = title.text.length + body.text.length;
     if (typed > _titleChars + _bodyChars) {
       if (title.text.length > _titleChars) _lastTypedField = 1;
@@ -415,6 +428,7 @@ class _EditorPageState extends State<EditorPage>
       ..addAll(
         ((data['photos'] as List?) ?? const []).map((e) => e.toString()),
       );
+    _lastBodyText = body.text;
     alignment = TextAlign.values[data['align'] as int];
     tableEpoch++;
     restoringEditor = false;
@@ -435,12 +449,12 @@ class _EditorPageState extends State<EditorPage>
   }
 
   String get fullText => [
-    body.text,
+    stripPhotoMarkers(body.text),
     ...tables.map((t) => t.plainText),
     ...codeBlocks.map((c) => c['text'] as String),
   ].where((s) => s.isNotEmpty).join('\n\n');
   String get fullMarkdown => [
-    body.text,
+    stripPhotoMarkers(body.text),
     ...tables.map((t) => t.markdown),
     ...codeBlocks.map((c) => '```${c['language']}\n${c['text']}\n```'),
   ].where((s) => s.isNotEmpty).join('\n\n');
@@ -1333,7 +1347,7 @@ class _EditorPageState extends State<EditorPage>
         await _shortcutChannel.invokeMethod<bool>('openPopup', {
           'id': widget.note.id,
           'title': widget.note.title,
-          'body': widget.note.body,
+          'body': stripPhotoMarkers(widget.note.body),
           'bg': noteColor.toARGB32(),
           'fg': ink.toARGB32(),
           'accent': popupAccent.toARGB32(),
@@ -2623,11 +2637,13 @@ class _EditorPageState extends State<EditorPage>
 
   String get _countableText => body.text
       .replaceAll(RegExp(r'^\s*(?:[-*]\s*)?\[[ xX]\]', multiLine: true), '')
+      .replaceAll(notoPhotoMarker, '')
       .trim();
   int get words => _countableText.isEmpty
       ? 0
       : _countableText.split(RegExp(r'\s+')).length;
-  int get characters => body.text.characters.length;
+  int get characters =>
+      body.text.replaceAll(notoPhotoMarker, '').characters.length;
   int get readingMinutes => words == 0 ? 0 : ((words + 199) ~/ 200);
 
   Color? get editorTextColor {
@@ -3447,24 +3463,103 @@ class _EditorPageState extends State<EditorPage>
     setState(() {});
   }
 
-  /// Pega uma foto da galeria e guarda na nota: ela aparece como cartão
-  /// logo depois do texto, junto com as outras fotos da nota.
+  /// Pega uma foto da galeria e põe no ponto do cursor, entre os
+  /// parágrafos, como um cartão no meio do texto.
   Future<void> _addPhoto() async {
     final path = await pickPersistentImage('notafoto');
     if (path == null || !mounted) return;
+    final text = body.text;
+    final selection = body.selection;
+    final at = selection.isValid
+        ? selection.extentOffset.clamp(0, text.length)
+        : text.length;
+    final before = text.substring(0, at);
+    final after = text.substring(at);
+    final prefix = before.isEmpty || before.endsWith('\n') ? '' : '\n';
+    final suffix = after.isEmpty || after.startsWith('\n') ? '' : '\n';
+    final insertion = '$prefix$notoPhotoMarker$suffix';
     setState(() => photos.add(path));
+    body.value = TextEditingValue(
+      text: before + insertion + after,
+      selection: TextSelection.collapsed(
+        offset: at + insertion.length + (after.startsWith('\n') ? 1 : 0),
+      ),
+    );
     _editorChanged();
     await widget.store.save();
   }
 
+  /// Apaga a foto pelo X do cartão: tira o marcador do texto e a foto
+  /// da lista (e o arquivo do aparelho).
   Future<void> _removePhoto(String path) async {
-    setState(() => photos.remove(path));
+    final index = photos.indexOf(path);
+    if (index < 0) return;
+    final text = body.text;
+    final all = notoPhotoMarker.allMatches(text).toList();
+    if (index >= all.length) {
+      photos.removeAt(index);
+      FileCache.forget(path);
+      File(path).delete().then((_) {}, onError: (Object _) {});
+      _editorChanged();
+      await widget.store.save();
+      return;
+    }
+    final match = all[index];
+    var start = match.start;
+    var end = match.end;
+    // Marcador sozinho na linha: tira também a quebra de linha que sobrou.
+    if (start > 0 &&
+        text[start - 1] == '\n' &&
+        (end == text.length || text[end] == '\n')) {
+      start--;
+    } else if (end < text.length && text[end] == '\n') {
+      end++;
+    }
+    final next = text.replaceRange(start, end, '');
+    body.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(
+        offset: start.clamp(0, next.length),
+      ),
+    );
     _editorChanged();
-    FileCache.forget(path);
-    try {
-      await File(path).delete();
-    } catch (_) {}
     await widget.store.save();
+  }
+
+  /// Mantém a lista de fotos igual aos marcadores do texto: apagar o
+  /// marcador com o teclado tira a foto da nota e do aparelho.
+  void _syncPhotosWithText() {
+    final text = body.text;
+    final count = notoPhotoMarker.allMatches(text).length;
+    if (count >= photos.length) {
+      _lastBodyText = text;
+      return;
+    }
+    final old = _lastBodyText;
+    var a = 0;
+    while (a < old.length && a < text.length && old[a] == text[a]) {
+      a++;
+    }
+    var oldEnd = old.length;
+    var newEnd = text.length;
+    while (oldEnd > a && newEnd > a && old[oldEnd - 1] == text[newEnd - 1]) {
+      oldEnd--;
+      newEnd--;
+    }
+    final first = notoPhotoMarker.allMatches(old.substring(0, a)).length;
+    final removed = notoPhotoMarker
+        .allMatches(old.substring(a, oldEnd))
+        .length;
+    if (removed > 0 && first < photos.length) {
+      final last = (first + removed).clamp(0, photos.length);
+      final gone = photos.sublist(first, last);
+      photos.removeRange(first, last);
+      for (final path in gone) {
+        FileCache.forget(path);
+        File(path).delete().then((_) {}, onError: (Object _) {});
+      }
+    }
+    _lastBodyText = text;
   }
 
   /// Tela cheia com a foto, com pinça para dar zoom.
@@ -3503,79 +3598,55 @@ class _EditorPageState extends State<EditorPage>
     );
   }
 
-  /// Cartões das fotos da nota, abaixo do texto.
-  Widget _photosSection(BuildContext context) {
+  /// Cartão da foto desenhado no meio do texto, no lugar do marcador.
+  Widget _photoInline(BuildContext context, String path) {
     final cs = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(top: 4, bottom: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.photo_library_outlined,
-                size: 16,
-                color: cs.onSurface.withValues(alpha: .6),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                photos.length == 1 ? '1 foto' : '${photos.length} fotos',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: cs.onSurface.withValues(alpha: .7),
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: SizedBox(
+        width: double.infinity,
+        height: 200,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: () => _viewPhoto(path),
+                child: ClipRRect(
+                  borderRadius: skinRadiusFor(_noteSkin, 12),
+                  child: Container(
+                    color: Colors.black.withValues(alpha: .06),
+                    child: FileCache.exists(path)
+                        ? Image.file(File(path), fit: BoxFit.cover)
+                        : Center(
+                            child: Text(
+                              'Foto não encontrada no aparelho',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: cs.onSurface.withValues(alpha: .7),
+                              ),
+                            ),
+                          ),
+                  ),
                 ),
               ),
-            ],
-          ),
-          for (final path in photos)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Stack(
-                children: [
-                  GestureDetector(
-                    onTap: () => _viewPhoto(path),
-                    child: ClipRRect(
-                      borderRadius: skinRadiusFor(_noteSkin, 12),
-                      child: Container(
-                        width: double.infinity,
-                        constraints: const BoxConstraints(maxHeight: 300),
-                        color: Colors.black.withValues(alpha: .06),
-                        child: FileCache.exists(path)
-                            ? Image.file(File(path), fit: BoxFit.cover)
-                            : Padding(
-                                padding: const EdgeInsets.all(18),
-                                child: Text(
-                                  'Foto não encontrada no aparelho',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: cs.onSurface.withValues(alpha: .7),
-                                  ),
-                                ),
-                              ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: Material(
-                      color: Colors.black54,
-                      shape: const CircleBorder(),
-                      child: IconButton(
-                        tooltip: 'Apagar foto',
-                        iconSize: 18,
-                        icon: const Icon(Icons.close_rounded, color: Colors.white),
-                        onPressed: () => _removePhoto(path),
-                      ),
-                    ),
-                  ),
-                ],
+            ),
+            Positioned(
+              top: 6,
+              right: 6,
+              child: Material(
+                color: Colors.black54,
+                shape: const CircleBorder(),
+                child: IconButton(
+                  tooltip: 'Apagar foto',
+                  iconSize: 18,
+                  icon: const Icon(Icons.close_rounded, color: Colors.white),
+                  onPressed: () => _removePhoto(path),
+                ),
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -4159,6 +4230,10 @@ class _EditorPageState extends State<EditorPage>
     );
     final fg = editorTextColor;
     final cs = Theme.of(context).colorScheme;
+    // Cada marcador de foto no texto vira o cartão da foto na hora de
+    // desenhar: por isso a foto aparece no ponto em que foi inserida.
+    body.photoPaths = photos;
+    body.photoBuilder = _photoInline;
     // Largura da linha dos separadores ("---" vira uma linha de verdade).
     body.dividerWidth = MediaQuery.sizeOf(context).width - 72;
     body.dividerColor = (fg ?? cs.onSurface).withValues(alpha: .45);
@@ -4468,8 +4543,6 @@ class _EditorPageState extends State<EditorPage>
                                           _vivoOverlay(context, bodyFamily),
                                         ],
                                       ),
-                                      if (photos.isNotEmpty)
-                                        _photosSection(context),
                                       for (final code in codeBlocks)
                                         NotoCodeBlock(
                                           key: ValueKey(

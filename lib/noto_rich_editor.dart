@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'noto_models.dart';
+
 Map<String, dynamic> copyEditor(Map<String, dynamic> value) =>
     Map<String, dynamic>.from(jsonDecode(jsonEncode(value)) as Map);
 
@@ -104,6 +106,11 @@ class NotoRichController extends TextEditingController {
   Color dividerColor = const Color(0x73808080);
   static final RegExp _dividerLine = RegExp(r'^---$', multiLine: true);
 
+  /// Fotos no meio do texto: cada marcador (U+FFFC) vira um widget
+  /// desenhado por [photoBuilder], na ordem em que aparece no texto.
+  List<String> photoPaths = const [];
+  Widget Function(BuildContext context, String path)? photoBuilder;
+
   @override
   TextSpan buildTextSpan({
     required BuildContext context,
@@ -128,10 +135,34 @@ class NotoRichController extends TextEditingController {
         dividers.add(m.start);
       }
     }
+    final markers = <int>[];
+    for (var i = 0; i < text.length; i++) {
+      if (text[i] == notoPhotoMarker) {
+        markers.add(i);
+        points
+          ..add(i)
+          ..add(i + 1);
+      }
+    }
     final sorted = points.toList()..sort();
-    final spans = <TextSpan>[];
+    final spans = <InlineSpan>[];
     for (var i = 0; i < sorted.length - 1; i++) {
       final start = sorted[i], end = sorted[i + 1];
+      if (end == start + 1 && markers.contains(start)) {
+        // O marcador vira o cartão da foto, no meio dos parágrafos.
+        final at = markers.indexOf(start);
+        final path = at < photoPaths.length ? photoPaths[at] : null;
+        final builder = photoBuilder;
+        spans.add(
+          path == null || builder == null
+              ? const WidgetSpan(child: SizedBox.shrink())
+              : WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: builder(context, path),
+                ),
+        );
+        continue;
+      }
       final attributes = <String, dynamic>{};
       for (final mark in marks) {
         if ((mark['start'] as int) <= start && (mark['end'] as int) >= end) {

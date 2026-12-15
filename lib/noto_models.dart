@@ -189,6 +189,18 @@ String foldForSearch(String input) {
   return buffer.toString();
 }
 
+/// Marcador de foto dentro do texto da nota (o caractere U+FFFC, um só).
+/// O editor troca esse caractere pelo cartão da foto no ponto em que ele
+/// está no texto; o resto do app não deve mostrar o marcador.
+const String notoPhotoMarker = '\uFFFC';
+
+/// Texto sem os marcadores de foto (para exportar, compartilhar e prévia).
+String stripPhotoMarkers(String text) => text
+    .split('\n')
+    .where((line) => line.trim() != notoPhotoMarker)
+    .join('\n')
+    .replaceAll(notoPhotoMarker, '');
+
 class NotoTemplate {
   NotoTemplate({
     required this.id,

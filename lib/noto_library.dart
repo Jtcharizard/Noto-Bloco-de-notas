@@ -1002,7 +1002,8 @@ Future<void> exportAllNotes(AppStore store, {String? onlyFolder}) async {
     buffer
       ..writeln('_${meta.join(' · ')}_')
       ..writeln();
-    if (note.body.trim().isNotEmpty) buffer.writeln(note.body.trim());
+    final bodyText = stripPhotoMarkers(note.body).trim();
+    if (bodyText.isNotEmpty) buffer.writeln(bodyText);
     for (final table in (note.editor['tables'] as List?) ?? const []) {
       buffer
         ..writeln()

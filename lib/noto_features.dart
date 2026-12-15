@@ -64,7 +64,7 @@ int countDoneTasks(String body) => body
     .length;
 
 /// Texto corrido para cards, widget e notificações: troca marcações por símbolos.
-String readablePreview(String body) => body
+String readablePreview(String body) => stripPhotoMarkers(body)
     .split('\n')
     .map((line) {
       final task = _taskLine.firstMatch(line);

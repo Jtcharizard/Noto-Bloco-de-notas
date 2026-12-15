@@ -43,6 +43,10 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
 
+## Novidades da v4.10.16
+
+- **Foto no meio do texto:** "Foto na nota" agora coloca a imagem no ponto do cursor, entre os parágrafos, em vez de juntar todas no fim. O cartão continua com toque para ver em tela cheia (com zoom) e X para apagar. Apagar o marcador com o teclado também tira a foto. Notas salvas na 4.10.15 mantêm as fotos, agora no fim do texto.
+
 ## Novidades da v4.10.15
 
 - **Fotos na nota:** o menu da nota ganhou "Foto na nota". A imagem escolhida na galeria aparece como cartão logo depois do texto, com toque para ver em tela cheia (com zoom) e X para apagar — o arquivo também sai do aparelho. A nota guarda as fotos junto das outras informações dela, então elas voltam quando a nota é reaberta.
