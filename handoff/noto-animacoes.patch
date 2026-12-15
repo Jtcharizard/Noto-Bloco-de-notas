@@ -1,0 +1,61 @@
+--- lib/noto_editor.dart (original)
++++ lib/noto_editor.dart (animacoes)
+@@ -100,6 +100,7 @@
+   final ValueNotifier<double> _bgIntensity = ValueNotifier(.25);
+   Timer? _bgDecay;
+   int _lastBodyLength = 0;
++  String _lastBodyText = '';
+ 
+   @override
+   void initState() {
+@@ -193,6 +194,7 @@
+     _slashBase = body.text;
+     body.addListener(_watchSlash);
+     _lastBodyLength = body.text.length;
++    _lastBodyText = body.text;
+     body.addListener(_watchTyping);
+     _loadEditorPreferences();
+     WidgetsBinding.instance.addPostFrameCallback((_) {
+@@ -2134,30 +2136,44 @@
+   /// parar acalma até a respiração. Palavra ligada à cena
+   /// ("tempestade" na Chuva) joga a intensidade no auge.
+   void _watchTyping() {
+-    final length = body.text.length;
++    final text = body.text;
++    final length = text.length;
++    final changed = text != _lastBodyText;
+     final delta = length - _lastBodyLength;
+     _lastBodyLength = length;
+-    if (restoringEditor || !widget.store.livingBackground || delta == 0) {
++    _lastBodyText = text;
++    if (restoringEditor || !widget.store.livingBackground || !changed) {
+       return;
+     }
+-    var level = _bgIntensity.value + .05 + delta.abs().clamp(0, 12) * .012;
++    final edited = delta.abs().clamp(1, 18).toDouble();
++    var level = .48 + edited * .027;
++    level = level.clamp(.48, .94).toDouble();
+     final cursor = body.selection.isValid
+         ? body.selection.extentOffset.clamp(0, length).toInt()
+         : length;
+-    final start = (cursor - 48).clamp(0, cursor).toInt();
++    final start = (cursor - 64).clamp(0, cursor).toInt();
+     if (sceneKeywordHit(
+       _noteSkin.background.scene,
+-      body.text.substring(start, cursor),
++      text.substring(start, cursor),
+     )) {
+       level = 1;
+     }
+-    _bgIntensity.value = level.clamp(0.0, 1.0).toDouble();
++    _bgIntensity.value = level;
+     _bgDecay?.cancel();
+-    _bgDecay = Timer.periodic(const Duration(milliseconds: 120), (timer) {
+-      final next = _bgIntensity.value + (.25 - _bgIntensity.value) * .09;
+-      if ((next - .25).abs() < .01) {
++    _bgDecay = Timer.periodic(const Duration(milliseconds: 100), (timer) {
++      final next = _bgIntensity.value + (.25 - _bgIntensity.value) * .12;
++      if ((next - .25).abs() < .008) {
+         _bgIntensity.value = .25;
+         timer.cancel();
+       } else {
