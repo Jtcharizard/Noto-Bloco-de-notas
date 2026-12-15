@@ -62,6 +62,52 @@ void main() {
       expect(vault.title, 'Mercado');
     });
 
+    test('foto no meio do texto volta no mesmo ponto depois do popup', () {
+      final n = Note(
+        id: 'p',
+        title: 'Viagem',
+        body: 'Antes\n$notoPhotoMarker\nDepois',
+        updatedAt: DateTime(2026, 12, 1, 10),
+        editor: {
+          'photos': ['/tmp/a.jpg'],
+        },
+      );
+      final shown = popupDisplayBody(n.body);
+      expect(shown, 'Antes\n[foto]\nDepois');
+      expect(shown.contains(notoPhotoMarker), isFalse);
+      final changed = applyPopupEditsTo([n], {
+        'p': {
+          'title': 'Viagem',
+          'body': 'Antes\n[foto]\nDepois\nFim',
+          'at': DateTime(2026, 12, 1, 11).millisecondsSinceEpoch,
+        },
+      });
+      expect(changed, ['p']);
+      expect(n.body, 'Antes\n$notoPhotoMarker\nDepois\nFim');
+      expect(n.editor['photos'], ['/tmp/a.jpg']);
+    });
+
+    test('apagar "[foto]" no popup tira a foto da lista', () {
+      final n = Note(
+        id: 'p',
+        title: 'Viagem',
+        body: '$notoPhotoMarker\nMeio\n$notoPhotoMarker',
+        updatedAt: DateTime(2026, 12, 1, 10),
+        editor: {
+          'photos': ['/tmp/a.jpg', '/tmp/b.jpg'],
+        },
+      );
+      applyPopupEditsTo([n], {
+        'p': {
+          'title': 'Viagem',
+          'body': '$notoPhotoPlaceholder\nMeio',
+          'at': DateTime(2026, 12, 1, 11).millisecondsSinceEpoch,
+        },
+      });
+      expect(n.body, '$notoPhotoMarker\nMeio');
+      expect(n.editor['photos'], ['/tmp/a.jpg']);
+    });
+
     test('tabela, código e cofre não viram popup', () {
       expect(canBePopup(note('a')), isTrue);
       expect(canBePopup(note('a', locked: true)), isFalse);

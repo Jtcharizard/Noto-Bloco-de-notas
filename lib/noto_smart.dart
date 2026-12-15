@@ -334,12 +334,28 @@ List<String> applyPopupEditsTo(List<Note> notes, Map<String, dynamic> edits) {
       (edit['at'] as num?)?.toInt() ?? 0,
     );
     final title = edit['title'] as String? ?? note.title;
-    final body = edit['body'] as String? ?? note.body;
+    final rawBody = edit['body'] as String?;
+    // A janela popup mostra "[foto]" no lugar do marcador: volta a ser
+    // marcador, para a foto continuar no mesmo ponto do texto.
+    final body = rawBody == null ? note.body : popupBodyToNote(rawBody);
     if (!at.isAfter(note.updatedAt)) continue;
     if (title == note.title && body == note.body) continue;
     if (body != note.body) {
       // Os estilos marcam trechos do texto antigo: com texto novo, saem.
-      note.editor = Map<String, dynamic>.from(note.editor)..remove('styles');
+      final next = Map<String, dynamic>.from(note.editor)..remove('styles');
+      // Foto cujo "[foto]" foi apagado no popup sai da lista da nota.
+      final gone = removedPhotoIndexes(note.body, body);
+      if (gone.isNotEmpty) {
+        final goneSet = gone.toSet();
+        final photos = ((note.editor['photos'] as List?) ?? const [])
+            .map((e) => e.toString())
+            .toList();
+        next['photos'] = [
+          for (var i = 0; i < photos.length; i++)
+            if (!goneSet.contains(i)) photos[i],
+        ];
+      }
+      note.editor = next;
     }
     note.title = title;
     note.body = body;

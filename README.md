@@ -43,6 +43,11 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
 
+## Novidades da v4.10.18
+
+- **Foto no lugar certo depois da nota popup:** a janela popup mostrava o texto sem os marcadores das fotos, e ao salvar as fotos perdiam o lugar no texto. Agora cada foto aparece como "[foto]" na janela; ao voltar para o app, ela continua no mesmo ponto. Se o "[foto]" for apagado na janela, a foto sai da nota.
+- **Foto inteira na nota:** o cartão da foto cortava as imagens para caber numa altura fixa. Agora a altura do cartão acompanha o formato da foto, e a imagem aparece inteira.
+
 ## Novidades da v4.10.17
 
 - **Foto no meio do texto, agora no lugar certo:** o cartão da foto não abria espaço entre as linhas e ficava por cima do texto seguinte, com o campo cortado. Agora a linha cresce para caber a foto, e o toque para ver em tela cheia e o X funcionam de verdade.

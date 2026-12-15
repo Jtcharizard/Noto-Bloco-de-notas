@@ -136,6 +136,9 @@ class _EditorPageState extends State<EditorPage>
       restoringEditor = true;
       title.text = widget.note.title;
       body.restore(widget.note.body, const [], 0);
+      // Foto cujo marcador sumiu no popup sai da nota aqui (e o arquivo
+      // só é apagado quando nenhuma versão do texto precisa mais dele).
+      _syncPhotosWithText();
       _lastBodyText = body.text;
       tableEpoch++;
       restoringEditor = false;
@@ -1363,7 +1366,7 @@ class _EditorPageState extends State<EditorPage>
         await _shortcutChannel.invokeMethod<bool>('openPopup', {
           'id': widget.note.id,
           'title': widget.note.title,
-          'body': stripPhotoMarkers(widget.note.body),
+          'body': popupDisplayBody(widget.note.body),
           'bg': noteColor.toARGB32(),
           'fg': ink.toARGB32(),
           'accent': popupAccent.toARGB32(),
@@ -3662,57 +3665,12 @@ class _EditorPageState extends State<EditorPage>
   }
 
   /// Cartão da foto desenhado no meio do texto, no lugar do marcador.
-  Widget _photoInline(BuildContext context, String path) {
-    final cs = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: SizedBox(
-        width: double.infinity,
-        height: 200,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: GestureDetector(
-                onTap: () => _viewPhoto(path),
-                child: ClipRRect(
-                  borderRadius: skinRadiusFor(_noteSkin, 12),
-                  child: Container(
-                    color: Colors.black.withValues(alpha: .06),
-                    child: FileCache.exists(path)
-                        ? Image.file(File(path), fit: BoxFit.cover)
-                        : Center(
-                            child: Text(
-                              'Foto não encontrada no aparelho',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: cs.onSurface.withValues(alpha: .7),
-                              ),
-                            ),
-                          ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 6,
-              right: 6,
-              child: Material(
-                color: Colors.black54,
-                shape: const CircleBorder(),
-                child: IconButton(
-                  tooltip: 'Apagar foto',
-                  iconSize: 18,
-                  icon: const Icon(Icons.close_rounded, color: Colors.white),
-                  onPressed: () => _removePhoto(path),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _photoInline(BuildContext context, String path) => _InlinePhoto(
+        path: path,
+        radius: skinRadiusFor(_noteSkin, 12),
+        onTap: () => _viewPhoto(path),
+        onRemove: () => _removePhoto(path),
+      );
 
   /// O desenho da nota, no topo do conteúdo: toca para desenhar de novo.
   Widget _drawingPreview() {
@@ -5269,6 +5227,128 @@ class _NoteSkinGallery extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Cartão de uma foto no meio do texto: mostra a foto inteira, com a
+/// altura certa para a largura da nota e o formato da imagem.
+class _InlinePhoto extends StatefulWidget {
+  const _InlinePhoto({
+    required this.path,
+    required this.radius,
+    required this.onTap,
+    required this.onRemove,
+  });
+
+  final String path;
+  final BorderRadius radius;
+  final VoidCallback onTap;
+  final VoidCallback onRemove;
+
+  @override
+  State<_InlinePhoto> createState() => _InlinePhotoState();
+}
+
+class _InlinePhotoState extends State<_InlinePhoto> {
+  ImageStream? _stream;
+  ImageStreamListener? _listener;
+  double? _ratio;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _resolve();
+  }
+
+  void _resolve() {
+    if (_stream != null || !FileCache.exists(widget.path)) return;
+    final stream = FileImage(File(widget.path)).resolve(ImageConfiguration.empty);
+    final listener = ImageStreamListener(
+      (info, _) {
+        if (!mounted) return;
+        final ratio = info.image.width / info.image.height;
+        if (ratio.isFinite && ratio > 0) setState(() => _ratio = ratio);
+      },
+      onError: (Object _, StackTrace? __) {},
+    );
+    _stream = stream;
+    _listener = listener;
+    stream.addListener(listener);
+  }
+
+  @override
+  void dispose() {
+    final stream = _stream;
+    final listener = _listener;
+    if (stream != null && listener != null) stream.removeListener(listener);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final exists = FileCache.exists(widget.path);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth.isFinite
+              ? constraints.maxWidth
+              : MediaQuery.sizeOf(context).width;
+          final ratio = _ratio;
+          // Sem o formato da imagem ainda: altura padrão. Depois, a
+          // altura acompanha a foto, para ela caber inteira na largura.
+          final height = exists && ratio != null
+              ? (width / ratio).clamp(120.0, 360.0)
+              : 200.0;
+          return SizedBox(
+            width: double.infinity,
+            height: height,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: GestureDetector(
+                    onTap: widget.onTap,
+                    child: ClipRRect(
+                      borderRadius: widget.radius,
+                      child: Container(
+                        color: Colors.black.withValues(alpha: .06),
+                        child: exists
+                            ? Image.file(File(widget.path), fit: BoxFit.contain)
+                            : Center(
+                                child: Text(
+                                  'Foto não encontrada no aparelho',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: cs.onSurface.withValues(alpha: .7),
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 6,
+                  right: 6,
+                  child: Material(
+                    color: Colors.black54,
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      tooltip: 'Apagar foto',
+                      iconSize: 18,
+                      icon: const Icon(Icons.close_rounded, color: Colors.white),
+                      onPressed: widget.onRemove,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

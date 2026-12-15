@@ -201,6 +201,55 @@ String stripPhotoMarkers(String text) => text
     .join('\n')
     .replaceAll(notoPhotoMarker, '');
 
+/// Linha que mostra no lugar do marcador na janela popup.
+const String notoPhotoPlaceholder = '[foto]';
+
+/// Texto da nota como aparece na janela popup: cada marcador de foto vira
+/// uma linha "[foto]", que o usuário vê e pode apagar.
+String popupDisplayBody(String text) => text
+    .split('\n')
+    .map(
+      (line) => line.trim() == notoPhotoMarker
+          ? notoPhotoPlaceholder
+          : line.replaceAll(notoPhotoMarker, notoPhotoPlaceholder),
+    )
+    .join('\n');
+
+/// Caminho de volta: o que a janela popup devolve vira o texto da nota,
+/// com os marcadores nos mesmos pontos, para a foto ficar onde estava.
+String popupBodyToNote(String text) => text
+    .split('\n')
+    .map(
+      (line) => line.trim() == notoPhotoPlaceholder
+          ? notoPhotoMarker
+          : line.replaceAll(notoPhotoPlaceholder, notoPhotoMarker),
+    )
+    .join('\n');
+
+/// Índices das fotos (na ordem dos marcadores) cujo marcador sumiu do
+/// texto quando ele mudou de [oldText] para [newText].
+List<int> removedPhotoIndexes(String oldText, String newText) {
+  final oldCount = notoPhotoMarker.allMatches(oldText).length;
+  final newCount = notoPhotoMarker.allMatches(newText).length;
+  if (newCount >= oldCount) return const [];
+  var a = 0;
+  while (a < oldText.length && a < newText.length && oldText[a] == newText[a]) {
+    a++;
+  }
+  var oldEnd = oldText.length;
+  var newEnd = newText.length;
+  while (oldEnd > a && newEnd > a && oldText[oldEnd - 1] == newText[newEnd - 1]) {
+    oldEnd--;
+    newEnd--;
+  }
+  final first = notoPhotoMarker.allMatches(oldText.substring(0, a)).length;
+  final removed =
+      notoPhotoMarker.allMatches(oldText.substring(a, oldEnd)).length;
+  if (removed <= 0) return const [];
+  final last = (first + removed).clamp(0, oldCount);
+  return [for (var i = first; i < last; i++) i];
+}
+
 class NotoTemplate {
   NotoTemplate({
     required this.id,

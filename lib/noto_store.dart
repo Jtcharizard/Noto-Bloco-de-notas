@@ -325,7 +325,7 @@ class AppStore extends ChangeNotifier {
         await _secureChannel.invokeMethod('refreshPopup', {
           'id': note.id,
           'title': note.title,
-          'body': note.body,
+          'body': popupDisplayBody(note.body),
           'skinRadius': noteSkin.radius,
           'skinBorder': noteSkin.border,
           'skinHardShadow': noteSkin.hardShadow,
