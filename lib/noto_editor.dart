@@ -79,6 +79,11 @@ class _EditorPageState extends State<EditorPage>
   /// no texto e aparece no ponto em que foi inserida.
   final List<String> photos = [];
   String _lastBodyText = '';
+
+  /// Arquivos de foto que saíram do texto mas ainda podem voltar com
+  /// Desfazer: só são apagados do aparelho quando nenhuma versão do
+  /// texto (atual, desfazer ou refazer) usa mais a foto.
+  final Set<String> _pendingPhotoDeletes = {};
   final List<String> undoStack = [];
   final List<String> redoStack = [];
   TextAlign alignment = TextAlign.left;
@@ -328,6 +333,7 @@ class _EditorPageState extends State<EditorPage>
       _writeDraft();
       autosaveTimer = Timer(const Duration(milliseconds: 700), _autosave);
     }
+    _prunePendingPhotoDeletes();
     setState(() {});
   }
 
@@ -423,16 +429,26 @@ class _EditorPageState extends State<EditorPage>
           (e) => NotoTable.fromJson(Map<String, dynamic>.from(e as Map)),
         ),
       );
+    final photosBefore = List<String>.from(photos);
     photos
       ..clear()
       ..addAll(
         ((data['photos'] as List?) ?? const []).map((e) => e.toString()),
       );
+    // Foto que saiu na restauração (undo de uma inserção, por exemplo)
+    // continua no aparelho enquanto o histórico ainda puder trazê-la.
+    for (final path in photosBefore) {
+      if (!photos.contains(path)) _pendingPhotoDeletes.add(path);
+    }
+    for (final path in photos) {
+      _pendingPhotoDeletes.remove(path);
+    }
     _lastBodyText = body.text;
     alignment = TextAlign.values[data['align'] as int];
     tableEpoch++;
     restoringEditor = false;
     lastSnapshot = _snapshot();
+    _prunePendingPhotoDeletes();
   }
 
   void _historyEdit(bool redo) {
@@ -3498,8 +3514,7 @@ class _EditorPageState extends State<EditorPage>
     final all = notoPhotoMarker.allMatches(text).toList();
     if (index >= all.length) {
       photos.removeAt(index);
-      FileCache.forget(path);
-      File(path).delete().then((_) {}, onError: (Object _) {});
+      _schedulePhotoDelete(path);
       _editorChanged();
       await widget.store.save();
       return;
@@ -3526,8 +3541,38 @@ class _EditorPageState extends State<EditorPage>
     await widget.store.save();
   }
 
+  /// Tira a foto do aparelho só quando nenhuma versão do texto
+  /// (atual, desfazer ou refazer) precisa mais dela.
+  void _schedulePhotoDelete(String path) {
+    FileCache.forget(path);
+    _pendingPhotoDeletes.add(path);
+    _prunePendingPhotoDeletes();
+  }
+
+  void _prunePendingPhotoDeletes() {
+    if (_pendingPhotoDeletes.isEmpty) return;
+    final snapshots = <String>[lastSnapshot, ...undoStack, ...redoStack];
+    final kept = <String>{};
+    for (final path in _pendingPhotoDeletes) {
+      if (photos.contains(path)) {
+        kept.add(path);
+        continue;
+      }
+      final needle = jsonEncode(path);
+      if (snapshots.any((s) => s.contains(needle))) {
+        kept.add(path);
+        continue;
+      }
+      File(path).delete().then((_) {}, onError: (Object _) {});
+    }
+    _pendingPhotoDeletes
+      ..clear()
+      ..addAll(kept);
+  }
+
   /// Mantém a lista de fotos igual aos marcadores do texto: apagar o
-  /// marcador com o teclado tira a foto da nota e do aparelho.
+  /// marcador com o teclado tira a foto da nota, e ela só sai do
+  /// aparelho quando não dá mais para desfazer.
   void _syncPhotosWithText() {
     final text = body.text;
     final count = notoPhotoMarker.allMatches(text).length;
@@ -3536,27 +3581,45 @@ class _EditorPageState extends State<EditorPage>
       return;
     }
     final old = _lastBodyText;
-    var a = 0;
-    while (a < old.length && a < text.length && old[a] == text[a]) {
-      a++;
+    var first = -1;
+    var removed = 0;
+    // Apagar pelo teclado ou pelo X tira um trecho no cursor. Com fotos
+    // vizinhas (marcadores iguais), o cursor diz qual delas saiu.
+    final selection = body.selection;
+    final lost = old.length - text.length;
+    if (lost > 0 && selection.isValid && selection.isCollapsed) {
+      final at = selection.extentOffset;
+      if (at >= 0 &&
+          at + lost <= old.length &&
+          old.substring(0, at) + old.substring(at + lost) == text) {
+        first = notoPhotoMarker.allMatches(old.substring(0, at)).length;
+        removed = notoPhotoMarker
+            .allMatches(old.substring(at, at + lost))
+            .length;
+      }
     }
-    var oldEnd = old.length;
-    var newEnd = text.length;
-    while (oldEnd > a && newEnd > a && old[oldEnd - 1] == text[newEnd - 1]) {
-      oldEnd--;
-      newEnd--;
+    if (removed == 0) {
+      var a = 0;
+      while (a < old.length && a < text.length && old[a] == text[a]) {
+        a++;
+      }
+      var oldEnd = old.length;
+      var newEnd = text.length;
+      while (oldEnd > a && newEnd > a && old[oldEnd - 1] == text[newEnd - 1]) {
+        oldEnd--;
+        newEnd--;
+      }
+      first = notoPhotoMarker.allMatches(old.substring(0, a)).length;
+      removed = notoPhotoMarker
+          .allMatches(old.substring(a, oldEnd))
+          .length;
     }
-    final first = notoPhotoMarker.allMatches(old.substring(0, a)).length;
-    final removed = notoPhotoMarker
-        .allMatches(old.substring(a, oldEnd))
-        .length;
-    if (removed > 0 && first < photos.length) {
+    if (removed > 0 && first >= 0 && first < photos.length) {
       final last = (first + removed).clamp(0, photos.length);
       final gone = photos.sublist(first, last);
       photos.removeRange(first, last);
       for (final path in gone) {
-        FileCache.forget(path);
-        File(path).delete().then((_) {}, onError: (Object _) {});
+        _schedulePhotoDelete(path);
       }
     }
     _lastBodyText = text;
@@ -4195,6 +4258,15 @@ class _EditorPageState extends State<EditorPage>
     _bgIntensity.dispose();
     _bgKick.dispose();
     writingFx.dispose();
+    // Fechou a nota: a foto que saiu do texto e não está mais no
+    // histórico de desfazer pode ir embora do aparelho.
+    for (final path in _pendingPhotoDeletes) {
+      if (!photos.contains(path)) {
+        FileCache.forget(path);
+        File(path).delete().then((_) {}, onError: (Object _) {});
+      }
+    }
+    _pendingPhotoDeletes.clear();
     editorScroll.dispose();
     title.dispose();
     body.dispose();
@@ -4517,6 +4589,11 @@ class _EditorPageState extends State<EditorPage>
                                         ],
                                         minLines: 8,
                                         maxLines: null,
+                                        // Sem altura fixa de linha: o cartão
+                                        // da foto no meio do texto (WidgetSpan)
+                                        // precisa de espaço, senão as linhas
+                                        // seguintes passam por cima dele.
+                                        strutStyle: StrutStyle.disabled,
                                         textAlign: alignment,
                                         keyboardType: TextInputType.multiline,
                                         textCapitalization:

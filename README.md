@@ -43,6 +43,12 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
 
+## Novidades da v4.10.17
+
+- **Foto no meio do texto, agora no lugar certo:** o cartão da foto não abria espaço entre as linhas e ficava por cima do texto seguinte, com o campo cortado. Agora a linha cresce para caber a foto, e o toque para ver em tela cheia e o X funcionam de verdade.
+- **Desfazer não perde a foto:** apagar o marcador (pelo teclado ou pelo X) guarda o arquivo até o histórico não precisar mais dele. Desfazer e refazer trazem a foto de volta; ela só sai do aparelho quando não pode mais voltar.
+- **Marcadores juntos:** com dois marcadores colados, apagar um pelo teclado ou pelo X agora tira o cartão certo.
+
 ## Novidades da v4.10.16
 
 - **Foto no meio do texto:** "Foto na nota" agora coloca a imagem no ponto do cursor, entre os parágrafos, em vez de juntar todas no fim. O cartão continua com toque para ver em tela cheia (com zoom) e X para apagar. Apagar o marcador com o teclado também tira a foto. Notas salvas na 4.10.15 mantêm as fotos, agora no fim do texto.

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:bloco_personalizavel/noto_rich_editor.dart';
 import 'package:bloco_personalizavel/noto_models.dart';
@@ -153,6 +154,181 @@ void main() {
     expect((tester.widget<TextField>(field).controller!).text, 'Antes');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('apagar foto pelo teclado pode ser desfeito sem perder o arquivo', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('noto_foto');
+    addTearDown(() {
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    });
+    final png = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    );
+    final p1 = File('${dir.path}/foto1.png')..writeAsBytesSync(png);
+    final p2 = File('${dir.path}/foto2.png')..writeAsBytesSync(png);
+    final store = AppStore()..loaded = true;
+    final original =
+        'Antes\n$notoPhotoMarker\nMeio\n$notoPhotoMarker\nFim';
+    final note = Note(
+      id: 'fotos',
+      title: 'Fotos',
+      body: original,
+      updatedAt: DateTime(2026),
+      editor: {
+        'photos': [p1.path, p2.path],
+        'cursor': 6,
+      },
+    );
+    store.notes.add(note);
+    await tester.pumpWidget(
+      MaterialApp(home: EditorPage(store: store, note: note, isNew: false)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final field = find.byWidgetPredicate(
+      (w) => w is TextField && w.controller is NotoRichController,
+    );
+    final controller = tester.widget<TextField>(field).controller!;
+    // Backspace com o cursor depois do primeiro marcador.
+    final at = original.indexOf(notoPhotoMarker);
+    controller.value = TextEditingValue(
+      text: original.replaceRange(at, at + 1, ''),
+      selection: TextSelection.collapsed(offset: at),
+    );
+    await tester.pump();
+    expect(notoPhotoMarker.allMatches(controller.text), hasLength(1));
+    expect(p1.existsSync(), isTrue);
+    // Desfazer devolve o marcador e a foto continua no aparelho.
+    await tester.tap(find.byTooltip('Desfazer'));
+    await tester.pump();
+    expect(controller.text, original);
+    expect(p1.existsSync(), isTrue);
+    // Refazer tira de novo, ainda com o arquivo guardado para o histórico.
+    await tester.tap(find.byTooltip('Refazer'));
+    await tester.pump();
+    expect(notoPhotoMarker.allMatches(controller.text), hasLength(1));
+    expect(p1.existsSync(), isTrue);
+    // Fechar a nota apaga só a foto que não está mais no texto.
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    expect(p1.existsSync(), isFalse);
+    expect(p2.existsSync(), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('teclado escolhe o cartão certo com marcadores colados', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('noto_foto3');
+    addTearDown(() {
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    });
+    final png = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    );
+    final p1 = File('${dir.path}/foto1.png')..writeAsBytesSync(png);
+    final p2 = File('${dir.path}/foto2.png')..writeAsBytesSync(png);
+    final store = AppStore()..loaded = true;
+    final original = 'A\n$notoPhotoMarker$notoPhotoMarker\nB';
+    final note = Note(
+      id: 'fotos3',
+      title: 'Fotos',
+      body: original,
+      updatedAt: DateTime(2026),
+      editor: {
+        'photos': [p1.path, p2.path],
+        'cursor': 0,
+      },
+    );
+    store.notes.add(note);
+    await tester.pumpWidget(
+      MaterialApp(home: EditorPage(store: store, note: note, isNew: false)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final field = find.byWidgetPredicate(
+      (w) => w is TextField && w.controller is NotoRichController,
+    );
+    final controller = tester.widget<TextField>(field).controller!;
+    // Backspace depois do segundo marcador tira a segunda foto.
+    final at = original.lastIndexOf(notoPhotoMarker);
+    controller.value = TextEditingValue(
+      text: original.replaceRange(at, at + 1, ''),
+      selection: TextSelection.collapsed(offset: at),
+    );
+    await tester.pump();
+    expect(controller.text, 'A\n$notoPhotoMarker\nB');
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    expect(p1.existsSync(), isTrue);
+    expect(p2.existsSync(), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('X e teclado acertam a foto certa', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('noto_foto2');
+    addTearDown(() {
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    });
+    final png = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    );
+    final p1 = File('${dir.path}/foto1.png')..writeAsBytesSync(png);
+    final p2 = File('${dir.path}/foto2.png')..writeAsBytesSync(png);
+    final store = AppStore()..loaded = true;
+    final original =
+        'A\n$notoPhotoMarker\nMeio\n$notoPhotoMarker\nB';
+    final note = Note(
+      id: 'fotos2',
+      title: 'Fotos',
+      body: original,
+      updatedAt: DateTime(2026),
+      editor: {
+        'photos': [p1.path, p2.path],
+        'cursor': 0,
+      },
+    );
+    store.notes.add(note);
+    await tester.pumpWidget(
+      MaterialApp(home: EditorPage(store: store, note: note, isNew: false)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final field = find.byWidgetPredicate(
+      (w) => w is TextField && w.controller is NotoRichController,
+    );
+    final controller = tester.widget<TextField>(field).controller!;
+    // Toca no X do segundo cartão.
+    await tester.tap(find.byIcon(Icons.close_rounded).at(1));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(controller.text, 'A\n$notoPhotoMarker\nMeio\nB');
+    await tester.tap(find.byTooltip('Desfazer'));
+    await tester.pump();
+    expect(controller.text, original);
+    // Agora apaga o primeiro marcador pelo teclado; a segunda foto fica.
+    final at = original.indexOf(notoPhotoMarker);
+    controller.value = TextEditingValue(
+      text: original.replaceRange(at, at + 1, ''),
+      selection: TextSelection.collapsed(offset: at),
+    );
+    await tester.pump();
+    expect(controller.text, 'A\n\nMeio\n$notoPhotoMarker\nB');
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    expect(p1.existsSync(), isFalse);
+    expect(p2.existsSync(), isTrue);
+    expect(tester.takeException(), isNull);
   });
 
   test('new-note journal is recovered after a restart', () async {
