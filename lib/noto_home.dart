@@ -607,7 +607,9 @@ class _HomeShellState extends State<HomeShell> {
     Widget item(String label, Widget icon, VoidCallback onTap) => Expanded(
       child: Tooltip(
         message: label,
-        child: InkWell(
+        child: NotoTapScale(
+          scale: .92,
+          child: InkWell(
           onTap: onTap,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -625,6 +627,7 @@ class _HomeShellState extends State<HomeShell> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );
@@ -1988,50 +1991,66 @@ class _HomeShellState extends State<HomeShell> {
               badge: badge,
               onTap: () => Navigator.pop(ctx, id),
             );
-        return SingleChildScrollView(
-          child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            0,
-            16,
-            MediaQuery.viewPaddingOf(ctx).bottom + 16,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Menu',
-                style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w900,
+        final cs = Theme.of(ctx).colorScheme;
+        return NotoSheetMotion(
+          child: SingleChildScrollView(
+            child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              0,
+              16,
+              MediaQuery.viewPaddingOf(ctx).bottom + 16,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 4,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: cs.primary,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Menu',
+                      style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 12),
-              GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 3,
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 1.15,
-                children: [
-                  tile('sort', Icons.sort_rounded, 'Ordenar'),
-                  tile('today', Icons.today_rounded, 'Hoje'),
-                  tile('reminders', Icons.notifications_active_outlined,
-                      'Lembretes', reminders > 0 ? '$reminders' : null),
-                  tile('calendar', Icons.calendar_month_outlined, 'Calendário'),
-                  tile('folders', Icons.folder_outlined, 'Pastas'),
-                  tile('tags', Icons.label_outline_rounded, 'Tags'),
-                  tile('archive', Icons.archive_outlined, 'Arquivadas',
-                      archived > 0 ? '$archived' : null),
-                  tile('trash', Icons.delete_outline_rounded, 'Lixeira',
-                      trash > 0 ? '$trash' : null),
-                  tile('templates', Icons.dashboard_customize_outlined, 'Modelos'),
-                  tile('backup', Icons.cloud_upload_outlined, 'Backup'),
-                ],
-              ),
-            ],
-          ),
+                const SizedBox(height: 14),
+                GridView.count(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 1.08,
+                  children: [
+                    tile('sort', Icons.sort_rounded, 'Ordenar'),
+                    tile('today', Icons.today_rounded, 'Hoje'),
+                    tile('reminders', Icons.notifications_active_outlined,
+                        'Lembretes', reminders > 0 ? '$reminders' : null),
+                    tile('calendar', Icons.calendar_month_outlined, 'Calendário'),
+                    tile('folders', Icons.folder_outlined, 'Pastas'),
+                    tile('tags', Icons.label_outline_rounded, 'Tags'),
+                    tile('archive', Icons.archive_outlined, 'Arquivadas',
+                        archived > 0 ? '$archived' : null),
+                    tile('trash', Icons.delete_outline_rounded, 'Lixeira',
+                        trash > 0 ? '$trash' : null),
+                    tile('templates', Icons.dashboard_customize_outlined, 'Modelos'),
+                    tile('backup', Icons.cloud_upload_outlined, 'Backup'),
+                  ],
+                ),
+              ],
+            ),
+            ),
           ),
         );
       },
@@ -2799,53 +2818,73 @@ class _HubTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Material(
-      color: cs.surfaceContainerHigh,
-      borderRadius: skinRadius(20),
-      child: InkWell(
-        borderRadius: skinRadius(20),
-        onTap: onTap,
-        child: Stack(
-          children: [
-            Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 28, color: cs.primary),
-                  const SizedBox(height: 8),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
+    final radius = skinRadius(18);
+    return NotoTapScale(
+      child: Material(
+        color: cs.surfaceContainerHighest.withValues(alpha: .75),
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: cs.primary.withValues(alpha: .18),
+            width: 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
+            children: [
+              Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: cs.primary.withValues(alpha: .13),
+                        borderRadius: skinRadius(13),
+                      ),
+                      child: Icon(icon, size: 23, color: cs.primary),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            if (badge != null)
-              Positioned(
-                top: 8,
-                right: 8,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: cs.primary,
-                    borderRadius: skinRadius(10),
-                  ),
-                  child: Text(
-                    badge!,
-                    style: TextStyle(
-                      color: cs.onPrimary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
+              if (badge != null)
+                Positioned(
+                  top: 7,
+                  right: 7,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: cs.primary,
+                      borderRadius: skinRadius(10),
+                    ),
+                    child: Text(
+                      badge!,
+                      style: TextStyle(
+                        color: cs.onPrimary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

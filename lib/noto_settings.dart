@@ -9,6 +9,7 @@ import 'noto_extras.dart';
 import 'noto_features.dart';
 import 'noto_models.dart';
 import 'noto_library.dart';
+import 'noto_mascot.dart';
 import 'noto_store.dart';
 import 'noto_theme.dart';
 import 'noto_tutorial.dart';
@@ -1128,6 +1129,52 @@ class SettingsPage extends StatelessWidget {
           store.save();
         },
       ),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        secondary: const Icon(Icons.pets_rounded),
+        title: const Text('Mascotinho do Noto'),
+        subtitle: const Text(
+          'Fica no canto da nota enquanto você digita e brinca com um objeto '
+          'do tema (pingo de chuva, folha, peixe, estrela…)',
+        ),
+        value: store.mascotEnabled,
+        onChanged: (value) {
+          store.mascotEnabled = value;
+          store.save();
+        },
+      ),
+      if (store.mascotEnabled)
+        NotoTile(
+          icon: Icons.auto_awesome_rounded,
+          title: 'Estilo do mascotinho',
+          subtitle: mascotStyleNames[store.mascotStyle.clamp(0, 1).toInt()],
+          onTap: () async {
+            final value = await showNotoOptionSheet<int>(
+              context,
+              title: 'Estilo do mascotinho',
+              subtitle: 'Duas versões para escolher a que você mais gosta',
+              current: store.mascotStyle,
+              options: const [
+                NotoSheetOption(
+                  value: 0,
+                  icon: Icons.face_rounded,
+                  label: 'Redondinho',
+                  subtitle: 'Corpo macio, brotinho na cabeça e carinha feliz',
+                ),
+                NotoSheetOption(
+                  value: 1,
+                  icon: Icons.grid_view_rounded,
+                  label: 'Pixelado',
+                  subtitle: 'Blocos com sombra dura, combinando com skins pixel',
+                ),
+              ],
+            );
+            if (value != null) {
+              store.mascotStyle = value;
+              await store.save();
+            }
+          },
+        ),
       const SizedBox(height: 24),
     ];
   }

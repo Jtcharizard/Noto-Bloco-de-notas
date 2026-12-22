@@ -589,6 +589,8 @@ Future<Map<String, dynamic>> buildBackupData(AppStore store) async {
       'celebrate': store.celebrate,
       'livingBackground': store.livingBackground,
       'writingFx': store.writingFx,
+      'mascotEnabled': store.mascotEnabled,
+      'mascotStyle': store.mascotStyle,
       'folderEmojis': store.folderEmojis,
       'plusAction': store.plusAction,
       'newNoteColor': store.newNoteColor,
@@ -855,6 +857,11 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
     store.celebrate = pick('celebrate', store.celebrate);
     store.livingBackground = pick('livingBackground', store.livingBackground);
     store.writingFx = pick('writingFx', store.writingFx);
+    store.mascotEnabled = pick('mascotEnabled', store.mascotEnabled);
+    store.mascotStyle = pick<num>('mascotStyle', store.mascotStyle)
+        .toInt()
+        .clamp(0, 1)
+        .toInt();
     final emojis = settings['folderEmojis'];
     if (emojis is Map) {
       store.folderEmojis

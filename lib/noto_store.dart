@@ -226,6 +226,13 @@ class AppStore extends ChangeNotifier {
   /// Marca no estilo da skin que aparece a cada letra escrita (4.10.5).
   bool writingFx = true;
 
+  /// Mascotinho do Noto no editor (4.11): fica com a pessoa enquanto ela
+  /// digita e brinca com um objeto do tema atual.
+  bool mascotEnabled = true;
+
+  /// Versão do mascote: 0 = redondinho, 1 = pixelado.
+  int mascotStyle = 0;
+
   /// Emoji de cada pasta ("Mercado" -> "🛒").
   final Map<String, String> folderEmojis = {};
 
@@ -592,6 +599,8 @@ class AppStore extends ChangeNotifier {
     celebrate = prefs.getBool('celebrate') ?? true;
     livingBackground = prefs.getBool('livingBackground') ?? true;
     writingFx = prefs.getBool('writingFx') ?? true;
+    mascotEnabled = prefs.getBool('mascotEnabled') ?? true;
+    mascotStyle = (prefs.getInt('mascotStyle') ?? 0).clamp(0, 1).toInt();
     folderEmojis.clear();
     try {
       final raw = prefs.getString('folderEmojis');
@@ -831,6 +840,8 @@ class AppStore extends ChangeNotifier {
     await prefs.setBool('celebrate', celebrate);
     await prefs.setBool('livingBackground', livingBackground);
     await prefs.setBool('writingFx', writingFx);
+    await prefs.setBool('mascotEnabled', mascotEnabled);
+    await prefs.setInt('mascotStyle', mascotStyle);
     await prefs.setString('folderEmojis', jsonEncode(folderEmojis));
     await prefs.setInt('plusAction', plusAction);
     await prefs.setInt('swipeRight', swipeRight);
