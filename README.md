@@ -10,7 +10,7 @@
   [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
   [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
   [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
-  [![Versão](https://img.shields.io/badge/versão-2.7.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
+  [![Versão](https://img.shields.io/badge/versão-4.11.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
   [![Build APK](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml/badge.svg)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
 </div>
 
@@ -42,6 +42,12 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Compartilhamento e exportação em TXT
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
+
+## Novidades da v4.11.0
+
+- **Foto inteira e na largura do texto:** saiu o teto de 360 de altura do cartão de foto. Agora a foto ocupa toda a largura do texto e aparece inteira, seja vertical, quadrada ou panorâmica.
+- **Mascotinho do Noto:** um mascote fica no canto da nota enquanto você digita e brinca com um objeto do tema atual (pingo de chuva na Chuva, peixinho no Oceano, folha no Outono, estrela no Espaço, floco no Inverno e por aí). Ele balança e pula a cada letra, joga o objeto para cima de vez em quando e some das animações quando você para de escrever. Tocar nele faz ele pular. Dá para desligar ou escolher o estilo (Redondinho ou Pixelado) em Ajustes > Editor.
+- **Menus com animação e visual novo:** as folhas de menu entram com uma subida suave, os itens respondem ao toque com um apertão macio, o item escolhido ganha destaque na cor do tema, e os menus da nota e da tela inicial ficaram com cartões, ícones coloridos e títulos com marca de destaque.
 
 ## Novidades da v4.10.18
 
