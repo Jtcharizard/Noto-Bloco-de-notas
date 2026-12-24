@@ -34,6 +34,7 @@ import 'noto_extras.dart';
 import 'noto_smart.dart';
 import 'noto_vivo.dart';
 import 'noto_typing_fx.dart';
+import 'noto_mascot.dart';
 
 /// Tema de uma nota: a skin que ela escolheu ou, sem skin própria, a do app.
 ThemeData noteThemeFor(AppStore store, Note note, Brightness brightness) =>
@@ -323,7 +324,9 @@ class _EditorPageState extends State<EditorPage>
     if (typed > _titleChars + _bodyChars) {
       if (title.text.length > _titleChars) _lastTypedField = 1;
       if (body.text.length > _bodyChars) _lastTypedField = 0;
-      if (widget.store.writingFx) writingFx.pulse();
+      // O pulso sempre avisa: a marca ao escrever só aparece se estiver
+      // ligada, e o pet do tema usa o mesmo aviso para se animar.
+      writingFx.pulse();
       if (widget.store.livingBackground) _bgKick.value++;
     }
     _titleChars = title.text.length;
@@ -1748,58 +1751,88 @@ class _EditorPageState extends State<EditorPage>
           constraints: BoxConstraints(
             maxHeight: MediaQuery.sizeOf(ctx).height * .86,
           ),
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              0,
-              16,
-              MediaQuery.viewPaddingOf(ctx).bottom + 18,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                if (subtitle != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: cs.onSurface.withValues(alpha: .6),
-                      ),
-                    ),
-                  ),
-                if (top != null) ...[const SizedBox(height: 14), top],
-                for (final section in sections)
-                  if (section.$2.isNotEmpty) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 18, 4, 6),
-                      child: Text(
-                        section.$1.toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          letterSpacing: .8,
-                          fontWeight: FontWeight.w800,
+          child: NotoSheetMotion(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                0,
+                16,
+                MediaQuery.viewPaddingOf(ctx).bottom + 18,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 4,
+                        height: 22,
+                        decoration: BoxDecoration(
                           color: cs.primary,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (subtitle != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 2, 0, 0),
+                      child: Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: cs.onSurface.withValues(alpha: .6),
                         ),
                       ),
                     ),
-                    _MenuList(
-                      items: section.$2,
-                      onPick: (id) => Navigator.pop(ctx, id),
-                      skin: _noteSkin,
-                    ),
-                  ],
-              ],
+                  if (top != null) ...[const SizedBox(height: 14), top],
+                  for (final section in sections)
+                    if (section.$2.isNotEmpty) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 18, 4, 7),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: cs.primary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 7),
+                            Text(
+                              section.$1.toUpperCase(),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                letterSpacing: .8,
+                                fontWeight: FontWeight.w800,
+                                color: cs.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      _MenuList(
+                        items: section.$2,
+                        onPick: (id) => Navigator.pop(ctx, id),
+                        skin: _noteSkin,
+                      ),
+                    ],
+                ],
+              ),
             ),
           ),
         );
@@ -1872,34 +1905,47 @@ class _EditorPageState extends State<EditorPage>
 
     Widget quick(String id, IconData icon, String label, {bool on = false}) =>
         Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Material(
-              color: on ? cs.primaryContainer : cs.surfaceContainerHighest,
-              borderRadius: skinRadiusFor(_noteSkin, 16),
-              child: InkWell(
-                borderRadius: skinRadiusFor(_noteSkin, 16),
-                onTap: () => Navigator.pop(context, id),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Column(
-                    children: [
-                      Icon(
-                        icon,
-                        color: on ? cs.onPrimaryContainer : cs.onSurface,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: on ? cs.onPrimaryContainer : cs.onSurface,
+          child: NotoTapScale(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Material(
+                color: on
+                    ? cs.primaryContainer
+                    : cs.surfaceContainerHighest.withValues(alpha: .7),
+                shape: RoundedRectangleBorder(
+                  borderRadius: skinRadiusFor(_noteSkin, 16),
+                  side: BorderSide(
+                    color: on
+                        ? cs.primary.withValues(alpha: .6)
+                        : cs.outlineVariant.withValues(alpha: .6),
+                    width: on ? 1.4 : 1,
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  borderRadius: skinRadiusFor(_noteSkin, 16),
+                  onTap: () => Navigator.pop(context, id),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Column(
+                      children: [
+                        Icon(
+                          icon,
+                          color: on ? cs.onPrimaryContainer : cs.primary,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 4),
+                        Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: on ? cs.onPrimaryContainer : cs.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -4659,6 +4705,19 @@ class _EditorPageState extends State<EditorPage>
                 ],
               ),
             ),
+            // Pet do tema (4.12): fica no canto, acima da barra de edição, e
+            // faz a brincadeira dele enquanto a pessoa escreve.
+            if (widget.store.mascotEnabled && !readOnly && !focusMode)
+              Positioned(
+                right: 6,
+                bottom: 78,
+                child: NotoMascot(
+                  key: const ValueKey('noto-mascot'),
+                  skin: _noteSkin,
+                  typing: writingFx,
+                  style: widget.store.mascotStyle,
+                ),
+              ),
             // Tela estreita ou teclado aberto: o sumário flutua por cima
             // do texto, com altura limitada, sem roubar a largura da nota.
             if (summaryOpen && !focusMode && _summaryFloats(context))
@@ -4722,50 +4781,71 @@ class _MenuList extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final radius = skin ?? NotoSkin.current;
+    final tileRadius = skinRadiusFor(radius, 13);
     return Column(
       children: [
         for (final item in items)
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: skinRadiusFor(radius, 12),
-              onTap: () => onPick(item.id),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 5,
-                  horizontal: 4,
+          NotoTapScale(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Material(
+                color: item.danger
+                    ? cs.errorContainer.withValues(alpha: .35)
+                    : cs.surfaceContainerHighest.withValues(alpha: .5),
+                shape: RoundedRectangleBorder(
+                  borderRadius: tileRadius,
+                  side: BorderSide(
+                    color: item.danger
+                        ? cs.error.withValues(alpha: .25)
+                        : cs.outlineVariant.withValues(alpha: .6),
+                    width: 1,
+                  ),
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: item.danger
-                            ? cs.errorContainer
-                            : cs.surfaceContainerHighest,
-                        borderRadius: skinRadiusFor(radius, 12),
-                      ),
-                      child: Icon(
-                        item.icon,
-                        size: 20,
-                        color: item.danger
-                            ? cs.onErrorContainer
-                            : cs.onSurface,
-                      ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  borderRadius: tileRadius,
+                  onTap: () => onPick(item.id),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 7,
+                      horizontal: 8,
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        item.label,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: item.danger ? cs.error : cs.onSurface,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: item.danger
+                                ? cs.error.withValues(alpha: .14)
+                                : cs.primary.withValues(alpha: .12),
+                            borderRadius: skinRadiusFor(radius, 11),
+                          ),
+                          child: Icon(
+                            item.icon,
+                            size: 20,
+                            color: item.danger ? cs.error : cs.primary,
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            item.label,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: item.danger ? cs.error : cs.onSurface,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: cs.onSurface.withValues(alpha: .32),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -5256,6 +5336,14 @@ class _NoteSkinGallery extends StatelessWidget {
   }
 }
 
+/// Altura do cartão de foto para uma largura de texto e o formato da
+/// imagem (largura ÷ altura). Sem teto: a foto aparece inteira e ocupa
+/// toda a largura do texto, seja vertical ou panorâmica.
+double notoPhotoCardHeight(double width, double? ratio) {
+  if (ratio == null || !ratio.isFinite || ratio <= 0) return 200.0;
+  return width / ratio;
+}
+
 /// Cartão de uma foto no meio do texto: mostra a foto inteira, com a
 /// altura certa para a largura da nota e o formato da imagem.
 class _InlinePhoto extends StatefulWidget {
@@ -5322,10 +5410,11 @@ class _InlinePhotoState extends State<_InlinePhoto> {
               ? constraints.maxWidth
               : MediaQuery.sizeOf(context).width;
           final ratio = _ratio;
-          // Sem o formato da imagem ainda: altura padrão. Depois, a
-          // altura acompanha a foto, para ela caber inteira na largura.
-          final height = exists && ratio != null
-              ? (width / ratio).clamp(120.0, 360.0)
+          // A altura acompanha o formato da foto, sem teto: a imagem
+          // ocupa a largura inteira do texto e aparece inteira, seja
+          // vertical, quadrada ou panorâmica.
+          final height = exists
+              ? notoPhotoCardHeight(width, ratio)
               : 200.0;
           return SizedBox(
             width: double.infinity,
