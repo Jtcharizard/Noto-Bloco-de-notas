@@ -10,7 +10,7 @@
   [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
   [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
   [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
-  [![Versão](https://img.shields.io/badge/versão-2.7.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
+  [![Versão](https://img.shields.io/badge/versão-4.10.19-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
   [![Build APK](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml/badge.svg)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
 </div>
 
@@ -42,6 +42,12 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Compartilhamento e exportação em TXT
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
+
+## Novidades da v4.10.19
+
+- **Menus com o tema da nota:** o menu dos três pontos, o Adicionar e os outros menus e folhas abertos dentro da nota agora usam a skin dela (fundo, texto, ícones e fonte), e não mais a do app.
+- **Foto no menu Adicionar:** "Foto da galeria" saiu dos três pontos e foi para o Adicionar (e para o menu do "/"). Os dois caminhos fazem as mesmas coisas. "Várias de uma vez" continua nos três pontos das notas de tarefas.
+- **Build do APK direto do código:** o workflow não extrai mais um ZIP do projeto, que apagava as mudanças do branch.
 
 ## Novidades da v4.10.18
 
