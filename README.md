@@ -10,7 +10,7 @@
   [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
   [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
   [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
-  [![Versão](https://img.shields.io/badge/versão-2.7.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
+  [![Versão](https://img.shields.io/badge/versão-4.12.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
   [![Build APK](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml/badge.svg)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
 </div>
 
@@ -30,6 +30,7 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Visualização em grade ou lista
 - Checklists marcáveis, reordenáveis e com indicador de progresso
 - Lembretes com notificações
+- **34 temas, cada um com o seu pet animado**, que brinca enquanto você escreve
 - Wallpaper individual para cada nota
 - **20 wallpapers originais** incluídos no app
 - Upload de imagens da galeria para a tela inicial ou para uma nota específica
@@ -42,6 +43,58 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Compartilhamento e exportação em TXT
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
+
+## Novidades da v4.12.0
+
+- **Um pet para cada tema:** o mascote único da 4.11 deu lugar a 34 bichinhos, um por tema, cada um com desenho, cores e brincadeira próprios. O pet acompanha o tema da nota.
+- **Animado enquanto você escreve:** a cada poucas letras (ou num toque) ele faz a brincadeira dele. Quando você para, ele dorme e a animação para junto, sem gastar bateria.
+- **Dois estilos:** Redondinho ou Pixelado, em Ajustes > Editor. Na Pixelada e no Game Boy o pet é sempre em pixels.
+- **Movimento reduzido:** com essa opção ligada no Android, o pet fica parado.
+
+### Os pets
+
+| Tema | Pet | Brincadeira |
+| --- | --- | --- |
+| Padrão | Gatinho | Brinca com o novelo de lã |
+| Pixelada | Coelhinho | Pula o bloco |
+| Game Boy | Pintinho | Bica o milho |
+| Terminal | Robozinho | Roda um comando na tela |
+| Neon | Camaleão | Muda de cor |
+| Brutalista | Rinoceronte | Bate o pé no chão |
+| Caderno | Ratinho | Rabisca com o lápis |
+| Bolha | Baiacu | Incha como uma bolha |
+| Oceano | Polvinho | Faz malabarismo com bolhas |
+| Pôr do Sol | Flamingo | Abre as asas para o sol |
+| Floresta | Raposinha | Pega a folha com o focinho |
+| Espaço | ETzinho | Puxa uma estrela com o raio |
+| Noite Estrelada | Corujinha | Gira a cabeça atrás da estrela |
+| Meia-noite | Morceguinho | Dá uma cambalhota no ar |
+| Chiclete | Porquinho | Faz uma bola de chiclete |
+| Código | Joaninha | Abre as asas e decola |
+| Lavanda | Abelhinha | Dá a volta na lavanda |
+| Café | Capivara | Toma um gole de café |
+| Menta | Lagartinha | Come a folha de menta |
+| Cidade | Pombinho | Bate as asas atrás do farelo |
+| Gelo | Pinguim | Desliza de barriga |
+| Grafite | Guaxinim | Gira a lapiseira |
+| Limão | Tucano | Joga a rodela de limão |
+| Vulcão | Dragãozinho | Cospe fogo |
+| Aurora Boreal | Lobinho | Uiva e acende a aurora |
+| Deserto | Tatu | Vira bola e rola |
+| Sakura | Panda | Gira a sombrinha de pétalas |
+| Chuva | Patinho | Gira o guarda-chuva |
+| Inverno | Ursinho polar | Joga a bola de neve |
+| Outono | Esquilo | Joga a bolota |
+| Praia | Caranguejo | Dança de lado e bate as garras |
+| Pântano | Sapinho | Pega o vagalume com a língua |
+| Balões | Elefantinho | Sobe com os balões |
+| Neutra | Cachorrinho | Pega a bolinha |
+
+## Novidades da v4.11.0
+
+- **Foto inteira e na largura do texto:** saiu o teto de 360 de altura do cartão de foto. Agora a foto ocupa toda a largura do texto e aparece inteira, seja vertical, quadrada ou panorâmica.
+- **Mascotinho do Noto:** um mascote fica no canto da nota enquanto você digita e brinca com um objeto do tema atual (pingo de chuva na Chuva, peixinho no Oceano, folha no Outono, estrela no Espaço, floco no Inverno e por aí). Ele balança e pula a cada letra, joga o objeto para cima de vez em quando e some das animações quando você para de escrever. Tocar nele faz ele pular. Dá para desligar ou escolher o estilo (Redondinho ou Pixelado) em Ajustes > Editor.
+- **Menus com animação e visual novo:** as folhas de menu entram com uma subida suave, os itens respondem ao toque com um apertão macio, o item escolhido ganha destaque na cor do tema, e os menus da nota e da tela inicial ficaram com cartões, ícones coloridos e títulos com marca de destaque.
 
 ## Novidades da v4.10.18
 

@@ -306,8 +306,13 @@ void main() {
       (w) => w is TextField && w.controller is NotoRichController,
     );
     final controller = tester.widget<TextField>(field).controller!;
-    // Toca no X do segundo cartão.
-    await tester.tap(find.byIcon(Icons.close_rounded).at(1));
+    // Toca no X do segundo cartão. A foto inteira ocupa a largura do texto
+    // (sem teto de altura), então o segundo cartão pode ficar abaixo da
+    // dobra: rola até ele antes de tocar.
+    final closeSecond = find.byIcon(Icons.close_rounded).at(1);
+    await tester.ensureVisible(closeSecond);
+    await tester.pump();
+    await tester.tap(closeSecond);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(controller.text, 'A\n$notoPhotoMarker\nMeio\nB');
