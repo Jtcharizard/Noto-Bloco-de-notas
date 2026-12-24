@@ -35,6 +35,10 @@ import 'noto_smart.dart';
 import 'noto_vivo.dart';
 import 'noto_typing_fx.dart';
 
+/// Tema de uma nota: a skin que ela escolheu ou, sem skin própria, a do app.
+ThemeData noteThemeFor(AppStore store, Note note, Brightness brightness) =>
+    notoTheme(store, brightness, skinIndex: note.skin ?? store.skin);
+
 class EditorPage extends StatefulWidget {
   const EditorPage({
     super.key,
@@ -739,8 +743,7 @@ class _EditorPageState extends State<EditorPage>
       (TextAlign.right, 'À direita', Icons.format_align_right_rounded),
       (TextAlign.justify, 'Justificado', Icons.format_align_justify_rounded),
     ];
-    final picked = await showModalBottomSheet<TextAlign>(
-      context: context,
+    final picked = await _noteSheet<TextAlign>(
       useSafeArea: true,
       builder: (ctx) => SafeArea(
         child: Wrap(
@@ -895,8 +898,7 @@ class _EditorPageState extends State<EditorPage>
       );
       return;
     }
-    final mode = await showModalBottomSheet<int>(
-      context: context,
+    final mode = await _noteSheet<int>(
       useSafeArea: true,
       builder: (ctx) => SafeArea(
         child: Wrap(
@@ -1061,8 +1063,7 @@ class _EditorPageState extends State<EditorPage>
         ('Prazo', DateFormat('dd/MM/yyyy').format(widget.note.dueAt!)),
       ('Versões guardadas', '${widget.store.historyFor(widget.note).length}'),
     ];
-    await showModalBottomSheet<void>(
-      context: context,
+    await _noteSheet<void>(
       useSafeArea: true,
       isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
@@ -1435,8 +1436,7 @@ class _EditorPageState extends State<EditorPage>
 
   /// Links, e-mails e telefones da nota, para abrir com um toque.
   void _showLinks(List<NoteLink> links) {
-    showModalBottomSheet<void>(
-      context: context,
+    _noteSheet<void>(
       useSafeArea: true,
       isScrollControlled: true,
       showDragHandle: true,
@@ -1559,6 +1559,7 @@ class _EditorPageState extends State<EditorPage>
           'Blocos',
           [
             _MenuAction('checklist', Icons.checklist_rounded, 'Tarefas'),
+            _MenuAction('photo', Icons.add_photo_alternate_outlined, 'Foto da galeria'),
             _MenuAction('table', Icons.table_chart_outlined, 'Tabela'),
             _MenuAction('code', Icons.code_rounded, 'Código'),
             _MenuAction('divider', Icons.horizontal_rule_rounded, 'Separador'),
@@ -1594,7 +1595,21 @@ class _EditorPageState extends State<EditorPage>
       );
       bodyFocus.requestFocus();
     } else {
-      _tool(value);
+      await _runInsertAction(value);
+    }
+  }
+
+  /// O que cada item dos menus de inserir faz. A barra ("Adicionar") e o
+  /// "/" passam por aqui, então os dois caminhos inserem as mesmas coisas,
+  /// do mesmo jeito — foto, tabela, código e o resto.
+  Future<void> _runInsertAction(String value) async {
+    switch (value) {
+      case 'photo':
+        await _addPhoto();
+      case 'add-many':
+        await _addManyTasks();
+      default:
+        _tool(value);
     }
   }
 
@@ -1687,6 +1702,31 @@ class _EditorPageState extends State<EditorPage>
     if (on) _maybeShowTaskTip();
   }
 
+  /// Tema desta nota. As folhas abrem numa rota nova e herdam o tema de
+  /// quem as abre; como [context] fica acima do Theme do editor, sem isto
+  /// os menus saíam com a skin do app mesmo dentro de uma nota com skin
+  /// própria (fundo, texto, ícones e fonte trocados).
+  ThemeData get _noteTheme =>
+      noteThemeFor(widget.store, widget.note, Theme.of(context).brightness);
+
+  /// Folha com a cara da nota aberta, não a do app.
+  Future<T?> _noteSheet<T>({
+    required WidgetBuilder builder,
+    bool isScrollControlled = false,
+    bool useSafeArea = false,
+    bool showDragHandle = false,
+  }) {
+    final theme = _noteTheme;
+    return showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: isScrollControlled,
+      useSafeArea: useSafeArea,
+      showDragHandle: showDragHandle,
+      backgroundColor: theme.bottomSheetTheme.modalBackgroundColor,
+      builder: (ctx) => Theme(data: theme, child: builder(ctx)),
+    );
+  }
+
   /// Folha com linhas de lista, usada nos menus da nota. É o mesmo
   /// estilo dos seletores e das outras folhas do redesign (ícone à
   /// esquerda e nome); a grade antiga de botões redondos deixava esses
@@ -1697,13 +1737,13 @@ class _EditorPageState extends State<EditorPage>
     Widget? top,
     required List<(String, List<_MenuAction>)> sections,
   }) {
-    return showModalBottomSheet<String>(
-      context: context,
+    final theme = _noteTheme;
+    return _noteSheet<String>(
       useSafeArea: true,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (ctx) {
-        final cs = Theme.of(ctx).colorScheme;
+        final cs = theme.colorScheme;
         return ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.sizeOf(ctx).height * .86,
@@ -1723,7 +1763,7 @@ class _EditorPageState extends State<EditorPage>
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
+                  style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w900,
                   ),
                 ),
@@ -1769,12 +1809,13 @@ class _EditorPageState extends State<EditorPage>
 
   Future<void> _showInsertMenu() async {
     final value = await _menuSheet(
-      title: 'Inserir',
+      title: 'Adicionar',
       sections: [
         (
           'Na nota',
           [
             if (!widget.note.checklist) ...const [
+              _MenuAction('photo', Icons.add_photo_alternate_outlined, 'Foto da galeria'),
               _MenuAction('table', Icons.table_chart_outlined, 'Tabela'),
               _MenuAction('code', Icons.code_rounded, 'Bloco de código'),
               _MenuAction('divider', Icons.horizontal_rule_rounded, 'Separador'),
@@ -1787,11 +1828,7 @@ class _EditorPageState extends State<EditorPage>
       ],
     );
     if (value == null || !mounted) return;
-    if (value == 'add-many') {
-      await _addManyTasks();
-    } else {
-      _tool(value);
-    }
+    await _runInsertAction(value);
   }
 
   /// Formatação do trecho de texto (título, lista, cor...).
@@ -1946,12 +1983,6 @@ class _EditorPageState extends State<EditorPage>
               ),
             const _MenuAction('focus', Icons.fullscreen_rounded, 'Modo foco'),
             const _MenuAction('draw', Icons.brush_outlined, 'Desenhar'),
-            if (!checklist)
-              const _MenuAction(
-                'photo',
-                Icons.add_photo_alternate_outlined,
-                'Foto na nota',
-              ),
             _MenuAction(
               'protect',
               protectedNote ? Icons.lock_open_rounded : Icons.edit_off_outlined,
@@ -2067,8 +2098,6 @@ class _EditorPageState extends State<EditorPage>
         await _saveAsTemplate();
       case 'draw':
         await _openDrawing();
-      case 'photo':
-        await _addPhoto();
       case 'duplicate':
         await _duplicate();
       case 'vault':
@@ -2588,7 +2617,7 @@ class _EditorPageState extends State<EditorPage>
                             readOnly ? null : _dictate,
                           ),
                           button(
-                            'Inserir',
+                            'Adicionar',
                             Icons.add_box_outlined,
                             readOnly ? null : _showInsertMenu,
                           ),
@@ -2770,8 +2799,7 @@ class _EditorPageState extends State<EditorPage>
     final typed = TextEditingController();
     String? understood;
 
-    final action = await showModalBottomSheet<String>(
-      context: context,
+    final action = await _noteSheet<String>(
       useSafeArea: true,
       isScrollControlled: true,
       builder: (sheetContext) => StatefulBuilder(
@@ -2946,8 +2974,7 @@ class _EditorPageState extends State<EditorPage>
   }
 
   void openStyleSheet() {
-    showModalBottomSheet<void>(
-      context: context,
+    _noteSheet<void>(
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => NoteAppearanceSheet(
@@ -3080,8 +3107,7 @@ class _EditorPageState extends State<EditorPage>
     var priority = widget.note.priority;
     var due = widget.note.dueAt;
     var remindBefore = false;
-    final apply = await showModalBottomSheet<bool>(
-      context: context,
+    final apply = await _noteSheet<bool>(
       useSafeArea: true,
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setModalState) => Padding(
@@ -3194,8 +3220,7 @@ class _EditorPageState extends State<EditorPage>
   }
 
   Future<void> _showAttachments() async {
-    await showModalBottomSheet<void>(
-      context: context,
+    await _noteSheet<void>(
       isScrollControlled: true,
       useSafeArea: true,
       builder: (ctx) => StatefulBuilder(
@@ -3379,8 +3404,7 @@ class _EditorPageState extends State<EditorPage>
   }
 
   Future<void> _showExport() async {
-    final choice = await showModalBottomSheet<String>(
-      context: context,
+    final choice = await _noteSheet<String>(
       useSafeArea: true,
       builder: (sheetContext) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 22),
@@ -3737,8 +3761,7 @@ class _EditorPageState extends State<EditorPage>
           item.folder.trim(),
     }.toList()..sort();
 
-    final shouldSave = await showModalBottomSheet<bool>(
-      context: context,
+    final shouldSave = await _noteSheet<bool>(
       isScrollControlled: true,
       useSafeArea: true,
       builder: (sheetContext) => Padding(
@@ -3868,8 +3891,7 @@ class _EditorPageState extends State<EditorPage>
   }
 
   Future<void> _showConnections() async {
-    await showModalBottomSheet<void>(
-      context: context,
+    await _noteSheet<void>(
       isScrollControlled: true,
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setModalState) {
@@ -3920,8 +3942,7 @@ class _EditorPageState extends State<EditorPage>
                         onPressed: candidates.isEmpty
                             ? null
                             : () async {
-                                final target = await showModalBottomSheet<Note>(
-                                  context: context,
+                                final target = await _noteSheet<Note>(
                                   builder: (pickerContext) => SafeArea(
                                     child: ListView.builder(
                                       shrinkWrap: true,
@@ -4068,8 +4089,7 @@ class _EditorPageState extends State<EditorPage>
 
   Future<void> _showHistory() async {
     final history = widget.store.historyFor(widget.note);
-    await showModalBottomSheet<void>(
-      context: context,
+    await _noteSheet<void>(
       isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
         child: SizedBox(
@@ -4238,13 +4258,7 @@ class _EditorPageState extends State<EditorPage>
     // nota não tiver uma): cantos, bordas e cores da paleta. A skin do app
     // não muda — só esta tela usa outro tema, por cima do tema global.
     return Theme(
-      data: notoTheme(
-        widget.store,
-        Theme.of(context).brightness,
-        skinIndex: NotoSkin.safeIndex(
-          widget.note.skin ?? widget.store.skin,
-        ),
-      ),
+      data: _noteTheme,
       child: Builder(
         builder: (context) {
     final selectedWallpaper = noteWallpaper(widget.note);
@@ -4799,6 +4813,27 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
     super.dispose();
   }
 
+  /// Tema desta nota (a skin dela ou a herdada dos Ajustes), o mesmo
+  /// usado pela folha. Os seletores abertos daqui herdam este tema.
+  ThemeData get _noteTheme =>
+      noteThemeFor(widget.store, widget.note, Theme.of(context).brightness);
+
+  /// Abre um seletor com a cara desta nota, não a do app.
+  Future<T?> _noteSheet<T>({
+    required WidgetBuilder builder,
+    bool isScrollControlled = false,
+    bool useSafeArea = false,
+  }) {
+    final theme = _noteTheme;
+    return showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: isScrollControlled,
+      useSafeArea: useSafeArea,
+      backgroundColor: theme.bottomSheetTheme.modalBackgroundColor,
+      builder: (ctx) => Theme(data: theme, child: builder(ctx)),
+    );
+  }
+
   /// Aplica a mudança na hora, salva e avisa o editor para ele se
   /// redesenhar (é o mesmo caminho da folha antiga).
   Future<void> _save(VoidCallback change) async {
@@ -4811,8 +4846,7 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
     final current = title
         ? (widget.note.titleFont ?? widget.note.font)
         : (widget.note.bodyFont ?? widget.note.font);
-    final selected = await showModalBottomSheet<int>(
-      context: context,
+    final selected = await _noteSheet<int>(
       isScrollControlled: true,
       builder: (_) => FontPickerSheet(
         selected: NotoAppearance.safeFontIndex(current),
@@ -4838,8 +4872,7 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
   /// vale só para esta nota; -1 é "seguir a skin do app" (a nota volta a
   /// não ter skin própria).
   Future<void> _openSkinGallery() async {
-    final picked = await showModalBottomSheet<int>(
-      context: context,
+    final picked = await _noteSheet<int>(
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) =>
@@ -4875,8 +4908,7 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
 
   /// Papel de parede da nota: os 41 prontos + foto da galeria.
   Future<void> _openWallpaper() async {
-    await showModalBottomSheet<void>(
-      context: context,
+    await _noteSheet<void>(
       isScrollControlled: true,
       builder: (_) =>
           WallpaperSheet(store: widget.store, note: widget.note),
@@ -4910,15 +4942,7 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
     final skin = NotoSkin.skinForNote(note.skin, widget.store.skin);
     // O brilho segue a skin da nota, não o tema do app: uma skin clara
     // com o app escuro deixava o título branco no papel creme.
-    final theme = notoTheme(
-      widget.store,
-      skin.palette == null
-          ? Theme.of(context).brightness
-          : skin.palette!.dark
-          ? Brightness.dark
-          : Brightness.light,
-      skinIndex: note.skin ?? widget.store.skin,
-    );
+    final theme = _noteTheme;
     final cs = theme.colorScheme;
     final textTheme = theme.textTheme;
     return Theme(
