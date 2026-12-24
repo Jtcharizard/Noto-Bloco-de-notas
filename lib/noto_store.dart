@@ -226,11 +226,11 @@ class AppStore extends ChangeNotifier {
   /// Marca no estilo da skin que aparece a cada letra escrita (4.10.5).
   bool writingFx = true;
 
-  /// Mascotinho do Noto no editor (4.11): fica com a pessoa enquanto ela
+  /// Pet do tema no editor (mascote na 4.11): fica com a pessoa enquanto ela
   /// digita e brinca com um objeto do tema atual.
   bool mascotEnabled = true;
 
-  /// Versão do mascote: 0 = redondinho, 1 = pixelado.
+  /// Estilo do pet: 0 = redondinho, 1 = pixelado.
   int mascotStyle = 0;
 
   /// Emoji de cada pasta ("Mercado" -> "🛒").

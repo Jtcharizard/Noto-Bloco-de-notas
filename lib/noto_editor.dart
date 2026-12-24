@@ -321,7 +321,7 @@ class _EditorPageState extends State<EditorPage>
       if (title.text.length > _titleChars) _lastTypedField = 1;
       if (body.text.length > _bodyChars) _lastTypedField = 0;
       // O pulso sempre avisa: a marca ao escrever só aparece se estiver
-      // ligada, e o mascotinho usa o mesmo aviso para balançar e brincar.
+      // ligada, e o pet do tema usa o mesmo aviso para se animar.
       writingFx.pulse();
       if (widget.store.livingBackground) _bgKick.value++;
     }
@@ -4691,8 +4691,8 @@ class _EditorPageState extends State<EditorPage>
                 ],
               ),
             ),
-            // Mascotinho do Noto (4.11): fica no canto, acima da barra de
-            // edição, e reage à escrita brincando com o objeto do tema.
+            // Pet do tema (4.12): fica no canto, acima da barra de edição, e
+            // faz a brincadeira dele enquanto a pessoa escreve.
             if (widget.store.mascotEnabled && !readOnly && !focusMode)
               Positioned(
                 right: 6,
