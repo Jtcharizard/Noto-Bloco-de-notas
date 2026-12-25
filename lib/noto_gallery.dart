@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'noto_pet_names.dart';
+import 'noto_evolution.dart';
 import 'noto_pets.dart';
 import 'noto_scenes.dart';
 import 'noto_skins.dart';
@@ -310,10 +311,12 @@ class ThemeBanner extends StatelessWidget {
     super.key,
     required this.skin,
     required this.petName,
+    this.petStage = 0,
     this.onTap,
   });
 
   final String petName;
+  final int petStage;
 
   final NotoSkin skin;
   final VoidCallback? onTap;
@@ -394,7 +397,7 @@ class ThemeBanner extends StatelessWidget {
                             ),
                           ),
                         ),
-                        PetThumb(skin: skin, size: 92),
+                        PetThumb(skin: skin, size: 92, stage: petStage),
                       ],
                     ),
                   ),
@@ -410,7 +413,15 @@ class ThemeBanner extends StatelessWidget {
 
 /// O pet de um tema, parado.
 class PetThumb extends StatelessWidget {
-  const PetThumb({super.key, required this.skin, required this.size});
+  const PetThumb({
+    super.key,
+    required this.skin,
+    required this.size,
+    this.stage = 0,
+  });
+
+  /// Forma da evolução.
+  final int stage;
 
   final NotoSkin skin;
   final double size;
@@ -419,13 +430,14 @@ class PetThumb extends StatelessWidget {
   Widget build(BuildContext context) => RepaintBoundary(
         child: CustomPaint(
           size: Size.square(size),
-          painter: _PetThumbPainter(skin),
+          painter: _PetThumbPainter(skin, stage),
         ),
       );
 }
 
 class _PetThumbPainter extends CustomPainter {
-  const _PetThumbPainter(this.skin);
+  const _PetThumbPainter(this.skin, this.stage);
+  final int stage;
   final NotoSkin skin;
 
   @override
@@ -443,9 +455,10 @@ class _PetThumbPainter extends CustomPainter {
       action: -1,
       sleep: 0,
       dark: skin.palette?.dark ?? true,
+      form: stage > 0 ? petFormOf(skin, stage) : null,
     );
   }
 
   @override
-  bool shouldRepaint(_PetThumbPainter old) => old.skin != skin;
+  bool shouldRepaint(_PetThumbPainter old) => old.skin != skin || old.stage != stage;
 }

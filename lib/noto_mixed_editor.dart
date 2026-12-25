@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'noto_extras.dart';
+import 'noto_models.dart';
 import 'noto_skins.dart';
 import 'noto_tiles.dart';
 import 'noto_formatting.dart';
@@ -24,7 +25,21 @@ class MixedContentEditor extends StatefulWidget {
     this.roundChecks = false,
     this.showAddButtons = true,
     this.onEmptied,
+    this.photos = const [],
+    this.photoBuilder,
+    this.onPhotos,
+    this.footer,
   });
+
+  /// Fotos da nota, na ordem dos marcadores do texto.
+  final List<String> photos;
+  final Widget Function(BuildContext context, String path)? photoBuilder;
+
+  /// Ordem nova das fotos quando as linhas mudam de lugar.
+  final ValueChanged<List<String>>? onPhotos;
+
+  /// Vai depois da última linha (tabelas e códigos).
+  final Widget? footer;
 
   /// Chamado ao apagar a última linha que sobrou.
   final VoidCallback? onEmptied;
@@ -66,6 +81,9 @@ class _MixedLine {
   bool task;
   bool checked;
 
+  /// Foto desta linha, quando ela é só uma foto.
+  String? photo;
+
   /// Recuo de subtarefa (0 = tarefa principal).
   int indent;
 
@@ -93,6 +111,14 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
   void initState() {
     super.initState();
     lines.addAll(widget.controller.text.split('\n').map(_parse));
+    var next = 0;
+    for (final line in lines) {
+      final count = notoPhotoMarker.allMatches(line.controller.text).length;
+      if (!line.task && line.controller.text.trim() == notoPhotoMarker && next < widget.photos.length) {
+        line.photo = widget.photos[next];
+      }
+      next += count;
+    }
     if (lines.isEmpty) lines.add(_MixedLine(''));
   }
 
@@ -146,6 +172,9 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
   );
 
   void _sync() {
+    // Só quando toda foto tem a sua linha dá para saber a ordem nova.
+    final order = [for (final line in lines) if (line.photo != null) line.photo!];
+    if (order.length == widget.photos.length) widget.onPhotos?.call(order);
     widget.controller.text = lines
         .map((line) {
           if (!line.task) return line.controller.text;
@@ -388,6 +417,7 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
         child: ReorderableListView.builder(
           padding: const EdgeInsets.only(bottom: 12),
           buildDefaultDragHandles: false,
+          footer: widget.footer,
           itemCount: visible.length,
           onReorder: (oldIndex, newIndex) {
             setState(() {
@@ -442,7 +472,9 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
                     ),
                   ),
                 ),
-                if (line.task)
+                if (line.photo != null)
+                  const SizedBox()
+                else if (line.task)
                   Checkbox(
                     value: line.checked,
                     shape: widget.roundChecks ? const CircleBorder() : null,
@@ -451,7 +483,9 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
                 else
                   const SizedBox(width: 10),
                 Expanded(
-                  child: _isDivider(line)
+                  child: line.photo != null && widget.photoBuilder != null
+                      ? widget.photoBuilder!(context, line.photo!)
+                      : _isDivider(line)
                       ? _dividerRow(line, cs)
                       : TextField(
                     controller: line.controller,

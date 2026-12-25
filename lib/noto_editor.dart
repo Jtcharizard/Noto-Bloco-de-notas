@@ -31,7 +31,10 @@ import 'noto_power_tools.dart';
 import 'noto_store.dart';
 import 'noto_theme.dart';
 import 'noto_tiles.dart';
+import 'noto_audio.dart';
 import 'noto_dictation.dart';
+import 'noto_evolution.dart';
+import 'noto_join.dart';
 import 'noto_drawing.dart';
 import 'noto_vault.dart';
 import 'noto_extras.dart';
@@ -106,6 +109,9 @@ class _EditorPageState extends State<EditorPage>
   /// Caminho do desenho da nota (note.editor['drawing']): null = sem desenho.
   String? _drawingPath;
 
+  /// Áudios da nota (note.editor['audios']).
+  final List<NoteAudio> audios = [];
+
   /// Nota protegida: abre só para ler, até tocar em "Editar".
   bool protectedNote = false;
 
@@ -172,6 +178,7 @@ class _EditorPageState extends State<EditorPage>
     final metadata = widget.note.editor;
     hideDone = metadata['hideDone'] == true;
     _drawingPath = metadata['drawing'] as String?;
+    audios.addAll(NoteAudio.listFrom(metadata['audios']));
     protectedNote = metadata['protected'] == true;
     wordGoal = metadata['goal'] is int ? metadata['goal'] as int : 0;
     final levels = metadata['study'];
@@ -308,6 +315,7 @@ class _EditorPageState extends State<EditorPage>
     if (wordGoal > 0) 'goal': wordGoal,
     if (studyLevels.isNotEmpty) 'study': studyLevels,
     if (_drawingPath != null) 'drawing': _drawingPath,
+    if (audios.isNotEmpty) 'audios': [for (final a in audios) a.toJson()],
     'cursor': body.selection.isValid ? body.selection.extentOffset : 0,
     'scroll': editorScroll.hasClients ? editorScroll.offset : 0,
   };
@@ -1772,6 +1780,7 @@ class _EditorPageState extends State<EditorPage>
           [
             _MenuAction('checklist', Icons.checklist_rounded, 'Tarefas'),
             _MenuAction('photo', Icons.add_photo_alternate_outlined, 'Foto da galeria'),
+            _MenuAction('audio', Icons.mic_none_rounded, 'Gravar áudio'),
             _MenuAction('table', Icons.table_chart_outlined, 'Tabela'),
             _MenuAction('code', Icons.code_rounded, 'Código'),
             _MenuAction('divider', Icons.horizontal_rule_rounded, 'Separador'),
@@ -1820,6 +1829,8 @@ class _EditorPageState extends State<EditorPage>
     switch (value) {
       case 'photo':
         await _addPhoto();
+      case 'audio':
+        await _recordAudio();
       case 'add-many':
         await _addManyTasks();
       default:
@@ -2011,6 +2022,7 @@ class _EditorPageState extends State<EditorPage>
               _MenuAction('code', Icons.code_rounded, 'Bloco de código'),
               _MenuAction('divider', Icons.horizontal_rule_rounded, 'Separador'),
             ],
+            const _MenuAction('audio', Icons.mic_none_rounded, 'Gravar áudio'),
             const _MenuAction('datetime', Icons.today_outlined, 'Data e hora'),
             const _MenuAction('wiki', Icons.add_link_rounded, 'Ligar a outra nota'),
             const _MenuAction('study-card', Icons.school_outlined, 'Cartão de estudo'),
@@ -2193,6 +2205,9 @@ class _EditorPageState extends State<EditorPage>
             if (!checklist)
               const _MenuAction('goal', Icons.flag_circle_outlined, 'Meta de palavras'),
             const _MenuAction('draw', Icons.brush_outlined, 'Desenhar'),
+            const _MenuAction('audio', Icons.mic_none_rounded, 'Gravar áudio'),
+            if (!checklist)
+              const _MenuAction('split', Icons.call_split_rounded, 'Dividir nota'),
             _MenuAction(
               'protect',
               protectedNote ? Icons.lock_open_rounded : Icons.edit_off_outlined,
@@ -2308,6 +2323,10 @@ class _EditorPageState extends State<EditorPage>
         await _saveAsTemplate();
       case 'draw':
         await _openDrawing();
+      case 'audio':
+        await _recordAudio();
+      case 'split':
+        await _splitNote();
       case 'duplicate':
         await _duplicate();
       case 'vault':
@@ -2914,6 +2933,7 @@ class _EditorPageState extends State<EditorPage>
           .isNotEmpty ||
       tables.isNotEmpty ||
       codeBlocks.isNotEmpty ||
+      audios.isNotEmpty ||
       _drawingPath != null;
 
   String get _countableText => body.text
@@ -3324,6 +3344,28 @@ class _EditorPageState extends State<EditorPage>
       widget.note.deletedAt = null;
     });
   }
+
+  /// Menu do texto selecionado, com "Virar nota" no fim.
+  Widget _selectionMenu(BuildContext context, EditableTextState state) {
+    final some = !readOnly && !body.selection.isCollapsed;
+    return AdaptiveTextSelectionToolbar.buttonItems(
+      anchors: state.contextMenuAnchors,
+      buttonItems: [
+        ...state.contextMenuButtonItems,
+        if (some)
+          ContextMenuButtonItem(
+            label: 'Virar nota',
+            onPressed: () {
+              state.hideToolbar();
+              _splitNote();
+            },
+          ),
+      ],
+    );
+  }
+
+  /// Outra nota (a que veio de uma cópia, por exemplo) ainda usa a foto.
+  bool _usedElsewhere(String path) => widget.store.fileInUse(path, except: widget.note);
 
   Future<void> _duplicate() async {
     final persisted = await _saveDraft();
@@ -3736,7 +3778,7 @@ class _EditorPageState extends State<EditorPage>
     if (result == null || !mounted) return;
     final old = _drawingPath;
     _drawingPath = result.isEmpty ? null : result;
-    if (old != null && old != result) {
+    if (old != null && old != result && !_usedElsewhere(old)) {
       try {
         await File(old).delete();
       } catch (_) {}
@@ -3805,6 +3847,8 @@ class _EditorPageState extends State<EditorPage>
         offset: start.clamp(0, next.length),
       ),
     );
+    // As linhas da lista de tarefas são montadas do texto: monta de novo.
+    if (widget.note.checklist) setState(() => tableEpoch++);
     _editorChanged();
     await widget.store.save();
   }
@@ -3831,6 +3875,7 @@ class _EditorPageState extends State<EditorPage>
         kept.add(path);
         continue;
       }
+      if (_usedElsewhere(path)) continue;
       File(path).delete().then((_) {}, onError: (Object _) {});
     }
     _pendingPhotoDeletes
@@ -3937,6 +3982,158 @@ class _EditorPageState extends State<EditorPage>
         onRemove: () => _removePhoto(path),
       );
 
+  /// Tabelas e códigos, depois do texto (na nota comum e na de tarefas).
+  List<Widget> _blocks(String? bodyFamily) => [
+                                      for (final code in codeBlocks)
+                                        NotoCodeBlock(
+                                          key: ValueKey(
+                                            '${code['id']}-$tableEpoch',
+                                          ),
+                                          data: code,
+                                          onChanged: _editorChanged,
+                                          onDelete: () {
+                                            codeBlocks.remove(code);
+                                            _editorChanged();
+                                          },
+                                        ),
+                                      for (final table in tables)
+                                        VisualNoteTable(
+                                          key: ValueKey(
+                                            '${table.id}-$tableEpoch',
+                                          ),
+                                          table: table,
+                                          fontFamily: bodyFamily,
+                                          fontSize: widget.store.fontSize,
+                                          onChanged: _editorChanged,
+                                          onDelete: () {
+                                            tables.remove(table);
+                                            _editorChanged();
+                                          },
+                                        ),
+  ];
+
+  /// Os áudios da nota; com muitos, a faixa rola sozinha.
+  Widget _audioStrip() => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: math.max(92, MediaQuery.sizeOf(context).height * .26),
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              for (final (i, audio) in audios.indexed)
+                AudioCard(
+                  key: ValueKey(audio.path),
+                  audio: audio,
+                  index: i,
+                  readOnly: readOnly,
+                  onChanged: _saveAudios,
+                  onDelete: () {
+                    setState(() => audios.remove(audio));
+                    // O arquivo sai na próxima abertura do app, se nenhuma
+                    // outra nota ou versão antiga usar.
+                    _saveAudios();
+                  },
+                ),
+            ],
+          ),
+        ),
+      );
+
+  Future<void> _saveAudios() async {
+    await _saveDraft();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _recordAudio() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final audio = await recordAudio(context);
+    if (audio == null || !mounted) return;
+    FileCache.forget(audio.path);
+    setState(() => audios.add(audio));
+    await _saveAudios();
+  }
+
+  /// Leva o trecho selecionado (ou do cursor até o fim) para uma nota nova
+  /// e deixa uma ligação no lugar.
+  Future<void> _splitNote() async {
+    final text = body.text, selection = body.selection;
+    void say(String message) => ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(duration: const Duration(seconds: 3), content: Text(message)),
+        );
+    if (!selection.isValid || text.trim().isEmpty) {
+      say('Selecione o trecho que vai virar outra nota.');
+      return;
+    }
+    final start = selection.start;
+    final end = selection.isCollapsed ? text.length : selection.end;
+    if (text.substring(0, start).trim().isEmpty && text.substring(end).trim().isEmpty) {
+      say('Selecione só uma parte: a nota inteira já é uma nota.');
+      return;
+    }
+    final slice = sliceNote(text, body.marks, photos, start, end);
+    if (slice == null) {
+      say('Selecione o trecho que vai virar outra nota.');
+      return;
+    }
+    final note = widget.note, store = widget.store;
+    final fresh = Note(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      title: freeTitle(slice.title, store.notes),
+      body: slice.body,
+      updatedAt: DateTime.now(),
+      folder: note.folder,
+      tags: List.of(note.tags),
+      locked: note.locked,
+      color: note.color,
+      wallpaper: note.wallpaper,
+      customWallpaper: note.customWallpaper,
+      wallpaperDarkness: note.wallpaperDarkness,
+      wallpaperBlur: note.wallpaperBlur,
+      textColor: note.textColor,
+      font: note.font,
+      titleFont: note.titleFont,
+      bodyFont: note.bodyFont,
+      skin: note.skin,
+      editor: {
+        'styles': slice.marks,
+        if (slice.photos.isNotEmpty) 'photos': slice.photos,
+        'align': alignment.index,
+      },
+    );
+    store.addFromExisting(fresh);
+    // Quebras de linha das pontas ficam na nota de origem.
+    final piece = text.substring(start, end);
+    final head = piece.length - piece.trimLeft().length;
+    final tail = piece.length - piece.trimRight().length;
+    final link = '[[${fresh.title}]]';
+    body.value = TextEditingValue(
+      text: text.replaceRange(start + head, end - tail, link),
+      selection: TextSelection.collapsed(offset: start + head + link.length),
+    );
+    await _saveDraft();
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 6),
+        persist: false,
+        content: Text('"${fresh.title}" virou outra nota'),
+        action: SnackBarAction(
+          label: 'Abrir',
+          onPressed: () {
+            if (!mounted) return;
+            Navigator.push(
+              context,
+              MaterialPageRoute<bool>(
+                builder: (_) => EditorPage(store: store, note: fresh, isNew: false),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   /// O desenho da nota, no topo do conteúdo: toca para desenhar de novo.
   Widget _drawingPreview() {
     final path = _drawingPath!;
@@ -3969,7 +4166,7 @@ class _EditorPageState extends State<EditorPage>
                 onPressed: () async {
                   final old = _drawingPath;
                   _drawingPath = null;
-                  if (old != null) {
+                  if (old != null && !_usedElsewhere(old)) {
                     try {
                       await File(old).delete();
                     } catch (_) {}
@@ -4503,7 +4700,7 @@ class _EditorPageState extends State<EditorPage>
     // Fechou a nota: a foto que saiu do texto e não está mais no
     // histórico de desfazer pode ir embora do aparelho.
     for (final path in _pendingPhotoDeletes) {
-      if (!photos.contains(path)) {
+      if (!photos.contains(path) && !_usedElsewhere(path)) {
         FileCache.forget(path);
         File(path).delete().then((_) {}, onError: (Object _) {});
       }
@@ -4786,6 +4983,7 @@ class _EditorPageState extends State<EditorPage>
                           if (_drawingPath != null &&
                               FileCache.exists(_drawingPath))
                             _drawingPreview(),
+                          if (audios.isNotEmpty) _audioStrip(),
                           Expanded(
                             child: widget.note.checklist
                                 ? AbsorbPointer(
@@ -4797,6 +4995,14 @@ class _EditorPageState extends State<EditorPage>
                                     onAllDone: _listFinished,
                                     roundChecks: widget.store.roundChecks,
                                     onEmptied: _lastLineDeleted,
+                                    photos: photos,
+                                    photoBuilder: _photoInline,
+                                    onPhotos: (order) => photos
+                                      ..clear()
+                                      ..addAll(order),
+                                    footer: codeBlocks.isEmpty && tables.isEmpty
+                                        ? null
+                                        : Column(children: _blocks(bodyFamily)),
                                     // Aqui o teclado ainda aparece no MediaQuery
                                     // (dentro do Scaffold ele já foi descontado).
                                     showAddButtons:
@@ -4820,6 +5026,7 @@ class _EditorPageState extends State<EditorPage>
                                             controller: body,
                                             focusNode: bodyFocus,
                                         readOnly: readOnly,
+                                        contextMenuBuilder: _selectionMenu,
                                         inputFormatters: [
                                           ListContinuationFormatter(),
                                         ],
@@ -4853,32 +5060,7 @@ class _EditorPageState extends State<EditorPage>
                                           _vivoOverlay(context, bodyFamily),
                                         ],
                                       ),
-                                      for (final code in codeBlocks)
-                                        NotoCodeBlock(
-                                          key: ValueKey(
-                                            '${code['id']}-$tableEpoch',
-                                          ),
-                                          data: code,
-                                          onChanged: _editorChanged,
-                                          onDelete: () {
-                                            codeBlocks.remove(code);
-                                            _editorChanged();
-                                          },
-                                        ),
-                                      for (final table in tables)
-                                        VisualNoteTable(
-                                          key: ValueKey(
-                                            '${table.id}-$tableEpoch',
-                                          ),
-                                          table: table,
-                                          fontFamily: bodyFamily,
-                                          fontSize: widget.store.fontSize,
-                                          onChanged: _editorChanged,
-                                          onDelete: () {
-                                            tables.remove(table);
-                                            _editorChanged();
-                                          },
-                                        ),
+                                      ..._blocks(bodyFamily),
                                       if (selectedWords > 0)
                                         Padding(
                                           padding: const EdgeInsets.only(
@@ -4936,6 +5118,7 @@ class _EditorPageState extends State<EditorPage>
                   called: petCalled,
                   style: widget.store.mascotStyle,
                   name: widget.store.petNameOf(_noteSkin),
+                  stage: widget.store.petStageOf(_noteSkin),
                   onRename: () async {
                     await askPetName(context, widget.store, _noteSkin);
                     if (mounted) setState(() {});

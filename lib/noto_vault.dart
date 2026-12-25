@@ -26,6 +26,26 @@ String _newSalt() {
   return base64UrlEncode(List.generate(16, (_) => random.nextInt(256)));
 }
 
+const _biometric = MethodChannel('noto/biometric');
+
+/// O aparelho tem digital (ou rosto) cadastrada e pronta.
+Future<bool> biometricReady() async {
+  try {
+    return await _biometric.invokeMethod<bool>('available') ?? false;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Pede a digital. False quando a pessoa prefere a senha ou não deu certo.
+Future<bool> askBiometric(String title) async {
+  try {
+    return await _biometric.invokeMethod<String>('ask', {'title': title}) == 'ok';
+  } catch (_) {
+    return false;
+  }
+}
+
 bool _checkPin(AppStore store, String pin) =>
     store.vaultPinHash != null &&
     _hash(store.vaultSalt, pin) == store.vaultPinHash;
@@ -102,6 +122,7 @@ Future<bool> ensureVault(BuildContext context, AppStore store) async {
 
 /// Pede a senha. Tem "Esqueci a senha", que usa a pergunta secreta.
 Future<bool> unlockVault(BuildContext context, AppStore store) async {
+  if (store.vaultBiometric && await askBiometric('Abrir o cofre')) return true;
   while (context.mounted) {
     final pin = await _askPin(
       context,
@@ -551,9 +572,23 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
   String? error;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.store.vaultBiometric) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _touch());
+    }
+  }
+
+  @override
   void dispose() {
     controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _touch() async {
+    if (await askBiometric('Abrir o cofre') && mounted) {
+      widget.store.releaseVaultLock();
+    }
   }
 
   void _try() {
@@ -606,7 +641,7 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
                   width: 220,
                   child: TextField(
                     controller: controller,
-                    autofocus: true,
+                    autofocus: !widget.store.vaultBiometric,
                     obscureText: true,
                     keyboardType: TextInputType.number,
                     maxLength: 6,
@@ -621,6 +656,12 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
                 ),
                 const SizedBox(height: 10),
                 FilledButton(onPressed: _try, child: const Text('Abrir')),
+                if (widget.store.vaultBiometric)
+                  TextButton.icon(
+                    onPressed: _touch,
+                    icon: const Icon(Icons.fingerprint_rounded),
+                    label: const Text('Usar a digital'),
+                  ),
                 TextButton(
                   onPressed: widget.onLeave,
                   child: const Text('Sair do cofre'),
@@ -698,6 +739,12 @@ Future<void> showVaultGuide(BuildContext context) => showModalBottomSheet<void>(
                 'cofre aberto, o celular não deixa tirar print.',
           ),
           item(
+            Icons.fingerprint_rounded,
+            'Com a digital',
+            'No menu ⋮ do cofre dá para ligar a digital do celular. A senha '
+                'continua valendo.',
+          ),
+          item(
             Icons.help_outline_rounded,
             'Esqueceu a senha?',
             'Toque em "Esqueci a senha" e responda a pergunta secreta. Você '
@@ -738,6 +785,25 @@ class _VaultPageState extends State<VaultPage> {
       builder: (_) => EditorPage(store: store, note: note, isNew: isNew),
     ),
   );
+
+  Future<void> _toggleTouch() async {
+    final on = !store.vaultBiometric;
+    // Só liga depois de a digital funcionar uma vez.
+    if (on && !await askBiometric('Confirme a sua digital')) return;
+    store.vaultBiometric = on;
+    await store.save();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 3),
+        content: Text(
+          on
+              ? 'Pronto. A senha continua valendo se a digital falhar.'
+              : 'O cofre voltou a pedir só a senha.',
+        ),
+      ),
+    );
+  }
 
   Future<void> _pickLockTime() async {
     // Seletor em folha inferior, igual ao do resto do app, com um check
@@ -814,26 +880,39 @@ class _VaultPageState extends State<VaultPage> {
                 tooltip: 'Opções do cofre',
                 icon: const Icon(Icons.more_vert_rounded),
                 onPressed: () async {
+                  final hasTouch = await biometricReady();
+                  if (!context.mounted) return;
                   final value = await showNotoOptionSheet<String>(
                     context,
                     title: 'Opções do cofre',
-                    options: const [
-                      NotoSheetOption(
+                    options: [
+                      const NotoSheetOption(
                         value: 'lock',
                         label: 'Trancar agora',
                         icon: Icons.lock_rounded,
                       ),
-                      NotoSheetOption(
+                      if (hasTouch || store.vaultBiometric)
+                        NotoSheetOption(
+                          value: 'touch',
+                          label: store.vaultBiometric
+                              ? 'Parar de usar a digital'
+                              : 'Abrir com a digital',
+                          subtitle: store.vaultBiometric
+                              ? 'O cofre volta a pedir só a senha'
+                              : 'Vale qualquer digital cadastrada neste celular',
+                          icon: Icons.fingerprint_rounded,
+                        ),
+                      const NotoSheetOption(
                         value: 'guide',
                         label: 'Como funciona o cofre',
                         icon: Icons.info_outline_rounded,
                       ),
-                      NotoSheetOption(
+                      const NotoSheetOption(
                         value: 'lock-time',
                         label: 'Quando pedir a senha',
                         icon: Icons.timer_outlined,
                       ),
-                      NotoSheetOption(
+                      const NotoSheetOption(
                         value: 'pin',
                         label: 'Trocar senha',
                         icon: Icons.password_rounded,
@@ -851,6 +930,7 @@ class _VaultPageState extends State<VaultPage> {
                     );
                     return;
                   }
+                  if (value == 'touch') _toggleTouch();
                   if (value == 'guide') showVaultGuide(context);
                   if (value == 'lock-time') _pickLockTime();
                   if (value == 'pin') changeVaultPin(context, store);

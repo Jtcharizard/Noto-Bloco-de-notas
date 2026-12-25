@@ -37,6 +37,7 @@ jobs:
           sed -i '/<application/i\    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />' android/app/src/main/AndroidManifest.xml
           # Sem INTERNET: o app não checa mais versão e as notas não saem do aparelho.
           sed -i '/<application/i\    <uses-permission android:name="android.permission.RECORD_AUDIO" />' android/app/src/main/AndroidManifest.xml
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.USE_BIOMETRIC" />' android/app/src/main/AndroidManifest.xml
           sed -i '/<application/i\    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />' android/app/src/main/AndroidManifest.xml
           sed -i '/<application/i\    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />' android/app/src/main/AndroidManifest.xml
           sed -i '/<application/i\    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />' android/app/src/main/AndroidManifest.xml
@@ -63,6 +64,7 @@ jobs:
           cp android_widget/noto_summary_widget.xml android/app/src/main/res/layout/
           cp android_widget/noto_summary_widget_info.xml android/app/src/main/res/xml/
           cp android_widget/noto_widget_button.xml android/app/src/main/res/drawable/
+          cp android_widget/NotoAudio.kt android_widget/NotoBiometric.kt android/app/src/main/kotlin/com/example/bloco_personalizavel/
           cp android_widget/NotoWidgets.kt android/app/src/main/kotlin/com/example/bloco_personalizavel/
           cp android_widget/NotoPopupService.kt android/app/src/main/kotlin/com/example/bloco_personalizavel/
           cp android_widget/noto_widget_shape.xml android_widget/noto_widget_shape_small.xml android/app/src/main/res/drawable/

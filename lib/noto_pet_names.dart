@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'noto_evolution.dart';
 import 'noto_gallery.dart';
 import 'noto_pets.dart';
 import 'noto_skins.dart';
@@ -140,7 +141,7 @@ Future<void> askPetName(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            PetThumb(skin: skin, size: 92),
+            PetThumb(skin: skin, size: 92, stage: store.petStageOf(skin)),
             const SizedBox(height: 4),
             Text('${petFor(skin).name} do tema ${skin.name}'),
             const SizedBox(height: 12),

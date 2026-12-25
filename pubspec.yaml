@@ -1,7 +1,7 @@
 name: bloco_personalizavel
 description: Bloco de notas offline com temas e fontes personalizaveis.
 publish_to: none
-version: 4.17.0+79
+version: 4.18.0+80
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

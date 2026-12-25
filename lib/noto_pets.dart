@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'noto_skins.dart';
 
 part 'noto_pets_extra.dart';
+part 'noto_pets_forms.dart';
 
 /// Pets dos temas (4.12): cada skin tem o seu bichinho, com desenho, cores
 /// e brincadeira próprios. Tudo é desenhado aqui no código, sem imagem.
@@ -232,6 +233,9 @@ class PetPen {
   /// Sem suavizar as bordas, para o estilo pixelado.
   final bool crisp;
 
+  /// Enfeite da evolução, desenhado junto com a cabeça uma vez só.
+  VoidCallback? crest;
+
   bool get playing => action >= 0;
   double get a => playing ? action : 0;
 
@@ -403,7 +407,12 @@ class PetPen {
   void head(VoidCallback body, {double angle = 0, double dy = 0}) => around(
         32,
         40,
-        body,
+        () {
+          body();
+          final draw = crest;
+          crest = null;
+          draw?.call();
+        },
         angle: angle + sway(1.5) * .04 + sway(9) * .03 * energy,
         dy: dy + sleep * 2,
       );
@@ -458,12 +467,13 @@ void paintPet(
   required double action,
   required double sleep,
   required bool dark,
+  PetForm? form,
 }) {
   final crisp = pixel || pet.alwaysPixel;
   if (!crisp) {
     canvas.save();
     canvas.scale(size.width / 64);
-    _paintScene(canvas, pet, time, energy, bounce, action, sleep, dark, false);
+    _paintScene(canvas, pet, time, energy, bounce, action, sleep, dark, false, form);
     canvas.restore();
     return;
   }
@@ -482,7 +492,7 @@ void paintPet(
     small.save();
     small.translate(margin.toDouble(), margin.toDouble());
     small.scale(cells / 64 * size.width / side);
-    _paintScene(small, pet, time, energy, bounce, action, sleep, dark, crisp);
+    _paintScene(small, pet, time, energy, bounce, action, sleep, dark, crisp, form);
     small.restore();
   }
 
@@ -514,7 +524,8 @@ void paintPet(
 }
 
 void _paintScene(Canvas canvas, NotoPet pet, double time, double energy,
-    double bounce, double action, double sleep, bool dark, bool crisp) {
+    double bounce, double action, double sleep, bool dark, bool crisp,
+    PetForm? form) {
   final p = PetPen(
     canvas: canvas,
     time: time,
@@ -532,8 +543,17 @@ void _paintScene(Canvas canvas, NotoPet pet, double time, double energy,
   // Respira parado; estica no pulo e amassa quando volta ao chão.
   final squash = p.sway(2.4) * .014 * (1 + energy) +
       (bounce > 0 ? math.cos((1 - bounce) * _tau) * -.05 * bounce : 0);
-  p.around(32, 58, () => pet.draw(p),
-      dy: -lift, sx: 1 - squash, sy: 1 + squash);
+  final stage = form?.stage ?? 0;
+  // Cada forma é um tiquinho maior que a anterior.
+  final grow = 1 + stage * .03;
+  if (stage >= 3) _paintAura(p, form!);
+  p.around(32, 58, () {
+    if (stage >= 2) _paintWings(p, form!);
+    if (stage >= 1 && form!.headed) p.crest = () => _paintCrest(p, form);
+    pet.draw(p);
+    if (stage >= 1 && !form!.headed) _paintCrest(p, form);
+  }, dy: -lift, sx: (1 - squash) * grow, sy: (1 + squash) * grow);
+  if (stage >= 2) _paintSparks(p, form!);
   if (sleep > .5) {
     final show = ((sleep - .5) * 2).clamp(0.0, 1.0);
     for (final (x, y, s) in [(47.0, 15.0, 5.0), (54.0, 7.0, 3.6)]) {

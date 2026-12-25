@@ -10,7 +10,7 @@
   [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
   [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
   [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
-  [![Versão](https://img.shields.io/badge/versão-4.17.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
+  [![Versão](https://img.shields.io/badge/versão-4.18.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
   [![Build APK](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml/badge.svg)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
 </div>
 
@@ -32,7 +32,8 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Lembretes com notificações
 - Cartões de estudo, leitura em voz alta e meta de palavras
 - Ritmo de escrita com dias seguidos, lembranças e buscas guardadas
-- **92 temas**, cada um com pet animado, cena, transição de tela e abertura próprios
+- Gravação de áudio, hábitos e cofre com senha ou digital
+- **92 temas**, cada um com pet animado que evolui, cena, transição de tela e abertura próprios
 - Wallpaper individual para cada nota
 - **20 wallpapers originais** incluídos no app
 - Upload de imagens da galeria para a tela inicial ou para uma nota específica
@@ -46,6 +47,17 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
 
+## Novidades da v4.18.0
+
+- **Pets que evoluem:** todo pet tem três evoluções (Crescido, Radiante e Lendário), com enfeite, asas e coroa do estilo do tema. Ele cresce com as palavras que você escreve e com os hábitos que marca. Dá para voltar a uma forma anterior em Ajustes > Pet > Evolução do pet.
+- **Gravar áudio na nota:** em Adicionar > Gravar áudio. Toca, pula para qualquer ponto, dá para dar nome e enviar.
+- **Hábitos:** em Menu > Hábitos. Escolha os dias, marque com um toque e veja a sequência e o mês.
+- **Cofre com a digital:** no ⋮ do cofre. A senha continua valendo.
+- **Juntar notas refeito:** você escolhe a ordem, o título e se as originais vão para a lixeira. Antes as fotos, os estilos e os desenhos se perdiam. Dá para desfazer.
+- **Dividir nota:** selecione um trecho e toque em Virar nota. Ele vira outra nota e deixa uma ligação no lugar.
+- **Backup:** agora leva também as fotos do meio do texto, que ficavam de fora, e os áudios (o automático deixa os áudios de fora).
+- **Listas de tarefas** mostram fotos, tabelas e códigos da nota.
+
 ## Novidades da v4.17.0
 
 - **21 temas novos, três em cada categoria (agora são 92):** Chá da Tarde, Tricô, Algodão-doce, Cachoeira, Bambuzal, Recife, Eclipse, Meteoros, Neblina, Museu, Feira Livre, Castelo, Fliperama, TV de Tubo, Circuito, Mármore, Cortiça, Jeans, Lanternas, Páscoa e Ano Novo. Cada um com pet, cena, transição e marca de escrita próprios.
@@ -54,22 +66,6 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - **Acessibilidade:** os textos do Game Boy e do Chiclete estavam claros demais e agora passam do contraste mínimo, assim como os dos outros temas. Títulos e avisos da tela inicial ganharam fundo, botões pequenos cresceram e a barra de baixo não se atropela com letra grande.
 - **Tudo em português:** calendário, copiar e colar, "Voltar" e as descrições do leitor de tela apareciam em inglês.
 - **Surpresas:** tem umas coisinhas escondidas pelo app. Boa caça.
-
-## Novidades da v4.16.0
-
-- **14 temas novos, dois em cada grupo da galeria:** Brinquedos e Piquenique, Amazônia e Girassol, Tempestade e Nas Nuvens, Farol e Faroeste, Área de Trabalho e Fita Cassete, Papel Kraft e Quadro-negro, Carnaval e Aniversário.
-- **Todo pet tem nome:** a capivara é o Robisnelson. Toque no pet para ver o nome e segure para dar outro (ou em Ajustes > Pet).
-- **Ajustes por assunto:** nove assuntos no lugar de uma página com mais de 50 itens, com busca e o tema em uso no alto.
-- **Menu da nota em duas colunas:** cabe o dobro sem rolar. O Adicionar ganhou "Ligar a outra nota", com busca, e "Cartão de estudo".
-- **Nota nova abre na hora:** não pergunta mais a fonte toda vez. Quem gosta liga em Ajustes > Escrita e tarefas.
-- **Lembrete semanal, mensal e de dias úteis** marcado num horário que já passou não cai mais no dia errado. O aviso de horário vencido aparece antes de salvar.
-- **Restaurar uma versão antiga** traz também as fotos e o alinhamento, e dá para desfazer. Limpar as versões pede confirmação.
-- **Pasta com subpastas** mostra todas as notas que a contagem promete.
-- **Ordem A-Z** ignora acentos e usa a primeira linha quando a nota não tem título.
-- **Busca sem resultado** avisa quando a nota está nas arquivadas.
-- **Lixeira:** toque numa nota para ler antes de restaurar. **Arquivadas:** tudo tem "Desfazer".
-- **"Tema" em todo lugar:** o app chamava a mesma coisa de skin e de tema.
-- **Tutorial** atualizado, com uma página sobre estudar, ouvir, ritmo e relembrar.
 
 O que mudou nas versões anteriores está no [histórico](CHANGELOG.md).
 
@@ -101,10 +97,9 @@ O que mudou nas versões anteriores está no [histórico](CHANGELOG.md).
 
 ## Baixar o APK
 
-1. Abra a página de [Actions](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml).
-2. Entre na execução mais recente com o símbolo verde.
-3. Baixe o artefato **Noto-APK**.
-4. Extraia o arquivo ZIP e instale o APK no Android.
+1. Abra a página de [versões](https://github.com/Jtcharizard/Noto-Bloco-de-notas/releases).
+2. Baixe o `Noto-x.y.z.apk` da mais nova. Se o celular for antigo e ele não instalar, use o `celulares-antigos`.
+3. Toque no arquivo para instalar.
 
 > O Android pode pedir permissão para instalar aplicativos de fontes externas.
 

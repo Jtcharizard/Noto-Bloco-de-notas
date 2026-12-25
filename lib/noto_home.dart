@@ -22,6 +22,8 @@ import 'noto_library.dart';
 import 'noto_secrets.dart';
 import 'noto_settings.dart';
 import 'noto_rhythm.dart';
+import 'noto_habits.dart';
+import 'noto_join.dart';
 import 'noto_smart.dart';
 import 'noto_store.dart';
 import 'noto_theme.dart';
@@ -229,7 +231,12 @@ class _HomeShellState extends State<HomeShell> {
                     allPinned ? Icons.push_pin : Icons.push_pin_outlined,
                     allPinned ? 'Desfixar' : 'Fixar',
                   ),
-                  action('archive', Icons.archive_outlined, 'Arquivar'),
+                  // Com duas ou mais, juntar vale mais que arquivar (que
+                  // continua em Mais).
+                  if (chosen.length >= 2)
+                    action('merge', Icons.call_merge_rounded, 'Juntar')
+                  else
+                    action('archive', Icons.archive_outlined, 'Arquivar'),
                   action(
                     'trash',
                     Icons.delete_outline_rounded,
@@ -288,7 +295,7 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                   tile('share', Icons.ios_share_rounded, 'Compartilhar'),
                   if (chosen.length >= 2)
-                    tile('merge', Icons.call_merge_rounded, 'Juntar'),
+                    tile('archive', Icons.archive_outlined, 'Arquivar'),
                   tile('vault', Icons.lock_outline_rounded, 'Cofre'),
                 ],
               ),
@@ -300,60 +307,76 @@ class _HomeShellState extends State<HomeShell> {
     if (choice != null && mounted) await _bulk(choice);
   }
 
-  /// Junta as notas escolhidas numa nova; as originais vão para a lixeira.
-  Future<void> _mergeNotes(List<Note> chosen) async {
-    if (chosen.length < 2) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(duration: Duration(seconds: 2), content: Text('Escolha pelo menos 2 notas para juntar.')),
-      );
-      return;
-    }
-    final ok = await _confirm(
-      'Juntar ${chosen.length} notas?',
-      'Vira uma nota nova com tudo junto. As originais vão para a lixeira, '
-          'e dá para recuperar de lá.',
-      'Juntar',
-    );
-    if (!ok || !mounted) return;
-    final ordered = List.of(chosen)
-      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
-    final parts = <String>[];
-    final tables = <dynamic>[];
-    final code = <dynamic>[];
-    final tags = <String>{};
-    for (final note in ordered) {
-      parts.add('## ${displayTitle(note)}\n${note.body.trim()}');
-      tables.addAll((note.editor['tables'] as List?) ?? const []);
-      code.addAll((note.editor['code'] as List?) ?? const []);
-      tags.addAll(note.tags);
-    }
-    final merged = Note(
+  /// Junta as notas escolhidas numa nova, na ordem e do jeito que a pessoa
+  /// decidir na janela.
+  Future<void> _mergeNotes() async {
+    // Na ordem em que foram tocadas, não na da tela.
+    final byId = {for (final n in _active) n.id: n};
+    final chosen = [
+      for (final id in selectedIds)
+        if (byId[id] != null) byId[id]!,
+    ];
+    if (chosen.length < 2) return;
+    final plan = await askJoin(context, chosen);
+    if (plan == null || !mounted) return;
+    final store = widget.store;
+    final merged = joinNotes(
+      plan,
       id: DateTime.now().microsecondsSinceEpoch.toString(),
-      title: 'Notas juntas',
-      body: parts.join('\n\n'),
-      updatedAt: DateTime.now(),
-      folder: ordered.first.folder,
-      tags: tags.toList(),
-      checklist: ordered.any((n) => n.checklist),
-      font: widget.store.defaultNoteFont,
-      editor: {'tables': tables, 'code': code},
+      now: DateTime.now(),
     );
-    widget.store.notes.add(merged);
-    for (final note in chosen) {
-      widget.store.cancelReminder(note);
-      note.deletedAt = DateTime.now();
+    final before = [for (final n in plan.notes) (n, n.reminderAt, n.reminderRepeat)];
+    store.addFromExisting(merged);
+    if (plan.trashOriginals) {
+      for (final note in plan.notes) {
+        store.cancelReminder(note);
+        note.deletedAt = DateTime.now();
+      }
+    } else {
+      // As originais ficam: o lembrete toca só nelas, não em dobro.
+      merged
+        ..reminderAt = null
+        ..reminderRepeat = 0;
     }
-    await widget.store.save();
+    await store.save();
+    if (merged.reminderAt != null) await store.refreshReminder(merged);
     if (!mounted) return;
     setState(selectedIds.clear);
     await _openNote(merged);
+    if (!mounted || !store.notes.contains(merged) || merged.deletedAt != null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 6),
+        persist: false,
+        content: Text('${plan.notes.length} notas viraram uma'),
+        action: SnackBarAction(
+          label: 'Separar de novo',
+          onPressed: () async {
+            store.cancelReminder(merged);
+            // Vai para a lixeira, e não embora: ela pode ter sido editada.
+            merged.deletedAt = DateTime.now();
+            for (final (note, at, repeat) in before) {
+              note
+                ..deletedAt = null
+                ..reminderAt = at
+                ..reminderRepeat = repeat;
+            }
+            await store.save();
+            for (final (note, at, _) in before) {
+              if (at != null) await store.refreshReminder(note);
+            }
+            if (mounted) setState(() {});
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _bulk(String action) async {
     final chosen = _active.where((n) => selectedIds.contains(n.id)).toList();
     if (chosen.isEmpty) return;
     if (action == 'merge') {
-      await _mergeNotes(chosen);
+      await _mergeNotes();
       return;
     }
     if (action == 'share') {
@@ -2008,6 +2031,7 @@ class _HomeShellState extends State<HomeShell> {
               (n.reminderRepeat > 0 || n.reminderAt!.isAfter(DateTime.now())),
         )
         .length;
+    final habits = habitsLeft(widget.store.habits, DateTime.now());
     final choice = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
@@ -2054,6 +2078,8 @@ class _HomeShellState extends State<HomeShell> {
                         archived > 0 ? '$archived' : null),
                     tile('trash', Icons.delete_outline_rounded, 'Lixeira',
                         trash > 0 ? '$trash' : null),
+                    tile('habits', Icons.task_alt_rounded, 'Hábitos',
+                        habits > 0 ? '$habits' : null),
                     tile('rhythm', Icons.local_fire_department_outlined, 'Seu ritmo'),
                     tile('memories', Icons.auto_stories_outlined, 'Relembrar'),
                     tile('templates', Icons.dashboard_customize_outlined, 'Modelos'),
@@ -2088,6 +2114,13 @@ class _HomeShellState extends State<HomeShell> {
         );
       case 'calendar':
         _openCalendar();
+      case 'habits':
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => HabitsPage(store: widget.store),
+          ),
+        );
       case 'rhythm':
         _openRhythm();
       case 'memories':
@@ -3298,6 +3331,7 @@ class _NoteCard extends StatelessWidget {
     final accentText =
         customTextColor ?? (hasWallpaper ? Colors.white : cs.primary);
     final reminder = note.reminderAt;
+    final audios = (note.editor['audios'] as List? ?? const []).length;
     final showReminder =
         reminder != null &&
         (note.reminderRepeat > 0 || reminder.isAfter(DateTime.now()));
@@ -3490,6 +3524,30 @@ class _NoteCard extends StatelessWidget {
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
+                                ],
+                              ),
+                            if (audios > 0)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.mic_none_rounded,
+                                    size: 12,
+                                    color: metadataColor,
+                                    semanticLabel: audios == 1
+                                        ? 'Com áudio'
+                                        : 'Com $audios áudios',
+                                  ),
+                                  if (audios > 1)
+                                    ExcludeSemantics(
+                                      child: Text(
+                                        ' $audios',
+                                        style: TextStyle(
+                                          color: metadataColor,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                    ),
                                 ],
                               ),
                             if (showReminder)

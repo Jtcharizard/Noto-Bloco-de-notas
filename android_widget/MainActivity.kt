@@ -27,10 +27,14 @@ class MainActivity : FlutterActivity() {
     private var speech: MethodChannel? = null
     private var voice: TextToSpeech? = null
     private var voiceReady = false
+    private var audio: NotoAudio? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         pending = sharedText(intent)
+        audio?.dispose()
+        audio = NotoAudio(this, flutterEngine.dartExecutor.binaryMessenger)
+        NotoBiometric(this, flutterEngine.dartExecutor.binaryMessenger)
         speech = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "noto/speech").also {
             it.setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -189,7 +193,18 @@ class MainActivity : FlutterActivity() {
         runOnUiThread { speech?.invokeMethod(event, id) }
     }
 
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == NotoAudio.PERMISSION_REQUEST) audio?.onPermission(grantResults)
+    }
+
     override fun onDestroy() {
+        audio?.dispose()
+        audio = null
         voice?.shutdown()
         voice = null
         voiceReady = false

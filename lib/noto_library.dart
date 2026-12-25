@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'noto_audio.dart';
 import 'noto_secrets.dart';
 import 'noto_skins.dart';
 import 'noto_editor.dart';
@@ -561,7 +562,10 @@ class TrashPage extends StatelessWidget {
 /// Monta o conteúdo do backup (.noto): notas, modelos, ajustes e imagens.
 /// Usado pelo backup manual (que compartilha o arquivo) e pelo automático
 /// (que grava o arquivo na pasta do app).
-Future<Map<String, dynamic>> buildBackupData(AppStore store) async {
+Future<Map<String, dynamic>> buildBackupData(
+  AppStore store, {
+  bool audios = true,
+}) async {
   final images = <String, String>{};
   for (final note in store.notes) {
     final path = note.customWallpaper;
@@ -579,6 +583,19 @@ Future<Map<String, dynamic>> buildBackupData(AppStore store) async {
       images['drawing_${note.id}'] = base64Encode(
         await File(drawing).readAsBytes(),
       );
+    }
+    // Fotos no meio do texto e áudios: um arquivo por posição.
+    for (final (i, item) in (note.editor['photos'] as List? ?? const []).indexed) {
+      if (await File('$item').exists()) {
+        images['photo${i}_${note.id}'] = base64Encode(await File('$item').readAsBytes());
+      }
+    }
+    if (audios) {
+      for (final (i, audio) in NoteAudio.listFrom(note.editor['audios']).indexed) {
+        if (await File(audio.path).exists()) {
+          images['audio${i}_${note.id}'] = base64Encode(await File(audio.path).readAsBytes());
+        }
+      }
     }
   }
   if (store.customWallpaper != null &&
@@ -654,6 +671,9 @@ Future<Map<String, dynamic>> buildBackupData(AppStore store) async {
       'dailyGoal': store.dailyGoal,
       'askNoteFont': store.askNoteFont,
       'petNames': store.petNames,
+      'petPoints': store.petPoints,
+      'petForms': store.petForms,
+      'habits': [for (final habit in store.habits) habit.toJson()],
       'activity': store.activity,
       'savedSearches': store.savedSearches,
       'showShortcutsBar': store.showShortcutsBar,
@@ -698,7 +718,11 @@ Future<bool> runAutoBackup(AppStore store) async {
     if (!await backups.exists()) await backups.create(recursive: true);
     final stamp = DateFormat('yyyy-MM-dd-HHmm').format(DateTime.now());
     final file = File('${backups.path}/Noto-backup-auto-$stamp.noto');
-    await file.writeAsString(jsonEncode(await buildBackupData(store)));
+    // Sem os áudios: eles já estão nesta mesma pasta do app, e cinco cópias
+    // de cada gravação lotariam o aparelho.
+    await file.writeAsString(
+      jsonEncode(await buildBackupData(store, audios: false)),
+    );
     // Mantém só os 5 backups automáticos mais recentes.
     final autos = (await backups.list().toList())
         .whereType<File>()
@@ -727,6 +751,16 @@ Future<bool> runAutoBackup(AppStore store) async {
 Future<void> maybeRunAutoBackup(AppStore store) async {
   if (!store.autoBackupDue) return;
   await runAutoBackup(store);
+}
+
+Future<Map<String, dynamic>> _restoreAudio(
+  NoteAudio audio,
+  Object? encoded,
+  String path,
+) async {
+  if (encoded is! String) return audio.toJson();
+  await File(path).writeAsBytes(base64Decode(encoded));
+  return NoteAudio(path: path, ms: audio.ms, name: audio.name).toJson();
 }
 
 Future<void> importBackup(BuildContext context, AppStore store) async {
@@ -778,6 +812,25 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
           final file = File('${dir.path}/restored_drawing_${note.id}.png');
           await file.writeAsBytes(base64Decode(drawing));
           note.editor['drawing'] = file.path;
+        }
+        final photos = note.editor['photos'];
+        if (photos is List) {
+          for (var i = 0; i < photos.length; i++) {
+            final photo = images['photo${i}_${note.id}'];
+            if (photo == null) continue;
+            final file = File('${dir.path}/restored_photo${i}_${note.id}.jpg');
+            await file.writeAsBytes(base64Decode(photo));
+            photos[i] = file.path;
+          }
+        }
+        final audios = NoteAudio.listFrom(note.editor['audios']);
+        if (audios.isNotEmpty) {
+          await Directory('${dir.path}/audios').create(recursive: true);
+          note.editor['audios'] = [
+            for (final (i, audio) in audios.indexed)
+              await _restoreAudio(audio, images['audio${i}_${note.id}'],
+                  '${dir.path}/audios/restored_${i}_${note.id}.m4a'),
+          ];
         }
       } catch (_) {
         /* Imagem danificada: a nota entra sem ela. */
@@ -922,6 +975,9 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
     store.readActivity(settings['activity']);
     store.askNoteFont = pick('askNoteFont', store.askNoteFont);
     store.readPetNames(settings['petNames']);
+    store.readPetPoints(settings['petPoints']);
+    store.readPetForms(settings['petForms']);
+    store.readHabits(settings['habits']);
     store.readSavedSearches(settings['savedSearches']);
     store.livingBackground = pick('livingBackground', store.livingBackground);
     store.writingFx = pick('writingFx', store.writingFx);

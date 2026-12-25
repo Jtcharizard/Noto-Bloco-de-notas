@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'noto_evolution.dart';
 import 'noto_pets.dart';
 import 'noto_scenes.dart';
 import 'noto_skins.dart';
@@ -220,6 +221,7 @@ class _NotoOpeningState extends State<NotoOpening>
                     surface: _colors.surface,
                     accent: _colors.primary,
                     pixel: widget.store.mascotStyle == 1,
+                    stage: widget.store.petStageOf(_skin),
                   ),
                 ),
               ),
@@ -239,6 +241,7 @@ class OpeningPainter extends CustomPainter {
     required this.surface,
     required this.accent,
     required this.pixel,
+    this.stage = 0,
   }) : super(repaint: run);
 
   final NotoSkin skin;
@@ -248,6 +251,7 @@ class OpeningPainter extends CustomPainter {
   final Color surface;
   final Color accent;
   final bool pixel;
+  final int stage;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -325,6 +329,7 @@ class OpeningPainter extends CustomPainter {
       action: t < .22 ? -1 : math.min((t - .22) / .76, 1),
       sleep: 0,
       dark: skin.palette?.dark ?? false,
+      form: stage > 0 ? petFormOf(skin, stage) : null,
     );
     canvas.restore();
   }

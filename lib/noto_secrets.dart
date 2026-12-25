@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'noto_evolution.dart';
 import 'noto_extras.dart';
 import 'noto_mascot.dart';
 import 'noto_models.dart';
@@ -183,6 +184,7 @@ class PetReunionPage extends StatelessWidget {
                         style: store.mascotStyle,
                         size: 92,
                         name: store.petNameOf(skin),
+                        stage: store.petStageOf(skin),
                         greets: true,
                       ),
                       const SizedBox(height: 4),

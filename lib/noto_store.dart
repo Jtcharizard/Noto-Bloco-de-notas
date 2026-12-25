@@ -10,7 +10,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import 'noto_audio.dart';
 import 'noto_features.dart';
+import 'noto_habit.dart';
 import 'noto_library.dart';
 import 'noto_models.dart';
 import 'noto_rich_editor.dart';
@@ -302,6 +304,44 @@ class AppStore extends ChangeNotifier {
   /// Nomes que a pessoa deu aos pets (4.16): tema -> nome.
   final Map<String, String> petNames = {};
 
+  /// Pontos de evolução de cada pet (4.18): tema -> pontos.
+  final Map<String, int> petPoints = {};
+
+  /// Forma escolhida quando a pessoa prefere uma anterior: tema -> forma.
+  final Map<String, int> petForms = {};
+
+  /// Hábitos do dia a dia (4.18).
+  final List<Habit> habits = [];
+
+  /// Abrir o cofre com a digital. Só vale neste aparelho: não vai no backup.
+  bool vaultBiometric = false;
+
+  /// Soma [points] ao pet do tema [skinName]; nunca fica negativo.
+  void addPetPoints(String skinName, int points) {
+    if (points == 0) return;
+    final next = (petPoints[skinName] ?? 0) + points;
+    petPoints[skinName] = next < 0 ? 0 : next;
+  }
+
+  void readPetPoints(Object? raw) => _readCounts(raw, petPoints);
+  void readPetForms(Object? raw) => _readCounts(raw, petForms, max: 3);
+
+  static void _readCounts(Object? raw, Map<String, int> into, {int max = 1 << 40}) {
+    if (raw is! Map) return;
+    raw.forEach((key, value) {
+      if (value is num && value >= 0 && value <= max) into['$key'] = value.toInt();
+    });
+  }
+
+  void readHabits(Object? raw) {
+    if (raw is! List) return;
+    for (final item in raw) {
+      final habit = Habit.tryParse(item);
+      if (habit == null || habits.any((h) => h.id == habit.id)) continue;
+      habits.add(habit);
+    }
+  }
+
   /// Pergunta a fonte antes de criar cada nota. Desligado: a nota já abre
   /// com a fonte padrão, e dá para trocar pela paleta.
   bool askNoteFont = false;
@@ -316,10 +356,23 @@ class AppStore extends ChangeNotifier {
   final List<Map<String, dynamic>> savedSearches = [];
 
   /// Anota o que foi escrito hoje. Apagar texto não desconta.
-  void _countWriting(String before, String after) {
+  void _countWriting(String before, String after, Note note) {
     final today = dayKey(DateTime.now());
     final added = countWords(after) - countWords(before);
     activity[today] = (activity[today] ?? 0) + (added > 0 ? added : 0);
+    // O pet do tema da nota cresce junto. Colar um texto enorme de uma vez
+    // vale pouco: quem evolui o pet é a escrita.
+    if (added > 0) {
+      addPetPoints(NotoSkin.skinForNote(note.skin, skin).name, added.clamp(0, 120).toInt());
+    }
+  }
+
+  /// Põe na lista uma nota feita de textos que já existiam (juntar, dividir):
+  /// não conta como palavras novas de hoje.
+  void addFromExisting(Note note) {
+    notes.add(note);
+    _savedContent[note.id] =
+        _SavedNoteContent(note.title, note.body, copyEditor(note.editor));
   }
 
   /// Últimas buscas feitas (mais recente primeiro).
@@ -702,6 +755,18 @@ class AppStore extends ChangeNotifier {
     readActivity(_jsonOr(prefs.getString('activity')));
     askNoteFont = prefs.getBool('askNoteFont') ?? false;
     readPetNames(_jsonOr(prefs.getString('petNames')));
+    petPoints.clear();
+    petForms.clear();
+    habits.clear();
+    if (prefs.containsKey('petPoints')) {
+      readPetPoints(_jsonOr(prefs.getString('petPoints')));
+    } else if (activity.isNotEmpty) {
+      // Quem já escrevia antes da 4.18 não começa do zero.
+      addPetPoints(NotoSkin.all[NotoSkin.safeIndex(skin)].name, activity.values.fold(0, (a, b) => a + b));
+    }
+    readPetForms(_jsonOr(prefs.getString('petForms')));
+    readHabits(_jsonOr(prefs.getString('habits')));
+    vaultBiometric = prefs.getBool('vaultBiometric') ?? false;
     readSavedSearches(_jsonOr(prefs.getString('savedSearches')));
     vaultLockSeconds = (prefs.getInt('vaultLockSeconds') ?? 30).clamp(0, 3600).toInt();
     pinnedNotificationNoteId = prefs.getString('pinnedNotificationNoteId');
@@ -778,6 +843,15 @@ class AppStore extends ChangeNotifier {
     // Backup automático: roda sozinho em segundo plano, sem travar a tela.
     // Se falhar, só não marca como feito — o app continua normal.
     unawaited(maybeRunAutoBackup(this));
+    unawaited(
+      cleanOrphanAudios(
+        jsonEncode([
+          for (final note in notes) note.editor['audios'],
+          for (final list in histories.values)
+            for (final revision in list) revision.editor['audios'],
+        ]),
+      ),
+    );
     runDailyResets();
   }
 
@@ -942,6 +1016,10 @@ class AppStore extends ChangeNotifier {
     await prefs.setInt('dailyGoal', dailyGoal);
     await prefs.setBool('askNoteFont', askNoteFont);
     await prefs.setString('petNames', jsonEncode(petNames));
+    await prefs.setString('petPoints', jsonEncode(petPoints));
+    await prefs.setString('petForms', jsonEncode(petForms));
+    await prefs.setString('habits', jsonEncode([for (final h in habits) h.toJson()]));
+    await prefs.setBool('vaultBiometric', vaultBiometric);
     await prefs.setString('activity', jsonEncode(activity));
     await prefs.setString('savedSearches', jsonEncode(savedSearches));
     await prefs.setInt('vaultLockSeconds', vaultLockSeconds);
@@ -1014,10 +1092,10 @@ class AppStore extends ChangeNotifier {
       if (previous == null) {
         // Nota que nasceu agora; as importadas trazem a data original.
         if (DateTime.now().difference(note.createdAt).inMinutes < 5) {
-          _countWriting('', note.body);
+          _countWriting('', note.body, note);
         }
       } else if (previous.body != note.body) {
-        _countWriting(previous.body, note.body);
+        _countWriting(previous.body, note.body, note);
       }
       if (previous != null &&
           (previous.title != note.title ||
@@ -1508,6 +1586,20 @@ class AppStore extends ChangeNotifier {
       SharedPreferences.getInstance().then(
         (prefs) => prefs.remove('editor.draft.$id'),
       ),
+    );
+  }
+
+  /// Alguma nota além de [except], ou versão antiga dela, usa este arquivo.
+  bool fileInUse(String path, {Note? except}) {
+    bool inside(Map<String, dynamic> editor) =>
+        editor['drawing'] == path ||
+        (editor['photos'] as List? ?? const []).contains(path);
+    return notes.any(
+      (note) =>
+          !identical(note, except) &&
+          (inside(note.editor) ||
+              (histories[note.id] ?? const <NoteRevision>[])
+                  .any((r) => inside(r.editor))),
     );
   }
 

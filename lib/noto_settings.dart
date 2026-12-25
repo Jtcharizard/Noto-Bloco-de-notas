@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import 'noto_skins.dart';
+import 'noto_evolution.dart';
+import 'noto_evolution_page.dart';
 import 'noto_extras.dart';
 import 'noto_features.dart';
 import 'noto_gallery.dart';
@@ -277,7 +279,11 @@ class _SettingsHomeState extends State<_SettingsHome> {
               ),
               const SizedBox(height: 12),
               if (wanted.isEmpty) ...[
-                ThemeBanner(skin: skin, petName: store.petNameOf(skin)),
+                ThemeBanner(
+                  skin: skin,
+                  petName: store.petNameOf(skin),
+                  petStage: store.petStageOf(skin),
+                ),
                 const SizedBox(height: 10),
                 for (final group in page.groups)
                   NotoTile(
@@ -613,6 +619,7 @@ class SettingsPage extends StatelessWidget {
         ThemeBanner(
           skin: skin,
           petName: store.petNameOf(skin),
+          petStage: store.petStageOf(skin),
           onTap: () => _openGallery(context),
         ),
         const SizedBox(height: 10),
@@ -1197,6 +1204,18 @@ class SettingsPage extends StatelessWidget {
         subtitle: '${store.petNameOf(skin)}, ${petFor(skin).name}. '
             'Na nota, segure o pet para trocar também',
         onTap: () => askPetName(context, store, skin),
+      ),
+      NotoTile(
+        icon: Icons.auto_awesome_outlined,
+        title: 'Evolução do pet',
+        subtitle: '${petStageNames[store.petReachedOf(skin)]}. '
+            'Ele cresce conforme você escreve e marca hábitos',
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => EvolutionPage(store: store, skin: skin),
+          ),
+        ),
       ),
       const SizedBox(height: 24),
     ];
@@ -1909,7 +1928,7 @@ class SettingsPage extends StatelessWidget {
     ),
     SettingsGroup(
       'Pet',
-      'Nome, estilo e se ele aparece na nota',
+      'Nome, estilo, evolução e se ele aparece na nota',
       Icons.pets_rounded,
       _petItems,
     ),

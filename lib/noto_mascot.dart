@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import 'noto_evolution.dart';
 import 'noto_pets.dart';
 import 'noto_skins.dart';
 
@@ -30,7 +31,15 @@ class NotoMascot extends StatefulWidget {
     this.onRename,
     this.called,
     this.greets = false,
+    this.stage = 0,
+    this.cheer,
   });
+
+  /// Forma da evolução, de 0 a 3. Subir de forma dá uma festinha.
+  final int stage;
+
+  /// Avisa que algo bom aconteceu (hábito marcado): o pet brinca.
+  final Listenable? cheer;
 
   /// Avisa que o nome do pet foi escrito na nota.
   final Listenable? called;
@@ -93,6 +102,9 @@ class _NotoMascotState extends State<NotoMascot>
   /// Toques seguidos: muitos viram carinho, com corações.
   int _taps = 0;
   int _hearts = 0;
+
+  /// Evoluções vistas nesta tela: cada uma solta estrelas.
+  int _grown = 0;
   Timer? _nameTimer;
   bool _reduceMotion = false;
 
@@ -104,6 +116,7 @@ class _NotoMascotState extends State<NotoMascot>
     super.initState();
     widget.typing?.addListener(_onTyping);
     widget.called?.addListener(_onCalled);
+    widget.cheer?.addListener(_play);
     if (widget.greets) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _play();
@@ -121,6 +134,19 @@ class _NotoMascotState extends State<NotoMascot>
     if (old.called != widget.called) {
       old.called?.removeListener(_onCalled);
       widget.called?.addListener(_onCalled);
+    }
+    if (old.cheer != widget.cheer) {
+      old.cheer?.removeListener(_play);
+      widget.cheer?.addListener(_play);
+    }
+    if (old.skin.name == widget.skin.name && widget.stage > old.stage) {
+      _grown++;
+      // Depois do quadro: aqui o widget ainda está sendo montado.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _say('Evoluí!', seconds: 4);
+        _play();
+      });
     }
   }
 
@@ -143,9 +169,9 @@ class _NotoMascotState extends State<NotoMascot>
     _play();
   }
 
-  void _say(String text) {
+  void _say(String text, {int seconds = 2}) {
     _nameTimer?.cancel();
-    _nameTimer = Timer(const Duration(seconds: 2), () {
+    _nameTimer = Timer(Duration(seconds: seconds), () {
       _taps = 0;
       if (mounted) setState(() => _says = null);
     });
@@ -157,6 +183,7 @@ class _NotoMascotState extends State<NotoMascot>
     _nameTimer?.cancel();
     widget.typing?.removeListener(_onTyping);
     widget.called?.removeListener(_onCalled);
+    widget.cheer?.removeListener(_play);
     _ticker.dispose();
     super.dispose();
   }
@@ -237,7 +264,8 @@ class _NotoMascotState extends State<NotoMascot>
     if (reduce && _ticker.isActive) _ticker.stop();
     return Semantics(
       label:
-          '${widget.name == null ? '' : '${widget.name}, '}${pet.name}, pet do tema ${widget.skin.name}: ${pet.play}',
+          '${widget.name == null ? '' : '${widget.name}, '}${pet.name}, pet do tema ${widget.skin.name}'
+          '${widget.stage > 0 ? ', forma ${petStageNames[widget.stage]}' : ''}: ${pet.play}',
       button: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -247,6 +275,10 @@ class _NotoMascotState extends State<NotoMascot>
           clipBehavior: Clip.none,
           alignment: Alignment.topRight,
           children: [
+            if (_grown > 0 && !reduce)
+              Positioned.fill(
+                child: IgnorePointer(child: _GrowBurst(key: ValueKey(_grown))),
+              ),
             if (_hearts > 0 && !reduce)
               Positioned.fill(
                 child:
@@ -279,6 +311,9 @@ class _NotoMascotState extends State<NotoMascot>
                   action: reduce ? -1 : _action,
                   sleep: reduce ? 0 : _sleep,
                   dark: Theme.of(context).brightness == Brightness.dark,
+                  form: widget.stage > 0
+                      ? petFormOf(widget.skin, widget.stage)
+                      : null,
                 ),
               )),
             ),
@@ -313,6 +348,40 @@ class _NotoMascotState extends State<NotoMascot>
       ),
     );
   }
+}
+
+/// Estrelas que se abrem quando o pet evolui.
+class _GrowBurst extends StatelessWidget {
+  const _GrowBurst({super.key});
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 1800),
+        curve: Curves.easeOutCubic,
+        builder: (_, t, __) => t == 1
+            ? const SizedBox()
+            : Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  for (var i = 0; i < 10; i++)
+                    Align(
+                      alignment: Alignment(
+                        math.cos(i * math.pi / 5 + t) * (.3 + t * 1.5),
+                        math.sin(i * math.pi / 5 + t) * (.3 + t * 1.5),
+                      ),
+                      child: Opacity(
+                        opacity: 1 - t,
+                        child: Icon(
+                          Icons.star_rounded,
+                          size: i.isEven ? 20 : 14,
+                          color: i.isEven ? const Color(0xFFFFCF4A) : const Color(0xFFFF9EC4),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+      );
 }
 
 /// Corações que sobem quando o pet ganha bastante carinho.
@@ -358,6 +427,7 @@ class _MascotPainter extends CustomPainter {
     required this.action,
     required this.sleep,
     required this.dark,
+    this.form,
   });
 
   final NotoPet pet;
@@ -368,6 +438,7 @@ class _MascotPainter extends CustomPainter {
   final double action;
   final double sleep;
   final bool dark;
+  final PetForm? form;
 
   @override
   void paint(Canvas canvas, Size size) => paintPet(
@@ -381,6 +452,7 @@ class _MascotPainter extends CustomPainter {
         action: action,
         sleep: sleep,
         dark: dark,
+        form: form,
       );
 
   @override
@@ -392,5 +464,6 @@ class _MascotPainter extends CustomPainter {
       old.bounce != bounce ||
       old.action != action ||
       old.sleep != sleep ||
-      old.dark != dark;
+      old.dark != dark ||
+      old.form != form;
 }

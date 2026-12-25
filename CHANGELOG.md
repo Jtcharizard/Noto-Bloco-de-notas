@@ -2,6 +2,22 @@
 
 As versões mais novas estão no [README](README.md).
 
+## Novidades da v4.16.0
+
+- **14 temas novos, dois em cada grupo da galeria:** Brinquedos e Piquenique, Amazônia e Girassol, Tempestade e Nas Nuvens, Farol e Faroeste, Área de Trabalho e Fita Cassete, Papel Kraft e Quadro-negro, Carnaval e Aniversário.
+- **Todo pet tem nome:** a capivara é o Robisnelson. Toque no pet para ver o nome e segure para dar outro (ou em Ajustes > Pet).
+- **Ajustes por assunto:** nove assuntos no lugar de uma página com mais de 50 itens, com busca e o tema em uso no alto.
+- **Menu da nota em duas colunas:** cabe o dobro sem rolar. O Adicionar ganhou "Ligar a outra nota", com busca, e "Cartão de estudo".
+- **Nota nova abre na hora:** não pergunta mais a fonte toda vez. Quem gosta liga em Ajustes > Escrita e tarefas.
+- **Lembrete semanal, mensal e de dias úteis** marcado num horário que já passou não cai mais no dia errado. O aviso de horário vencido aparece antes de salvar.
+- **Restaurar uma versão antiga** traz também as fotos e o alinhamento, e dá para desfazer. Limpar as versões pede confirmação.
+- **Pasta com subpastas** mostra todas as notas que a contagem promete.
+- **Ordem A-Z** ignora acentos e usa a primeira linha quando a nota não tem título.
+- **Busca sem resultado** avisa quando a nota está nas arquivadas.
+- **Lixeira:** toque numa nota para ler antes de restaurar. **Arquivadas:** tudo tem "Desfazer".
+- **"Tema" em todo lugar:** o app chamava a mesma coisa de skin e de tema.
+- **Tutorial** atualizado, com uma página sobre estudar, ouvir, ritmo e relembrar.
+
 ## Novidades da v4.15.0
 
 - **10 temas novos:** Gatinhos (gatinho laranja na caixa), Sorveteria (vaquinha), Laboratório (axolote), Arco-íris (unicórnio), Cinema (suricato), Fazenda (ovelhinha), Abissal (peixe-lanterna), Acampamento (ursinho), Estádio (canguru) e Padaria (hipopótamo).
