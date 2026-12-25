@@ -8,6 +8,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'noto_skins.dart';
+import 'noto_tiles.dart';
 
 /// Família de cena, para o fundo reagir à escrita do jeito certo:
 /// água abre ondas, céu acende, chão pulsa.
@@ -132,6 +133,8 @@ class SkinScenePainter extends CustomPainter {
       case SkinScene.moonClouds:
       case SkinScene.aurora:
       case SkinScene.balloons:
+      case SkinScene.christmas:
+      case SkinScene.juneFest:
         return _SceneMood.light;
       default:
         return _SceneMood.ground;
@@ -310,6 +313,12 @@ class SkinScenePainter extends CustomPainter {
         _swamp(canvas, size);
       case SkinScene.balloons:
         _balloons(canvas, size);
+      case SkinScene.christmas:
+        _christmas(canvas, size);
+      case SkinScene.juneFest:
+        _juneFest(canvas, size);
+      case SkinScene.garden:
+        _garden(canvas, size);
     }
     if (energy > 0) _reaction(canvas, size);
     canvas.restore();
@@ -1814,6 +1823,292 @@ class SkinScenePainter extends CustomPainter {
     }
   }
 
+  // Natal: noite de neve, pinheiro com pisca-pisca e presentes.
+  void _christmas(Canvas c, Size s) {
+    _bg(c, s, [0xFF1F0A1C, 0xFF4A1020, 0xFF6B1B2A]);
+    _stars(c, s, 34, .5, _a(0xFFFFE9C7, .9));
+    c.drawPath(
+      _wave(s, s.height * .80, 16, .9, .6),
+      _fill(_a(0xFFD9C4CF, .55)),
+    );
+    final snow = _wave(s, s.height * .87, 12, 1.2, 2.4);
+    // O pinheiro, em quatro andares.
+    final cx = s.width * .7, base = s.height * .88;
+    final h = s.height * .46, w = math.min(s.width * .56, h * .8);
+    c.drawRect(
+      Rect.fromCenter(
+          center: Offset(cx, base - 6), width: w * .12, height: h * .16),
+      _fill(_a(0xFF5B3A2A)),
+    );
+    for (var i = 0; i < 4; i++) {
+      final y = base - h * (.06 + i * .21);
+      final half = w / 2 * (1 - i * .2);
+      final tier = Path()
+        ..moveTo(cx - half, y)
+        ..quadraticBezierTo(cx, y + 14, cx + half, y)
+        ..lineTo(cx, y - h * .33)
+        ..close();
+      c.drawPath(tier, _fill(_a(i.isEven ? 0xFF1F5B3E : 0xFF266B49)));
+      // Cordão de luzes de cada andar, piscando devagar em revezamento.
+      const bulbs = [0xFFFFC857, 0xFFFF6B6B, 0xFF6FD3FF, 0xFFA6F27B];
+      final n = 6 - i;
+      for (var k = 0; k < n; k++) {
+        final u = (k + .5) / n;
+        final o = Offset(
+          cx - half * .84 + half * 1.68 * u,
+          y - 9 + math.sin(u * math.pi) * 11,
+        );
+        final lit = .45 +
+            .55 * (.5 + .5 * math.sin(t * _tau * 5 + (k + i) * _tau / 3));
+        final color = bulbs[(k + i) % bulbs.length];
+        _glow(c, o, 13, _a(color, .55 * lit));
+        c.drawCircle(o, 3.4, _fill(_a(color, .55 + .45 * lit)));
+      }
+    }
+    final top = Offset(cx, base - h * 1.03);
+    _glow(c, top, 40, _a(0xFFFFE08A, .5 + .12 * math.sin(t * _tau * 2)));
+    final star = Path();
+    for (var i = 0; i < 10; i++) {
+      final r = i.isEven ? 13.0 : 5.6;
+      final v = -math.pi / 2 + i * math.pi / 5;
+      final p = top + Offset(math.cos(v), math.sin(v)) * r;
+      i == 0 ? star.moveTo(p.dx, p.dy) : star.lineTo(p.dx, p.dy);
+    }
+    c.drawPath(star..close(), _fill(_a(0xFFFFD75E)));
+    c.drawPath(snow, _fill(_a(0xFFF7EEF2, .92)));
+    for (var i = 0; i < 3; i++) {
+      final box = Rect.fromLTWH(
+        s.width * (.10 + i * .15),
+        s.height * .875 - (i == 1 ? 40 : 28),
+        i == 1 ? 38 : 34,
+        i == 1 ? 40 : 28,
+      );
+      c.drawRRect(
+        RRect.fromRectAndRadius(box, const Radius.circular(3)),
+        _fill(_a(const [0xFF2F8F6B, 0xFFE5484D, 0xFF4C8DFF][i])),
+      );
+      final ribbon = _stroke(_a(0xFFFFE9C7), 3.4);
+      c.drawLine(box.topCenter, box.bottomCenter, ribbon);
+      c.drawLine(box.centerLeft, box.centerRight, ribbon);
+      for (final side in [-1.0, 1.0]) {
+        c.drawOval(
+          Rect.fromCenter(
+              center: box.topCenter.translate(side * 5.5, -4),
+              width: 10,
+              height: 7),
+          _stroke(_a(0xFFFFE9C7), 2.4),
+        );
+      }
+    }
+    final flakes = 38 + _extra(38);
+    for (var i = 0; i < flakes; i++) {
+      final p = (_r(i, 1) + t * (1 + i % 2)) % 1;
+      c.drawCircle(
+        Offset(
+          _r(i, 2) * s.width + math.sin(t * _tau * 2 + i) * 9,
+          p * (s.height + 20) - 10,
+        ),
+        1.3 + _r(i, 3) * 2.1,
+        _fill(_a(0xFFFFFFFF, .85)),
+      );
+    }
+  }
+
+  // Festa Junina: céu de São João, varais de bandeirinha e a fogueira.
+  void _juneFest(Canvas c, Size s) {
+    _bg(c, s, [0xFF0B1433, 0xFF1D2C5E, 0xFF5B3558]);
+    _stars(c, s, 40, .6, _a(0xFFFFF1CF, .9));
+    c.drawPath(
+      _wave(s, s.height * .78, 20, .8, 1.1),
+      _fill(_a(0xFF16203F)),
+    );
+    // Casinha com a janela acesa.
+    final hx = s.width * .16, hy = s.height * .80;
+    c.drawRect(Rect.fromLTWH(hx - 34, hy - 44, 68, 48), _fill(_a(0xFF7A4A3A)));
+    c.drawPath(
+      Path()
+        ..moveTo(hx - 44, hy - 42)
+        ..lineTo(hx, hy - 74)
+        ..lineTo(hx + 44, hy - 42)
+        ..close(),
+      _fill(_a(0xFFB5533C)),
+    );
+    c.drawRect(Rect.fromLTWH(hx - 24, hy - 32, 17, 17), _fill(_a(0xFFFFD778)));
+    c.drawRect(Rect.fromLTWH(hx + 6, hy - 32, 17, 36), _fill(_a(0xFF4B2A22)));
+    c.drawPath(
+      _wave(s, s.height * .84, 10, 1.1, 3),
+      _fill(_a(0xFF3A2434)),
+    );
+    // Varais: a corda faz barriga e cada bandeirinha balança.
+    const flags = [0xFFFF5D5D, 0xFFFFC93C, 0xFF3EC1D3, 0xFF7BD66B, 0xFFFF9F1C, 0xFFF277B5];
+    for (var row = 0; row < 3; row++) {
+      final y0 = s.height * (.07 + row * .13), sag = 26.0 + row * 8;
+      Offset at(double u) => Offset(
+            u * s.width,
+            y0 +
+                (row.isEven ? u * 26 : (1 - u) * 26) +
+                math.sin(u * math.pi) * sag,
+          );
+      final rope = Path()..moveTo(0, at(0).dy);
+      for (var i = 1; i <= 24; i++) {
+        rope.lineTo(at(i / 24).dx, at(i / 24).dy);
+      }
+      c.drawPath(rope, _stroke(_a(0xFFE9D8B4, .8), 1.6));
+      final n = (s.width / 38).round().clamp(6, 40);
+      for (var i = 0; i < n; i++) {
+        final o = at((i + .5) / n);
+        c.save();
+        c.translate(o.dx, o.dy);
+        c.rotate(math.sin(t * _tau * 2 + i * .8 + row) * .13);
+        c.drawPath(
+          Path()
+            ..moveTo(-10, 0)
+            ..lineTo(10, 0)
+            ..lineTo(10, 27)
+            ..lineTo(0, 18)
+            ..lineTo(-10, 27)
+            ..close(),
+          _fill(_a(flags[(i + row * 2) % flags.length])),
+        );
+        c.restore();
+      }
+    }
+    // Fogueira: toras cruzadas e línguas de fogo.
+    final f = Offset(s.width * .66, s.height * .875);
+    _glow(c, f.translate(0, -40),
+        150 + math.sin(t * _tau * 7) * 8, _a(0xFFFF8A2A, .42));
+    for (final (color, k) in [
+      (0xFFFF5A1F, 1.0),
+      (0xFFFFA62B, .7),
+      (0xFFFFE27A, .4),
+    ]) {
+      final fire = Path()..moveTo(f.dx - 40 * k, f.dy - 8);
+      for (var i = 0; i < 5; i++) {
+        final tall = (56 + 40 * (1 - (i - 2).abs() / 2.6)) *
+            k *
+            (1 + .16 * math.sin(t * _tau * (6 + i % 3) + i * 2 + k * 5));
+        final x = f.dx + (-32 + i * 16) * k;
+        fire
+          ..quadraticBezierTo(x - 9 * k, f.dy - tall * .5, x, f.dy - tall)
+          ..quadraticBezierTo(
+              x + 5 * k, f.dy - tall * .5, x + 8 * k, f.dy - 18 * k);
+      }
+      fire
+        ..lineTo(f.dx + 40 * k, f.dy - 8)
+        ..close();
+      c.drawPath(fire, _fill(_a(color, .92)));
+    }
+    for (final side in [-1.0, 1.0]) {
+      c.drawLine(f.translate(-46 * side, 6), f.translate(46 * side, -12),
+          _stroke(_a(0xFF6B4027), 13));
+      c.drawLine(f.translate(-44 * side, 5), f.translate(44 * side, -12),
+          _stroke(_a(0xFF8F5A38), 5));
+    }
+    final sparks = 16 + _extra(20);
+    for (var i = 0; i < sparks; i++) {
+      final p = (_r(i, 4) + t * (2 + i % 2)) % 1;
+      c.drawCircle(
+        Offset(
+          f.dx + (_r(i, 5) - .5) * 70 + math.sin(p * 9 + i) * 13,
+          f.dy - 60 - p * s.height * .36,
+        ),
+        1 + _r(i, 6) * 1.7,
+        _fill(_a(0xFFFFC46B, (1 - p) * .95)),
+      );
+    }
+  }
+
+  // Jardim: sol, canteiro balançando e borboletas passeando.
+  void _garden(Canvas c, Size s) {
+    _bg(c, s, [0xFFCDEBF5, 0xFFE9F6E4, 0xFFF6F3D2]);
+    final sun = Offset(s.width * .82, s.height * .13);
+    _glow(c, sun, 130, _a(0xFFFFE58A, .8));
+    c.drawCircle(sun, 34, _fill(_a(0xFFFFDC66)));
+    for (var i = 0; i < 2; i++) {
+      final p = (t + i * .5) % 1;
+      _cloud(c, Offset(p * (s.width + 200) - 100, s.height * (.12 + i * .11)),
+          .8 + i * .2, _a(0xFFFFFFFF, .8));
+    }
+    c.drawPath(_wave(s, s.height * .70, 24, .8, .4), _fill(_a(0xFFBFE3A0)));
+    c.drawPath(_wave(s, s.height * .79, 16, 1.1, 2), _fill(_a(0xFF9BD07C)));
+    // Cerquinha.
+    final fence = _fill(_a(0xFFFFFFFF, .9));
+    for (var x = 8.0; x < s.width; x += 30) {
+      c.drawPath(
+        Path()
+          ..moveTo(x, s.height * .80)
+          ..lineTo(x, s.height * .80 - 40)
+          ..lineTo(x + 7, s.height * .80 - 49)
+          ..lineTo(x + 14, s.height * .80 - 40)
+          ..lineTo(x + 14, s.height * .80)
+          ..close(),
+        fence,
+      );
+    }
+    c.drawRect(
+        Rect.fromLTWH(0, s.height * .80 - 32, s.width, 7), fence);
+    c.drawPath(_wave(s, s.height * .845, 9, 1.4, 1), _fill(_a(0xFF74B85A)));
+    const petals = [0xFFF06595, 0xFFFFA94D, 0xFF9775FA, 0xFFFF6B6B, 0xFFFFFFFF];
+    final flowers = (s.width / 30).round().clamp(8, 40);
+    for (var i = 0; i < flowers; i++) {
+      final x = (i + .2 + _r(i, 1) * .6) * s.width / flowers;
+      final base = s.height * (.90 + _r(i, 2) * .09);
+      final tall = 46 + _r(i, 3) * 48;
+      final bend = math.sin(t * _tau * 2 + i * 1.3) * 7;
+      final head = Offset(x + bend, base - tall);
+      c.drawPath(
+        Path()
+          ..moveTo(x, base + 20)
+          ..quadraticBezierTo(x, base - tall * .5, head.dx, head.dy),
+        _stroke(_a(0xFF3F8F46), 3),
+      );
+      c.drawOval(
+        Rect.fromCenter(
+            center: Offset(x + 7, base - tall * .32), width: 15, height: 7),
+        _fill(_a(0xFF4FA455)),
+      );
+      final r = 6.5 + _r(i, 4) * 3.5;
+      for (var k = 0; k < 6; k++) {
+        final v = k * _tau / 6 + i;
+        c.drawCircle(
+          head + Offset(math.cos(v), math.sin(v)) * r,
+          r * .72,
+          _fill(_a(petals[i % petals.length])),
+        );
+      }
+      c.drawCircle(head, r * .62, _fill(_a(0xFFFFD43B)));
+    }
+    final wings = 4 + _extra(3);
+    for (var i = 0; i < wings; i++) {
+      // Voltas inteiras no ciclo: o voo fecha sem pulo.
+      final v = t * _tau + i * 1.9;
+      final o = Offset(
+        s.width * (.5 + .4 * math.sin(v * (1 + i % 2) + i)),
+        s.height * (.42 + .07 * i + .09 * math.sin(v * 2 + i * 2.4)),
+      );
+      final open = .35 + .65 * math.sin(t * _tau * 22 + i).abs();
+      final color = const [0xFFFF922B, 0xFF4DABF7, 0xFFE64980, 0xFF9775FA][i % 4];
+      c.save();
+      c.translate(o.dx, o.dy);
+      c.rotate(math.sin(v) * .3);
+      for (final side in [-1.0, 1.0]) {
+        c.drawOval(
+          Rect.fromCenter(
+              center: Offset(side * 8 * open, -5), width: 15 * open, height: 17),
+          _fill(_a(color)),
+        );
+        c.drawOval(
+          Rect.fromCenter(
+              center: Offset(side * 6 * open, 6), width: 11 * open, height: 12),
+          _fill(_a(color, .75)),
+        );
+      }
+      c.drawLine(const Offset(0, -9), const Offset(0, 9),
+          _stroke(_a(0xFF3B2F2F), 2.6));
+      c.restore();
+    }
+  }
+
   @override
   bool shouldRepaint(SkinScenePainter old) =>
       old.t != t ||
@@ -2046,6 +2341,11 @@ class _SkinSceneBackgroundState extends State<SkinSceneBackground>
       }
     } else {
       _ticker.stop();
+    }
+    // Fundo liso (acessibilidade): só a cor do tema, sem desenho.
+    if (NotoSkinTheme.plainOf(context)) {
+      _ticker.stop();
+      return IgnorePointer(child: ColoredBox(color: cs.surface));
     }
     final surface = pal?.surface ?? cs.surface;
     // Posição do cursor agora, nas coordenadas desta cena.

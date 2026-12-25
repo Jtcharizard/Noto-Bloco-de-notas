@@ -517,6 +517,7 @@ Future<Map<String, dynamic>> buildBackupData(AppStore store) async {
     'settings': {
       'mode': store.mode.index,
       'accent': store.accent,
+      'accentCustom': store.accentCustom,
       'font': store.font,
       'defaultNoteFont': store.defaultNoteFont,
       'fontSize': store.fontSize,
@@ -554,6 +555,21 @@ Future<Map<String, dynamic>> buildBackupData(AppStore store) async {
       'mascotStyle': store.mascotStyle,
       'folderEmojis': store.folderEmojis,
       'plusAction': store.plusAction,
+      'swipeRight': store.swipeRight,
+      'swipeLeft': store.swipeLeft,
+      'compactCards': store.compactCards,
+      'calendarOnlyDated': store.calendarOnlyDated,
+      'autoBackup': store.autoBackup,
+      'uiTextSize': store.uiTextSize,
+      'readingFont': store.readingFont,
+      'roomyText': store.roomyText,
+      'boldText': store.boldText,
+      'highContrast': store.highContrast,
+      'reduceMotion': store.reduceMotion,
+      'plainBackground': store.plainBackground,
+      'haptics': store.haptics,
+      'themeTransitions': store.themeTransitions,
+      'openingAnimation': store.openingAnimation,
       'newNoteColor': store.newNoteColor,
       'showShortcutsBar': store.showShortcutsBar,
       // Só o resumo da senha, nunca a senha: o cofre continua funcionando
@@ -830,6 +846,29 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
         ..addAll(emojis.map((k, v) => MapEntry('$k', '$v')));
     }
     store.plusAction = pick<num>('plusAction', store.plusAction).toInt().clamp(0, 2).toInt();
+    store.accentCustom = pick('accentCustom', store.accentCustom);
+    store.swipeRight =
+        pick<num>('swipeRight', store.swipeRight).toInt().clamp(0, 4).toInt();
+    store.swipeLeft =
+        pick<num>('swipeLeft', store.swipeLeft).toInt().clamp(0, 4).toInt();
+    store.compactCards = pick('compactCards', store.compactCards);
+    store.calendarOnlyDated =
+        pick('calendarOnlyDated', store.calendarOnlyDated);
+    store.autoBackup =
+        pick<num>('autoBackup', store.autoBackup).toInt().clamp(0, 2).toInt();
+    store.uiTextSize = pick<num>('uiTextSize', store.uiTextSize)
+        .toInt()
+        .clamp(0, AppStore.uiTextScales.length - 1)
+        .toInt();
+    store.readingFont = pick('readingFont', store.readingFont);
+    store.roomyText = pick('roomyText', store.roomyText);
+    store.boldText = pick('boldText', store.boldText);
+    store.highContrast = pick('highContrast', store.highContrast);
+    store.reduceMotion = pick('reduceMotion', store.reduceMotion);
+    store.plainBackground = pick('plainBackground', store.plainBackground);
+    store.haptics = pick('haptics', store.haptics);
+    store.themeTransitions = pick('themeTransitions', store.themeTransitions);
+    store.openingAnimation = pick('openingAnimation', store.openingAnimation);
     store.newNoteColor = pick<num>('newNoteColor', store.newNoteColor)
         .toInt()
         .clamp(0, NotoAppearance.noteColors.length - 1)

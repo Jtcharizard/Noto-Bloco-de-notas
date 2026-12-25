@@ -7,6 +7,7 @@ import 'noto_models.dart';
 import 'noto_skins.dart';
 import 'noto_store.dart';
 import 'noto_tiles.dart';
+import 'noto_transitions.dart';
 
 class NotoPalette {
   // Neutros sem cor própria: o tom do app vem da cor de destaque escolhida.
@@ -70,11 +71,16 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
   final selectedAccent =
       store.accentCustom ? userAccent : (pal?.accent ?? userAccent);
   final dark = brightness == Brightness.dark;
+  // Alto contraste (acessibilidade): fundo puro, texto e bordas fortes. A
+  // skin continua dando a cor de destaque, a fonte e os cantos.
+  final strong = store.highContrast;
   // Preto puro vence a paleta da skin, não só o tema padrão: em qualquer
   // skin escura o fundo vira preto de verdade. Skin clara continua clara.
-  final black = dark && store.pureBlack;
+  final black = dark && (store.pureBlack || strong);
   final surface = black
       ? Colors.black
+      : strong
+      ? Colors.white
       : pal != null
           ? pal.surface
           : dark
@@ -83,7 +89,9 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
               : Color.alphaBlend(
                   selectedAccent.withValues(alpha: .035), NotoPalette.paper);
   final raised = black
-      ? const Color(0xFF0D0D0F)
+      ? (strong ? const Color(0xFF141414) : const Color(0xFF0D0D0F))
+      : strong
+      ? const Color(0xFFF4F4F4)
       : pal != null
           ? pal.raised
           : dark
@@ -98,20 +106,24 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
       : selectedAccent.computeLuminance() > .55
           ? Color.lerp(selectedAccent, Colors.black, .10)!
           : selectedAccent;
-  final accent = _readableOn(baseAccent, surface);
-  final text = _readableOn(
+  final accent = _readableOn(baseAccent, surface, min: strong ? 7 : 4.5);
+  final text = strong
+      ? (dark ? Colors.white : Colors.black)
+      : _readableOn(
     pal?.text ?? (dark ? const Color(0xFFF4F4F7) : NotoPalette.ink),
     surface,
     min: 7,
   );
-  final muted = _readableOn(
+  final muted = strong ? text.withValues(alpha: .86) : _readableOn(
     pal?.muted ?? (dark ? const Color(0xFFB4B4BE) : const Color(0xFF5E5E68)),
     surface,
   );
   Color tint(Color base, double amount) =>
       Color.alphaBlend(accent.withValues(alpha: amount), base);
   // Pixel e brutalista: bordas na cor do texto, bem marcadas.
-  final line = pal != null
+  final line = strong
+      ? text
+      : pal != null
       ? pal.line
       : skin.hardShadow
           ? text.withValues(alpha: .85)
@@ -140,7 +152,9 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
     ),
   );
 
-  final skinFont = skin.font;
+  // Fonte fácil de ler (acessibilidade): vence a da skin e a das notas.
+  NotoAppearance.readingFamily = store.readingFont ? 'Lexend' : null;
+  final skinFont = NotoAppearance.readingFamily ?? skin.font;
   final readableFont = NotoAppearance.familyAt(store.font);
   // Nas skins de letra decorativa, o texto pequeno (corpo, rótulos, menus)
   // usa a fonte legível; o título fica com a letra da skin.
@@ -156,8 +170,7 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
     fontFamily: skinFont ?? readableFont,
   );
 
-  return base.copyWith(
-    textTheme: base.textTheme.copyWith(
+  final textTheme = base.textTheme.copyWith(
       bodyLarge: base.textTheme.bodyLarge?.copyWith(fontFamily: smallFont),
       bodyMedium: base.textTheme.bodyMedium?.copyWith(fontFamily: smallFont),
       bodySmall: base.textTheme.bodySmall?.copyWith(fontFamily: smallFont),
@@ -165,6 +178,18 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
       labelMedium: base.textTheme.labelMedium?.copyWith(fontFamily: smallFont),
       labelSmall: base.textTheme.labelSmall?.copyWith(fontFamily: smallFont),
       titleSmall: base.textTheme.titleSmall?.copyWith(fontFamily: smallFont),
+    );
+
+  return base.copyWith(
+    textTheme: store.roomyText ? _roomyTheme(textTheme) : textTheme,
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: {
+        for (final platform in TargetPlatform.values)
+          platform: NotoPageTransitions(
+            themed: store.themeTransitions,
+            still: store.reduceMotion,
+          ),
+      },
     ),
     scaffoldBackgroundColor: surface,
     canvasColor: surface,
@@ -195,7 +220,13 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
     ),
     dividerTheme: DividerThemeData(color: line, thickness: 1, space: 1),
     // Os itens de menu leem a skin daqui (ver noto_tiles.dart).
-    extensions: [NotoSkinTheme(skin)],
+    extensions: [
+      NotoSkinTheme(
+        skin,
+        roomy: store.roomyText,
+        plain: store.plainBackground || strong,
+      ),
+    ],
     listTileTheme: ListTileThemeData(iconColor: text, textColor: text),
     popupMenuTheme: PopupMenuThemeData(
       color: raised,
@@ -347,6 +378,28 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
   );
 }
 
+/// Texto espaçado em todos os estilos do app.
+TextTheme _roomyTheme(TextTheme t) {
+  TextStyle? f(TextStyle? s) => s == null ? null : notoRoomy(s);
+  return TextTheme(
+    displayLarge: f(t.displayLarge),
+    displayMedium: f(t.displayMedium),
+    displaySmall: f(t.displaySmall),
+    headlineLarge: f(t.headlineLarge),
+    headlineMedium: f(t.headlineMedium),
+    headlineSmall: f(t.headlineSmall),
+    titleLarge: f(t.titleLarge),
+    titleMedium: f(t.titleMedium),
+    titleSmall: f(t.titleSmall),
+    bodyLarge: f(t.bodyLarge),
+    bodyMedium: f(t.bodyMedium),
+    bodySmall: f(t.bodySmall),
+    labelLarge: f(t.labelLarge),
+    labelMedium: f(t.labelMedium),
+    labelSmall: f(t.labelSmall),
+  );
+}
+
 /// Fundo de um botão de menu: um véu do texto sobre a superfície da nota.
 /// Assim o item se destaca do fundo da folha em qualquer skin, clara ou
 /// escura, sem depender da cor de destaque.
@@ -354,7 +407,11 @@ Color notoButtonFill(ColorScheme cs, {double amount = .10}) =>
     Color.alphaBlend(cs.onSurface.withValues(alpha: amount), cs.surface);
 
 /// Borda de um botão de menu, visível em todas as skins.
-Color notoButtonLine(ColorScheme cs) => cs.onSurface.withValues(alpha: .22);
+Color notoButtonLine(ColorScheme cs) =>
+    // No alto contraste a linha do tema já é a cor do texto.
+    cs.outlineVariant == cs.onSurface
+        ? cs.onSurface.withValues(alpha: .7)
+        : cs.onSurface.withValues(alpha: .22);
 
 ImageProvider? noteWallpaper(Note note) {
   final custom = note.customWallpaper;
@@ -575,23 +632,6 @@ class NotoSafeFrame extends StatelessWidget {
       );
 }
 
-/// Abertura suave das notas: aparece crescendo um pouco, sem o deslize lateral.
-Route<T> notoRoute<T>(Widget page) => PageRouteBuilder<T>(
-      transitionDuration: const Duration(milliseconds: 280),
-      reverseTransitionDuration: const Duration(milliseconds: 200),
-      pageBuilder: (_, __, ___) => page,
-      transitionsBuilder: (_, animation, __, child) {
-        final curved = CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
-        );
-        return FadeTransition(
-          opacity: curved,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: .94, end: 1).animate(curved),
-            child: child,
-          ),
-        );
-      },
-    );
+/// Abre uma nota. Com [skin], usa a transição do tema dela.
+Route<T> notoRoute<T>(Widget page, {NotoSkin? skin}) =>
+    NotoPageRoute<T>(builder: (_) => page, skin: skin);

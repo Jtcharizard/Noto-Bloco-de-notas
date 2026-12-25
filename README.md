@@ -10,7 +10,7 @@
   [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
   [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
   [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
-  [![Versão](https://img.shields.io/badge/versão-4.12.4-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
+  [![Versão](https://img.shields.io/badge/versão-4.13.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
   [![Build APK](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml/badge.svg)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
 </div>
 
@@ -30,7 +30,7 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Visualização em grade ou lista
 - Checklists marcáveis, reordenáveis e com indicador de progresso
 - Lembretes com notificações
-- **34 temas, cada um com o seu pet animado**, que brinca enquanto você escreve
+- **37 temas**, cada um com pet animado, cena, transição de tela e abertura próprios
 - Wallpaper individual para cada nota
 - **20 wallpapers originais** incluídos no app
 - Upload de imagens da galeria para a tela inicial ou para uma nota específica
@@ -43,6 +43,60 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Compartilhamento e exportação em TXT
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
+
+## Novidades da v4.13.0
+
+- **Transição própria em cada tema:** a tela nova aparece como onda no Oceano, pixels na Pixelada, página virando no Caderno, prédios subindo na Cidade. Nota com tema próprio abre com a transição dele.
+- **Abertura animada:** o pet do tema faz a brincadeira dele, o nome entra no estilo da skin e a tela inicial aparece pela transição do tema. Um toque pula. Dá para desligar, ou rever em Ajustes > Aparência.
+- **3 temas novos:** Natal (rena), Festa Junina (galinho) e Jardim (caracol), com cena, pet, marca ao escrever e transição.
+- **Acessibilidade:** quatro tamanhos de letra, fonte fácil de ler (Lexend), texto em negrito, texto mais espaçado, alto contraste, fundo liso, menos movimento e vibração.
+- **Backup mais completo:** agora leva também a cor de destaque escolhida, os gestos de deslizar, os cards compactos, o backup automático e a acessibilidade. Antes isso se perdia ao restaurar.
+- **Lembrete não se perde mais:** apagar uma nota e desfazer (ou tirar da lixeira) devolve o lembrete dela.
+- **Avisos com "Desfazer" somem sozinhos** depois de 6 segundos. Eles ficavam presos na tela.
+- **Lixeira:** nota vencida não volta mais por causa de um rascunho esquecido.
+- **Etiquetinhas de conta e data** ficam na linha certa em textos compridos.
+
+### As transições
+
+| Tema | Transição |
+| --- | --- |
+| Padrão | Círculo que nasce no botão + |
+| Pixelada | Quadradinhos aparecendo fora de ordem |
+| Game Boy | Linhas da tela entrando, uma de cada lado |
+| Terminal | Monitor de tubo ligando |
+| Neon | Tubos que acendem do meio para os lados |
+| Brutalista | Quatro blocos que batem, um de cada lado |
+| Caderno | A folha vira a partir do canto de baixo |
+| Bolha | Bolhas crescendo até se juntarem |
+| Oceano | A maré sobe com a onda na frente |
+| Pôr do Sol | O sol nasce atrás do horizonte |
+| Floresta | Pinheiros crescendo de baixo para cima |
+| Espaço | Salto na velocidade da luz |
+| Noite Estrelada | Uma estrela de quatro pontas gira e toma a tela |
+| Meia-noite | A lua cresce de minguante a cheia |
+| Chiclete | A bola incha molenga |
+| Código | Linhas sendo digitadas, com recuo |
+| Lavanda | O campo floresce, florzinha por florzinha |
+| Café | O fio cai e a xícara enche |
+| Menta | Uma folha se abre |
+| Cidade | Os prédios sobem até tampar o céu |
+| Gelo | Um cristal de seis pontas congela a tela |
+| Grafite | Hachura de lápis engrossando |
+| Limão | Os gomos se abrem |
+| Vulcão | A lava jorra do meio e escorre para os lados |
+| Aurora Boreal | A cortina de luz desce ondulando |
+| Deserto | A duna avança com o vento |
+| Sakura | A flor de cinco pétalas abre girando |
+| Chuva | Pingos escorrem em colunas |
+| Inverno | A neve acumula em montinhos |
+| Outono | O vento leva a tela na diagonal, em zigue-zague |
+| Praia | A onda vem, recua um pouco e cobre a areia |
+| Pântano | Vitórias-régias se abrem na água |
+| Balões | Um balão sobe e chega perto |
+| Natal | A fita cruza o presente e o embrulho abre |
+| Festa Junina | Varais de bandeirinhas se desenrolam |
+| Jardim | A borboleta abre as asas |
+| Neutra | Só esmaece, sem forma |
 
 ## Novidades da v4.12.4
 
@@ -114,6 +168,9 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 | Pântano | Sapinho | Pega o vagalume com a língua |
 | Balões | Elefantinho | Sobe com os balões |
 | Neutra | Cachorrinho | Pega a bolinha |
+| Natal | Rena | Acende o nariz e o pisca-pisca |
+| Festa Junina | Galinho | Canta e joga o chapéu |
+| Jardim | Caracol | Some no casco e volta com uma flor |
 
 ## Novidades da v4.11.0
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'noto_extras.dart';
 import 'noto_features.dart';
 import 'noto_models.dart';
 import 'noto_store.dart';
@@ -63,7 +64,7 @@ class _AllTasksPageState extends State<AllTasksPage> {
     if (item.line >= lines.length) return;
     final match = _task.firstMatch(lines[item.line]);
     if (match == null) return;
-    HapticFeedback.selectionClick();
+    NotoHaptics.selectionClick();
     lines[item.line] = '${match.group(1)}[${item.done ? ' ' : 'x'}] ${match.group(3)}';
     item.note
       ..body = lines.join('\n')
@@ -74,7 +75,7 @@ class _AllTasksPageState extends State<AllTasksPage> {
       // 2 segundos, como os outros avisos do app, e dispensa arrastando
       // para o lado (o tema global já deixa o toast flutuante e lateral).
       SnackBar(
-        duration: const Duration(seconds: 2),
+        duration: const Duration(seconds: 6), persist: false,
         content: Text(item.done ? 'Tarefa reaberta' : 'Feito: ${item.text}'),
         action: SnackBarAction(
           label: 'Desfazer',

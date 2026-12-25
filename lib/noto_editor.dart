@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'noto_scenes.dart';
 import 'noto_skins.dart';
 import 'noto_code_block.dart';
@@ -822,7 +823,7 @@ class _EditorPageState extends State<EditorPage>
     tableEpoch++;
     _editorChanged();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(duration: const Duration(seconds: 2),
+      SnackBar(duration: const Duration(seconds: 6), persist: false,
         content: Text(
           remove
               ? (changed == 1 ? '1 tarefa apagada' : '$changed tarefas apagadas')
@@ -840,7 +841,7 @@ class _EditorPageState extends State<EditorPage>
 
   void _undoSnack(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(duration: const Duration(seconds: 2),
+      SnackBar(duration: const Duration(seconds: 6), persist: false,
         content: Text(message),
         action: SnackBarAction(
           label: 'Desfazer',
@@ -1007,7 +1008,7 @@ class _EditorPageState extends State<EditorPage>
     tableEpoch++;
     _editorChanged();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(duration: const Duration(seconds: 2),
+      SnackBar(duration: const Duration(seconds: 6), persist: false,
         content: const Text('Tudo feito! 🎉'),
         action: SnackBarAction(
           label: 'Desfazer',
@@ -1093,7 +1094,7 @@ class _EditorPageState extends State<EditorPage>
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(duration: const Duration(seconds: 2),
+        SnackBar(duration: const Duration(seconds: 6), persist: false,
           content: const Text('Tarefa apagada'),
           action: SnackBarAction(
             label: 'Desfazer',
@@ -1118,7 +1119,7 @@ class _EditorPageState extends State<EditorPage>
     tableEpoch++;
     _editorChanged();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(duration: const Duration(seconds: 2),
+      SnackBar(duration: const Duration(seconds: 6), persist: false,
         content: const Text('Lista excluída da nota'),
         action: SnackBarAction(
           label: 'Desfazer',
@@ -1498,7 +1499,7 @@ class _EditorPageState extends State<EditorPage>
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
-      SnackBar(duration: const Duration(seconds: 2),
+      SnackBar(duration: const Duration(seconds: 6), persist: false,
         content: const Text('Tudo feito! 🎉'),
         action: resetDaily
             ? null
@@ -2099,7 +2100,7 @@ class _EditorPageState extends State<EditorPage>
         await widget.store.save();
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(duration: const Duration(seconds: 2),
+          SnackBar(duration: const Duration(seconds: 6), persist: false,
             content: const Text('Cópia criada com tudo desmarcado'),
             action: SnackBarAction(
               label: 'Abrir',
@@ -2397,6 +2398,25 @@ class _EditorPageState extends State<EditorPage>
     });
   }
 
+  /// Letra do corpo da nota. O campo e a medida das etiquetinhas usam a
+  /// mesma: antes a medida ignorava o espaço entre letras do tema, e em
+  /// texto comprido a etiqueta podia cair na linha errada.
+  TextStyle _bodyStyle(BuildContext context, String? family) {
+    final style = TextStyle(
+      fontFamily: family,
+      fontSize: widget.store.fontSize,
+      height: widget.store.editorLineHeight,
+      letterSpacing: .5,
+      fontWeight:
+          MediaQuery.boldTextOf(context) ? FontWeight.bold : FontWeight.w400,
+    );
+    return widget.store.roomyText
+        ? notoRoomy(style.copyWith(
+            height: math.max(1.8, widget.store.editorLineHeight),
+          ))
+        : style;
+  }
+
   /// Etiquetinhas do texto vivo do lado de cada linha da nota comum,
   /// igual à lista de tarefas. São desenhadas por cima do texto, na
   /// altura da linha de cada uma, sem entrar no texto salvo.
@@ -2404,11 +2424,7 @@ class _EditorPageState extends State<EditorPage>
     final chips = vivoLineChips(body.text, DateTime.now());
     if (chips.isEmpty) return const SizedBox.shrink();
     final lines = body.text.split('\n');
-    final style = TextStyle(
-      fontFamily: family,
-      fontSize: widget.store.fontSize,
-      height: widget.store.editorLineHeight,
-    );
+    final style = _bodyStyle(context, family);
     final scaler = MediaQuery.textScalerOf(context);
     return Positioned.fill(
       child: LayoutBuilder(
@@ -3014,7 +3030,7 @@ class _EditorPageState extends State<EditorPage>
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(duration: const Duration(seconds: 2),
+        SnackBar(duration: const Duration(seconds: 6), persist: false,
           content: Text(message),
           action: SnackBarAction(
             label: 'Desfazer',
@@ -3054,7 +3070,7 @@ class _EditorPageState extends State<EditorPage>
     if (!persisted || !mounted) return;
     final copy = widget.store.duplicate(widget.note);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(duration: const Duration(seconds: 2),
+      SnackBar(duration: const Duration(seconds: 6), persist: false,
         content: const Text('Cópia criada'),
         action: SnackBarAction(
           label: 'Abrir',
@@ -4521,13 +4537,10 @@ class _EditorPageState extends State<EditorPage>
                                           focusedBorder: InputBorder.none,
                                           contentPadding: EdgeInsets.zero,
                                         ),
-                                            style: TextStyle(
-                                              fontFamily: bodyFamily,
-                                              fontSize: widget.store.fontSize,
-                                              height:
-                                                  widget.store.editorLineHeight,
-                                              color: fg,
-                                            ),
+                                            style: _bodyStyle(
+                                              context,
+                                              bodyFamily,
+                                            ).copyWith(color: fg),
                                           ),
                                           _vivoOverlay(context, bodyFamily),
                                         ],
@@ -4780,7 +4793,7 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
     await _save(() => widget.note.coverImage = path);
   }
 
-  /// Galeria das 33 skins do app, com a miniatura de cada uma. A escolha
+  /// Galeria das 37 skins do app, com a miniatura de cada uma. A escolha
   /// vale só para esta nota; -1 é "seguir a skin do app" (a nota volta a
   /// não ter skin própria).
   Future<void> _openSkinGallery() async {
@@ -5049,7 +5062,7 @@ class _SheetSectionTitle extends StatelessWidget {
   Widget build(BuildContext context) => SectionTitle(label);
 }
 
-/// Grade com as 33 skins do app (miniatura + nome). Tocar numa aplica a
+/// Grade com as 37 skins do app (miniatura + nome). Tocar numa aplica a
 /// skin só nesta nota e fecha; "Seguir a skin do app" tira a skin própria
 /// da nota (ela volta a acompanhar os Ajustes). A escolha em si é feita
 /// por quem abriu a galeria.

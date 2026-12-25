@@ -11,19 +11,54 @@ import 'noto_theme.dart';
 /// Skin que desenha a tela, guardada no tema. Dentro de uma nota com skin
 /// própria é a dela; fora, a do app.
 class NotoSkinTheme extends ThemeExtension<NotoSkinTheme> {
-  const NotoSkinTheme(this.skin);
+  const NotoSkinTheme(this.skin, {this.roomy = false, this.plain = false});
 
   final NotoSkin skin;
+
+  /// Acessibilidade: texto mais espaçado.
+  final bool roomy;
+
+  /// Acessibilidade: sem cena atrás do texto.
+  final bool plain;
 
   static NotoSkin of(BuildContext context) =>
       Theme.of(context).extension<NotoSkinTheme>()?.skin ?? NotoSkin.current;
 
+  static bool roomyOf(BuildContext context) =>
+      Theme.of(context).extension<NotoSkinTheme>()?.roomy ?? false;
+
+  static bool plainOf(BuildContext context) =>
+      Theme.of(context).extension<NotoSkinTheme>()?.plain ?? false;
+
   @override
-  NotoSkinTheme copyWith({NotoSkin? skin}) => NotoSkinTheme(skin ?? this.skin);
+  NotoSkinTheme copyWith({NotoSkin? skin, bool? roomy, bool? plain}) =>
+      NotoSkinTheme(
+        skin ?? this.skin,
+        roomy: roomy ?? this.roomy,
+        plain: plain ?? this.plain,
+      );
 
   @override
   NotoSkinTheme lerp(NotoSkinTheme? other, double t) =>
       t < .5 ? this : other ?? this;
+}
+
+/// Quanto o texto cresceu em relação ao normal (1 = nada). Serve para o que
+/// tem altura fixa crescer junto com a letra, em vez de cortar.
+double notoTextGrowth(BuildContext context) {
+  final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+  final spaced = NotoSkinTheme.roomyOf(context) ? 1.15 : 1.0;
+  return scale * spaced < 1 ? 1 : scale * spaced;
+}
+
+/// Espaços do texto espaçado: letra .06 e palavra .16 do tamanho da fonte.
+TextStyle notoRoomy(TextStyle style) {
+  final size = style.fontSize ?? 14;
+  return style.copyWith(
+    letterSpacing: size * .06,
+    wordSpacing: size * .16,
+    height: (style.height ?? 1.3) < 1.5 ? 1.5 : style.height,
+  );
 }
 
 /// Margem lateral das telas e folhas de menu.
@@ -188,6 +223,8 @@ class NotoListTile extends StatelessWidget {
     final cs = theme.colorScheme;
     final color = danger ? cs.error : cs.onSurface;
     final lead = leading;
+    final roomy = NotoSkinTheme.roomyOf(context);
+    TextStyle spaced(TextStyle s) => roomy ? notoRoomy(s) : s;
     final end = trailing ??
         (selected ? const NotoPickMark(selected: true) : null);
     final tile = NotoPanel(
@@ -215,24 +252,24 @@ class NotoListTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   DefaultTextStyle.merge(
-                    style: theme.textTheme.bodyLarge?.copyWith(
+                    style: spaced(theme.textTheme.bodyLarge!.copyWith(
                       fontSize: 15.5,
                       height: 1.25,
                       letterSpacing: 0,
                       fontWeight: FontWeight.w600,
                       color: color,
-                    ),
+                    )),
                     child: title,
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 3),
                     DefaultTextStyle.merge(
-                      style: theme.textTheme.bodySmall?.copyWith(
+                      style: spaced(theme.textTheme.bodySmall!.copyWith(
                         fontSize: 13,
                         height: 1.35,
                         letterSpacing: 0,
                         color: cs.onSurface.withValues(alpha: .72),
-                      ),
+                      )),
                       child: subtitle!,
                     ),
                   ],

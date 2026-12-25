@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -508,8 +509,19 @@ final starterTemplates = <NotoTemplate>[
   ),
 ];
 
+/// Vibração dos toques. Dá para desligar em Ajustes > Acessibilidade.
+abstract final class NotoHaptics {
+  static bool on = true;
+
+  static void selectionClick() => on ? HapticFeedback.selectionClick() : null;
+  static void lightImpact() => on ? HapticFeedback.lightImpact() : null;
+  static void mediumImpact() => on ? HapticFeedback.mediumImpact() : null;
+}
+
 /// Confete rápido na tela (ao terminar uma lista). Não bloqueia toques.
 void showConfetti(BuildContext context) {
+  // Sem confete para quem pediu menos movimento.
+  if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
   final colors = [

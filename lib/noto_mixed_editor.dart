@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'noto_extras.dart';
 import 'noto_skins.dart';
 import 'noto_tiles.dart';
 import 'noto_formatting.dart';
@@ -231,7 +232,7 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
   /// Tarefa marcada desce para o fim do seu grupo de tarefas;
   /// desmarcada volta para junto das que faltam fazer.
   void _toggle(_MixedLine line, bool checked) {
-    HapticFeedback.selectionClick();
+    NotoHaptics.selectionClick();
     setState(() {
       line.checked = checked;
       // Marcar uma tarefa marca as subtarefas dela também.
@@ -262,7 +263,7 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
     _sync();
     final tasks = lines.where((item) => item.task).toList();
     if (checked && tasks.length >= 2 && tasks.every((item) => item.checked)) {
-      HapticFeedback.mediumImpact();
+      NotoHaptics.mediumImpact();
       if (widget.onAllDone != null) {
         widget.onAllDone!();
       } else {
@@ -313,7 +314,7 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
     messenger.hideCurrentSnackBar();
     messenger
         .showSnackBar(
-          SnackBar(duration: const Duration(seconds: 2),
+          SnackBar(duration: const Duration(seconds: 6), persist: false,
             content: Text(line.task ? 'Tarefa apagada' : 'Linha apagada'),
             action: SnackBarAction(
               label: 'Desfazer',
@@ -649,7 +650,7 @@ class _DeleteButtonState extends State<_DeleteButton> {
               _pressed = false;
             });
             if (start != null && (event.position - start).distance < 40) {
-              HapticFeedback.lightImpact();
+              NotoHaptics.lightImpact();
               widget.onDelete();
             }
           },

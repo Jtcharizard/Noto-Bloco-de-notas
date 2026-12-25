@@ -49,7 +49,7 @@ class _HomeShellState extends State<HomeShell> {
 
   final Set<String> selectedIds = {};
   void _select(Note note) => setState(() {
-    HapticFeedback.selectionClick();
+    NotoHaptics.selectionClick();
     if (!selectedIds.add(note.id)) selectedIds.remove(note.id);
   });
   Future<String?> _askText(String title, String label, String action) async {
@@ -276,7 +276,7 @@ class _HomeShellState extends State<HomeShell> {
                 crossAxisCount: 3,
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 10,
-                childAspectRatio: 1.15,
+                childAspectRatio: 1.15 / math.sqrt(notoTextGrowth(ctx)),
                 children: [
                   tile('tag', Icons.label_outline_rounded, 'Adicionar tag'),
                   tile(
@@ -441,7 +441,7 @@ class _HomeShellState extends State<HomeShell> {
     };
     final undoable = action == 'archive' || action == 'trash';
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(duration: const Duration(seconds: 2),
+      SnackBar(duration: const Duration(seconds: 6), persist: false,
         content: Text(message),
         action: undoable
             ? SnackBarAction(
@@ -684,7 +684,7 @@ class _HomeShellState extends State<HomeShell> {
                           onTap: _createNote,
                           // Segurar o + cria direto o outro tipo de nota.
                           onLongPress: () {
-                            HapticFeedback.mediumImpact();
+                            NotoHaptics.mediumImpact();
                             _createNote(direct: list ? 'blank' : 'checklist');
                           },
                           child: SizedBox(
@@ -1066,6 +1066,9 @@ class _HomeShellState extends State<HomeShell> {
       context,
       notoRoute<bool>(
         EditorPage(store: widget.store, note: note, isNew: isNew),
+        skin: note.skin == null
+            ? null
+            : NotoSkin.skinForNote(note.skin, widget.store.skin),
       ),
     );
   }
@@ -1965,7 +1968,7 @@ class _HomeShellState extends State<HomeShell> {
                   crossAxisCount: 3,
                   mainAxisSpacing: 10,
                   crossAxisSpacing: 10,
-                  childAspectRatio: 1.08,
+                  childAspectRatio: 1.08 / math.sqrt(notoTextGrowth(ctx)),
                   children: [
                     tile('sort', Icons.sort_rounded, 'Ordenar'),
                     tile('today', Icons.today_rounded, 'Hoje'),
@@ -2075,7 +2078,7 @@ class _HomeShellState extends State<HomeShell> {
                       duration: const Duration(seconds: 2),
                     ),
                     (instance) => instance.onLongPress = () {
-                      HapticFeedback.mediumImpact();
+                      NotoHaptics.mediumImpact();
                       openVault(context, widget.store);
                     },
                   ),
@@ -2127,7 +2130,7 @@ class _HomeShellState extends State<HomeShell> {
           child: GestureDetector(
             onTap: _scrollToTop,
             onLongPress: () {
-              HapticFeedback.mediumImpact();
+              NotoHaptics.mediumImpact();
               openVault(context, widget.store);
             },
             child: ClipRRect(
@@ -2222,7 +2225,7 @@ class _HomeShellState extends State<HomeShell> {
     setState(() => note.archived = true);
     widget.store.save();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(duration: const Duration(seconds: 2),
+      SnackBar(duration: const Duration(seconds: 6), persist: false,
         content: const Text('Nota arquivada'),
         action: SnackBarAction(
           label: 'Desfazer',
@@ -2240,7 +2243,7 @@ class _HomeShellState extends State<HomeShell> {
     setState(() => note.deletedAt = DateTime.now());
     widget.store.save();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(duration: const Duration(seconds: 2),
+      SnackBar(duration: const Duration(seconds: 6), persist: false,
         content: const Text('Nota movida para a lixeira'),
         action: SnackBarAction(
           label: 'Desfazer',
@@ -2273,12 +2276,12 @@ class _HomeShellState extends State<HomeShell> {
         return true;
       case 2:
         widget.store.togglePin(note);
-        HapticFeedback.selectionClick();
+        NotoHaptics.selectionClick();
         return false;
       case 3:
         note.favorite = !note.favorite;
         widget.store.save();
-        HapticFeedback.selectionClick();
+        NotoHaptics.selectionClick();
         return false;
     }
     return false;
@@ -2460,7 +2463,7 @@ class _HomeShellState extends State<HomeShell> {
         extendBodyBehindAppBar: true,
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          toolbarHeight: 92,
+          toolbarHeight: 92 * notoTextGrowth(context),
           titleSpacing: 18,
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
@@ -2640,7 +2643,8 @@ class _HomeShellState extends State<HomeShell> {
                                 crossAxisSpacing: 12,
                                 mainAxisSpacing: 12,
                                 mainAxisExtent:
-                                    widget.store.compactCards ? 168 : 224,
+                                    (widget.store.compactCards ? 168 : 224) *
+                                    notoTextGrowth(context),
                               );
                           // Fixadas e Outras em blocos separados (como no Keep).
                           final pinnedNotes =
@@ -2919,31 +2923,55 @@ class _TipCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    // Com letra grande, os botões descem: ao lado, o texto virava uma
+    // coluna fina que tomava a tela.
+    final stacked = notoTextGrowth(context) > 1.2;
+    final buttons = [
+      if (actionLabel != null)
+        TextButton(onPressed: onAction, child: Text(actionLabel!)),
+      TextButton(
+        onPressed: onClose,
+        child: Text(actionLabel == null ? 'Entendi' : 'Agora não'),
+      ),
+    ];
+    final body = Text(
+      text,
+      style: TextStyle(color: cs.onPrimaryContainer, height: 1.35),
+    );
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
       padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .32,
+      ),
       decoration: BoxDecoration(
         color: cs.primaryContainer,
         borderRadius: skinRadius(14),
       ),
-      child: Row(
-        children: [
-          Icon(Icons.lightbulb_outline_rounded, color: cs.onPrimaryContainer),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(color: cs.onPrimaryContainer, height: 1.35),
+      child: stacked
+          ? SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: body,
+                  ),
+                  Wrap(alignment: WrapAlignment.end, children: buttons),
+                ],
+              ),
+            )
+          : Row(
+              children: [
+                Icon(
+                  Icons.lightbulb_outline_rounded,
+                  color: cs.onPrimaryContainer,
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: body),
+                ...buttons,
+              ],
             ),
-          ),
-          if (actionLabel != null)
-            TextButton(onPressed: onAction, child: Text(actionLabel!)),
-          TextButton(
-            onPressed: onClose,
-            child: Text(actionLabel == null ? 'Entendi' : 'Agora não'),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -3677,6 +3705,10 @@ class _AnimatedBackgroundState extends State<_AnimatedBackground>
     final bg = skin.background;
     // Tela OLED: preto de verdade, sem gradiente nem cena.
     if (widget.oled) return const ColoredBox(color: Colors.black);
+    if (NotoSkinTheme.plainOf(context)) {
+      _controller.stop();
+      return ColoredBox(color: cs.surface);
+    }
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     final duration = _wantedDuration();
     if (_controller.duration != duration) _controller.duration = duration;

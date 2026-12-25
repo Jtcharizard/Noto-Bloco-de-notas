@@ -85,6 +85,12 @@ const notoPets = <String, NotoPet>{
   'Balões':
       NotoPet('Elefantinho', 'sobe com os balões', _elephant, seconds: 2.2),
   'Neutra': NotoPet('Cachorrinho', 'pega a bolinha', _dog),
+  'Natal': NotoPet('Rena', 'acende o nariz e o pisca-pisca', _reindeer,
+      seconds: 2),
+  'Festa Junina': NotoPet('Galinho', 'canta e joga o chapéu', _rooster,
+      seconds: 1.8),
+  'Jardim': NotoPet('Caracol', 'some no casco e volta com uma flor', _snail,
+      seconds: 2.2),
 };
 
 const _tau = math.pi * 2;
@@ -2224,4 +2230,195 @@ void _dog(PetPen p) {
     p.canvas.drawArc(Rect.fromCircle(center: Offset(x - 5, y), radius: 4.5), -1,
         2, false, p.stroke(_white, 1.3));
   }, angle: p.a * _tau * 2);
+}
+
+/// Natal: rena com pisca-pisca nos chifres.
+void _reindeer(PetPen p) {
+  const fur = Color(0xFFB8794A), light = Color(0xFFF3DCC0);
+  const antler = Color(0xFFE8C79A), red = Color(0xFFFF4D4D);
+  const green = Color(0xFF2F9E6B);
+  const lights = [Color(0xFFFFD75E), Color(0xFF6FD3FF), Color(0xFF8CE99A)];
+  final glow = p.hold;
+  p.oval(45, 50, 7, 5, light, angle: -.6 + p.sway(8) * .3 * p.energy);
+  p.torso(fur, light);
+  p.arm(24, 45, .2 + p.hump * .5, fur, 9);
+  p.arm(40, 45, .2 + p.hump * .5, fur, 9);
+  p.head(() {
+    for (final s in [-1.0, 1.0]) {
+      p.tube(
+        Path()
+          ..moveTo(32 + s * 6, 19)
+          ..quadraticBezierTo(32 + s * 8, 10, 32 + s * 15, 5),
+        antler,
+        2.4,
+      );
+      p.tube(
+        Path()
+          ..moveTo(32 + s * 9, 11)
+          ..lineTo(32 + s * 7, 4.5),
+        antler,
+        2.2,
+      );
+      // As luzinhas trocam de vez, devagar.
+      for (var i = 0; i < 2; i++) {
+        final x = 32 + s * (i == 0 ? 15 : 7), y = i == 0 ? 4.5 : 3.6;
+        final turn = ((p.time * 1.5 + p.a * 4).floor() + i + (s > 0 ? 1 : 0)) % 3;
+        if (glow > 0) {
+          p.oval(x, y, 10, 10, lights[turn].withValues(alpha: .4 * glow),
+              edge: null);
+        }
+        p.oval(x, y, 5, 5, lights[turn]);
+      }
+      p.around(32 + s * 11, 24, () {
+        p.oval(32 + s * 16, 24, 12, 6.5, fur, angle: s * .25);
+      }, angle: s * (p.sway(3, s) * .1 + p.sleep * .4));
+    }
+    p.oval(32, 28, 25, 24, fur);
+    p.oval(32, 35, 17, 12, light, edge: null);
+    p.eyes(26, 38, 26);
+    if (glow > 0) {
+      p.oval(32, 32.5, 8 + 13 * glow, 8 + 13 * glow,
+          red.withValues(alpha: .35 * glow), edge: null);
+    }
+    p.oval(32, 32.5, 7 + glow, 6 + glow, red);
+    p.oval(30.8, 31, 2, 1.6, _white, edge: null);
+    p.mouth(32, 37.5, 5);
+  }, angle: math.sin(p.a * _tau * 2) * .08);
+  p.box(22, 40.5, 20, 5, 2.5, green);
+  p.oval(32, 46.5, 5.5, 5.5, const Color(0xFFFFC857));
+  p.line(32, 47, 32, 49, _ink, 1.2);
+}
+
+/// Festa Junina: galinho caipira.
+void _rooster(PetPen p) {
+  const white = Color(0xFFFFF6E6), red = Color(0xFFE5484D);
+  const orange = Color(0xFFFFA63D), straw = Color(0xFFF2C66D);
+  const tail = [Color(0xFF2E8B7A), Color(0xFF3E63C9), Color(0xFFE5484D)];
+  final sing = p.hold;
+  p.line(27, 52, 27, 58, orange, 2.2);
+  p.line(35, 52, 35, 58, orange, 2.2);
+  p.line(27, 58, 31, 58, orange, 2.2);
+  p.line(35, 58, 39, 58, orange, 2.2);
+  p.around(31, 52, () {
+    for (var i = 0; i < 3; i++) {
+      p.around(18, 44, () {
+        p.tube(
+          Path()
+            ..moveTo(19, 44)
+            ..quadraticBezierTo(8, 40 - i * 5.0, 7 + i * 3.0, 27 - i * 3.0),
+          tail[i],
+          4.4,
+        );
+      }, angle: p.sway(2.4, i * .6) * .07 + p.sway(14) * .06 * p.energy);
+    }
+    p.oval(29, 44, 29, 21, white);
+    // Lencinho xadrez no pescoço.
+    p.poly([28, 34, 45, 33, 38, 44], red);
+    p.line(33, 36, 40, 40, _white, 1.2);
+    p.line(41, 35.5, 36, 41, _white, 1.2);
+    p.around(24, 42, () => p.oval(22, 45, 14, 10, const Color(0xFFF1DDBF)),
+        angle: p.sway(3) * .1 + sing * (.8 + p.sway(22) * .3));
+    p.around(37, 33, () {
+      p.oval(38, 24, 18, 21, white);
+      p.oval(43, 34.5, 4.5, 7, red);
+      p.poly([45, 20, 55.5, 24.5 - sing * 3, 45, 27], orange);
+      if (sing > .2) p.poly([45, 26.5, 53, 29 + sing * 2, 45, 31], orange);
+      p.eye(41, 22.5, 2.3);
+      p.cheeks(37, 37, 28, const Color(0xFFFF9B8A));
+    }, angle: -sing * .3 + p.sway(1.8) * .04, dy: p.sleep * 2);
+  });
+  // O chapéu de palha sobe girando e volta para a cabeça.
+  final y = 13.5 - p.hump * 9;
+  p.around(37, y, () {
+    p.oval(37, y + 2, 27, 6, straw);
+    p.shape(
+      Path()
+        ..moveTo(29, y + 1)
+        ..quadraticBezierTo(29, y - 9, 37, y - 9)
+        ..quadraticBezierTo(45, y - 9, 45, y + 1)
+        ..close(),
+      straw,
+    );
+    p.line(29.5, y, 44.5, y, red, 2.2);
+  }, angle: -.12 + p.a * _tau);
+  if (sing > .4) {
+    for (var i = 0; i < 2; i++) {
+      final k = (p.a * 2.4 + i * .5) % 1;
+      final x = 54 + k * 5, ny = 22 - i * 5 - k * 10;
+      final c = orange.withValues(alpha: 1 - k);
+      p.oval(x, ny, 4, 3.2, c, edge: null);
+      p.line(x + 1.6, ny, x + 1.6, ny - 6, c, 1.3);
+    }
+  }
+}
+
+/// Jardim: caracol que se esconde no casco.
+void _snail(PetPen p) {
+  const skin = Color(0xFFFFD8A8), shell = Color(0xFFF783AC);
+  const deep = Color(0xFFC2456F), leaf = Color(0xFF69B95A);
+  // Entra depressa, some um instante e sai com a flor.
+  final hide = !p.playing
+      ? 0.0
+      : p.a < .2
+          ? p.a / .2
+          : p.a < .42
+              ? 1.0
+              : (1 - (p.a - .42) / .22).clamp(0.0, 1.0);
+  final out = 1 - Curves.easeInOut.transform(hide);
+  final flower = p.a > .42 ? math.min(1.0, (1 - p.a) * 9) : 0.0;
+  final crawl = p.sway(3) * 1.2 * (.4 + p.energy);
+  p.shape(
+    Path()
+      ..moveTo(8 + crawl, 58)
+      ..quadraticBezierTo(14, 50, 24, 51)
+      ..lineTo(28 + 22 * out, 50)
+      ..quadraticBezierTo(32 + 27 * out, 52, 30 + 26 * out, 58)
+      ..close(),
+    skin,
+  );
+  if (out > .05) {
+    p.around(28, 47, () {
+      for (final (dx, i) in [(0.0, 0), (8.0, 1)]) {
+        final tip = Offset(45 + dx + p.sway(2.4, i * 1.2) * 1.5,
+            21 + i * 1.5 + p.sleep * 9);
+        p.tube(
+          Path()
+            ..moveTo(45 + dx * .6, 40)
+            ..lineTo(tip.dx, tip.dy + 4),
+          skin,
+          2.4,
+        );
+        p.oval(tip.dx, tip.dy, 9, 9, _white);
+        p.eye(tip.dx + .6, tip.dy + .4, 2.4);
+      }
+      p.oval(47, 44, 18, 18, skin);
+      p.mouth(50, 45, 5.5);
+      p.cheeks(43.5, 54, 47, const Color(0xFFFF9B8A));
+      if (flower > 0) {
+        p.line(56, 47, 60, 38, leaf, 1.8);
+        for (var i = 0; i < 5; i++) {
+          final v = i * _tau / 5 + p.a * 4;
+          p.oval(60 + math.cos(v) * 3 * flower, 35 + math.sin(v) * 3 * flower,
+              4.6 * flower, 4.6 * flower, const Color(0xFF9775FA), edge: null);
+        }
+        p.oval(60, 35, 3.4 * flower, 3.4 * flower, const Color(0xFFFFD43B),
+            edge: null);
+      }
+    }, sx: out, sy: out);
+  }
+  p.around(24, 56, () {
+    p.oval(24, 37, 34, 34, shell);
+    final spiral = Path();
+    for (var i = 0; i <= 44; i++) {
+      final k = i / 44;
+      final v = k * _tau * 2.1 + .5;
+      final r = 14.5 * (1 - k * .92);
+      final x = 24 + math.cos(v) * r, y = 37 + math.sin(v) * r;
+      i == 0 ? spiral.moveTo(x, y) : spiral.lineTo(x, y);
+    }
+    p.canvas.drawPath(spiral, p.stroke(deep, 3));
+    p.oval(16, 27, 6, 4, const Color(0xFFFFC2D6), edge: null, angle: -.6);
+  },
+      angle: hide > .9 ? math.sin(p.a * 60) * .07 : 0,
+      sy: 1 + p.sway(2.4) * .015);
 }

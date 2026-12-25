@@ -10,6 +10,8 @@ import 'noto_features.dart';
 import 'noto_models.dart';
 import 'noto_library.dart';
 import 'noto_mascot.dart';
+import 'noto_opening.dart';
+import 'noto_pets.dart';
 import 'noto_store.dart';
 import 'noto_theme.dart';
 import 'noto_tiles.dart';
@@ -437,6 +439,12 @@ class SettingsPage extends StatelessWidget {
     await store.save();
   }
 
+  static const _uiTextOptions = [
+    (0, 'Normal (padrão)'),
+    (1, 'Maiores (+15%)'),
+    (2, 'Grandes (+30%)'),
+    (3, 'Enormes (+50%)'),
+  ];
   static const _swipeOptions = [
     (0, 'Arquivar'),
     (1, 'Mandar para a lixeira'),
@@ -970,7 +978,26 @@ class SettingsPage extends StatelessWidget {
     ];
   }
 
+  /// Toca a abertura por cima dos Ajustes, que reaparecem no fim.
+  void _previewOpening(BuildContext context) => Navigator.push(
+        context,
+        PageRouteBuilder<void>(
+          opaque: false,
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+          pageBuilder: (routeContext, _, __) => NotoOpening(
+            store: store,
+            force: true,
+            onDone: () {
+              if (routeContext.mounted) Navigator.pop(routeContext);
+            },
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+
   List<Widget> _appearanceItems(BuildContext context) {
+    final skin = NotoSkin.current;
     // Uma só seção de aparência: a skin é o conjunto de aparências (fonte,
     // cores, cantos e claro/escuro) e os ajustes abaixo mexem por cima dela.
     return [
@@ -1019,6 +1046,39 @@ class SettingsPage extends StatelessWidget {
               }
             },
           ),
+      NotoSwitchTile(
+        secondary: const Icon(Icons.animation_rounded),
+        title: const Text('Transições do tema'),
+        subtitle: const Text(
+          'Cada tema abre as telas do seu jeito: onda, pixels, página virando…',
+        ),
+        value: store.themeTransitions,
+        onChanged: store.reduceMotion
+            ? null
+            : (value) {
+                store.themeTransitions = value;
+                store.save();
+              },
+      ),
+      NotoSwitchTile(
+        secondary: const Icon(Icons.play_circle_outline_rounded),
+        title: const Text('Abertura animada'),
+        subtitle: const Text('O pet do tema aparece quando o Noto abre'),
+        value: store.openingAnimation,
+        onChanged: store.reduceMotion
+            ? null
+            : (value) {
+                store.openingAnimation = value;
+                store.save();
+              },
+      ),
+      if (!store.reduceMotion)
+        NotoTile(
+          icon: Icons.movie_outlined,
+          title: 'Ver a abertura deste tema',
+          subtitle: '${skin.name}: ${petFor(skin).name} ${petFor(skin).play}',
+          onTap: () => _previewOpening(context),
+        ),
       const SizedBox(height: 24),
     ];
   }
@@ -1621,19 +1681,108 @@ class SettingsPage extends StatelessWidget {
     ];
   }
 
-  /// Acessibilidade: hoje, letras maiores em todo o app.
+  /// Acessibilidade: leitura, contraste, movimento e vibração.
   List<Widget> _accessibilityItems(BuildContext context) {
     return [
       const SectionTitle('Acessibilidade'),
+      NotoTile(
+        icon: Icons.format_size_rounded,
+        title: 'Tamanho das letras do app',
+        subtitle: _label(_uiTextOptions, store.uiTextSize),
+        onTap: () async {
+          final value = await _choose(
+            context,
+            'Tamanho das letras do app',
+            _uiTextOptions,
+            store.uiTextSize,
+          );
+          if (value != null) {
+            store.uiTextSize = value;
+            await store.save();
+          }
+        },
+      ),
       NotoSwitchTile(
-        secondary: const Icon(Icons.format_size_rounded),
-        title: const Text('Letras maiores'),
+        secondary: const Icon(Icons.spellcheck_rounded),
+        title: const Text('Fonte fácil de ler'),
         subtitle: const Text(
-          'Aumenta o texto do app em 15%, além do tamanho do sistema',
+          'Usa a Lexend no app e nas notas, no lugar da fonte do tema',
         ),
-        value: store.largeText,
+        value: store.readingFont,
         onChanged: (value) {
-          store.largeText = value;
+          store.readingFont = value;
+          store.save();
+        },
+      ),
+      NotoSwitchTile(
+        secondary: const Icon(Icons.format_bold_rounded),
+        title: const Text('Texto em negrito'),
+        subtitle: const Text(
+          'Letras mais grossas em todas as telas',
+        ),
+        value: store.boldText,
+        onChanged: (value) {
+          store.boldText = value;
+          store.save();
+        },
+      ),
+      NotoSwitchTile(
+        secondary: const Icon(Icons.format_line_spacing_rounded),
+        title: const Text('Texto mais espaçado'),
+        subtitle: const Text(
+          'Mais espaço entre letras, palavras e linhas',
+        ),
+        value: store.roomyText,
+        onChanged: (value) {
+          store.roomyText = value;
+          store.save();
+        },
+      ),
+      NotoSwitchTile(
+        secondary: const Icon(Icons.contrast_rounded),
+        title: const Text('Alto contraste'),
+        subtitle: const Text(
+          'Fundo preto ou branco puro, com texto e bordas fortes',
+        ),
+        value: store.highContrast,
+        onChanged: (value) {
+          store.highContrast = value;
+          store.save();
+        },
+      ),
+      NotoSwitchTile(
+        secondary: const Icon(Icons.wallpaper_rounded),
+        title: const Text('Fundo liso'),
+        subtitle: const Text(
+          'Tira o desenho do tema de trás das notas',
+        ),
+        value: store.plainBackground,
+        onChanged: (value) {
+          store.plainBackground = value;
+          store.save();
+        },
+      ),
+      NotoSwitchTile(
+        secondary: const Icon(Icons.motion_photos_off_outlined),
+        title: const Text('Menos movimento'),
+        subtitle: const Text(
+          'Desliga transições, abertura, confete e animações do tema',
+        ),
+        value: store.reduceMotion,
+        onChanged: (value) {
+          store.reduceMotion = value;
+          store.save();
+        },
+      ),
+      NotoSwitchTile(
+        secondary: const Icon(Icons.vibration_rounded),
+        title: const Text('Vibração ao tocar'),
+        subtitle: const Text(
+          'Vibra de leve ao marcar tarefas e segurar cartões',
+        ),
+        value: store.haptics,
+        onChanged: (value) {
+          store.haptics = value;
           store.save();
         },
       ),
