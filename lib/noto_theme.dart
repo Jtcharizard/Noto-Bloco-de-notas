@@ -58,16 +58,16 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
   final brightness = pal == null
       ? requested
       : pal.dark
-      ? Brightness.dark
-      : Brightness.light;
-  final userAccent =
-      NotoAppearance.accents[NotoAppearance.safeAccentIndex(store.accent)]
-          .color;
+          ? Brightness.dark
+          : Brightness.light;
+  final userAccent = NotoAppearance
+      .accents[NotoAppearance.safeAccentIndex(store.accent)].color;
   // A cor escolhida em "Cor de destaque" vence sempre que o usuário já
   // escolheu uma (store.accentCustom). Até lá, a skin manda na cor — é o
   // padrão dela que aparece. A skin continua mandando em fundo, superfície,
   // texto, bordas, fonte e cantos; só o destaque (primary) troca de dono.
-  final selectedAccent = store.accentCustom ? userAccent : (pal?.accent ?? userAccent);
+  final selectedAccent =
+      store.accentCustom ? userAccent : (pal?.accent ?? userAccent);
   final dark = brightness == Brightness.dark;
   // Preto puro vence a paleta da skin, não só o tema padrão: em qualquer
   // skin escura o fundo vira preto de verdade. Skin clara continua clara.
@@ -75,25 +75,28 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
   final surface = black
       ? Colors.black
       : pal != null
-      ? pal.surface
-      : dark
-      ? Color.alphaBlend(selectedAccent.withValues(alpha: .05), const Color(0xFF121216))
-      : Color.alphaBlend(selectedAccent.withValues(alpha: .035), NotoPalette.paper);
+          ? pal.surface
+          : dark
+              ? Color.alphaBlend(selectedAccent.withValues(alpha: .05),
+                  const Color(0xFF121216))
+              : Color.alphaBlend(
+                  selectedAccent.withValues(alpha: .035), NotoPalette.paper);
   final raised = black
       ? const Color(0xFF0D0D0F)
       : pal != null
-      ? pal.raised
-      : dark
-      ? Color.alphaBlend(selectedAccent.withValues(alpha: .08), const Color(0xFF1D1D23))
-      : NotoPalette.paperSoft;
+          ? pal.raised
+          : dark
+              ? Color.alphaBlend(selectedAccent.withValues(alpha: .08),
+                  const Color(0xFF1D1D23))
+              : NotoPalette.paperSoft;
   // Ajuste mínimo de cor e, depois, o mínimo para ler: no claro, cores
   // luminosas escurecem 10% e o que ainda ficar fraco escurece mais; no
   // escuro, clareia 8%. O vermelho (0xFFEF4444) quase não muda.
   final baseAccent = dark
       ? Color.lerp(selectedAccent, Colors.white, .08)!
       : selectedAccent.computeLuminance() > .55
-      ? Color.lerp(selectedAccent, Colors.black, .10)!
-      : selectedAccent;
+          ? Color.lerp(selectedAccent, Colors.black, .10)!
+          : selectedAccent;
   final accent = _readableOn(baseAccent, surface);
   final text = _readableOn(
     pal?.text ?? (dark ? const Color(0xFFF4F4F7) : NotoPalette.ink),
@@ -110,10 +113,10 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
   final line = pal != null
       ? pal.line
       : skin.hardShadow
-      ? text.withValues(alpha: .85)
-      : dark
-      ? tint(const Color(0xFF34343C), .12)
-      : tint(const Color(0xFFDCDCE2), .10);
+          ? text.withValues(alpha: .85)
+          : dark
+              ? tint(const Color(0xFF34343C), .12)
+              : tint(const Color(0xFFDCDCE2), .10);
 
   final generated = ColorScheme.fromSeed(
     seedColor: accent,
@@ -187,6 +190,20 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
       ),
     ),
     dividerTheme: DividerThemeData(color: line, thickness: 1, space: 1),
+    // Todo ListTile do app (Ajustes, seletores, folhas) é um botão: fundo,
+    // borda e cantos da skin. Assim todos os menus têm a mesma cara.
+    listTileTheme: ListTileThemeData(
+      tileColor: notoButtonFill(scheme),
+      iconColor: text,
+      textColor: text,
+      horizontalTitleGap: 12,
+      minVerticalPadding: 4,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: skinRadiusFor(skin, 11),
+        side: BorderSide(color: notoButtonLine(scheme)),
+      ),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: false,
       hintStyle: TextStyle(color: muted),
@@ -298,8 +315,7 @@ Color notoButtonFill(ColorScheme cs, {double amount = .10}) =>
     Color.alphaBlend(cs.onSurface.withValues(alpha: amount), cs.surface);
 
 /// Borda de um botão de menu, visível em todas as skins.
-Color notoButtonLine(ColorScheme cs) =>
-    cs.onSurface.withValues(alpha: .22);
+Color notoButtonLine(ColorScheme cs) => cs.onSurface.withValues(alpha: .22);
 
 ImageProvider? noteWallpaper(Note note) {
   final custom = note.customWallpaper;
@@ -324,8 +340,7 @@ class GlobalWallpaper extends StatelessWidget {
     final custom = store.customWallpaper;
     final file = custom == null ? null : File(custom);
     final hasCustom = file != null && FileCache.exists(custom);
-    final hasBuiltIn =
-        store.wallpaper > 0 &&
+    final hasBuiltIn = store.wallpaper > 0 &&
         store.wallpaper < NotoAppearance.wallpaperPaths.length;
     if (!hasCustom && !hasBuiltIn) return child;
 
@@ -404,24 +419,26 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            title.toUpperCase(),
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.1,
-              color: Theme.of(context).colorScheme.onSurface
-                  .withValues(alpha: .62),
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                title.toUpperCase(),
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.1,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: .62),
+                    ),
+              ),
             ),
-          ),
+            if (trailing != null) trailing!,
+          ],
         ),
-        if (trailing != null) trailing!,
-      ],
-    ),
-  );
+      );
 }
 
 class NotoTile extends StatelessWidget {
@@ -445,51 +462,139 @@ class NotoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 13),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Material(
+        color: notoButtonFill(cs),
+        elevation: 1,
+        shadowColor: cs.onSurface.withValues(alpha: .18),
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: skinRadius(12),
+          side: BorderSide(color: notoButtonLine(cs)),
         ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 20,
-              color: iconColor ?? cs.onSurface.withValues(alpha: .70),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle!,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: cs.onSurface.withValues(alpha: .58),
-                      ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: Color.alphaBlend(
+                      cs.onSurface.withValues(alpha: .10),
+                      cs.surface,
                     ),
-                  ],
-                ],
+                    borderRadius: skinRadius(10),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 20,
+                    color: iconColor ?? cs.onSurface,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle!,
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: cs.onSurface.withValues(alpha: .58),
+                                  ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (trailing != null)
+                  trailing!
+                else
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 19,
+                    color: cs.onSurface.withValues(alpha: .38),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Item de menu em popup (três pontos da linha, menu da tabela): a mesma
+/// cara dos botões dos outros menus — fundo, borda, cantos da skin e ícone
+/// na cor do texto.
+class NotoMenuAction extends StatelessWidget {
+  const NotoMenuAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.danger = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+      decoration: BoxDecoration(
+        color: danger
+            ? Color.alphaBlend(cs.error.withValues(alpha: .14), cs.surface)
+            : notoButtonFill(cs),
+        borderRadius: skinRadius(11),
+        border: Border.all(
+          color: danger ? cs.error.withValues(alpha: .40) : notoButtonLine(cs),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: Color.alphaBlend(
+                (danger ? cs.error : cs.onSurface).withValues(alpha: .10),
+                cs.surface,
+              ),
+              borderRadius: skinRadius(9),
+            ),
+            child: Icon(
+              icon,
+              size: 18,
+              color: danger ? cs.error : cs.onSurface,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14.5,
+                color: danger ? cs.error : cs.onSurface,
               ),
             ),
-            if (trailing != null)
-              trailing!
-            else
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 19,
-                color: cs.onSurface.withValues(alpha: .38),
-              ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -501,33 +606,33 @@ class NotoSafeFrame extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: Theme.of(context).colorScheme.surface,
-    child: SafeArea(
-      top: false,
-      maintainBottomViewPadding: true,
-      child: Padding(padding: const EdgeInsets.only(bottom: 12), child: child),
-    ),
-  );
+        color: Theme.of(context).colorScheme.surface,
+        child: SafeArea(
+          top: false,
+          maintainBottomViewPadding: true,
+          child:
+              Padding(padding: const EdgeInsets.only(bottom: 12), child: child),
+        ),
+      );
 }
-
 
 /// Abertura suave das notas: aparece crescendo um pouco, sem o deslize lateral.
 Route<T> notoRoute<T>(Widget page) => PageRouteBuilder<T>(
-  transitionDuration: const Duration(milliseconds: 280),
-  reverseTransitionDuration: const Duration(milliseconds: 200),
-  pageBuilder: (_, __, ___) => page,
-  transitionsBuilder: (_, animation, __, child) {
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
+      transitionDuration: const Duration(milliseconds: 280),
+      reverseTransitionDuration: const Duration(milliseconds: 200),
+      pageBuilder: (_, __, ___) => page,
+      transitionsBuilder: (_, animation, __, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: .94, end: 1).animate(curved),
+            child: child,
+          ),
+        );
+      },
     );
-    return FadeTransition(
-      opacity: curved,
-      child: ScaleTransition(
-        scale: Tween<double>(begin: .94, end: 1).animate(curved),
-        child: child,
-      ),
-    );
-  },
-);
