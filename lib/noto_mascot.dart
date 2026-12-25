@@ -28,7 +28,19 @@ class NotoMascot extends StatefulWidget {
     this.size = 76,
     this.name,
     this.onRename,
+    this.called,
+    this.greets = false,
   });
+
+  /// Avisa que o nome do pet foi escrito na nota.
+  final Listenable? called;
+
+  /// Já aparece brincando, sem esperar o toque.
+  final bool greets;
+
+  /// Relógio do pet; os testes trocam.
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
 
   /// Nome do pet, que aparece num balão quando alguém toca nele.
   final String? name;
@@ -75,8 +87,12 @@ class _NotoMascotState extends State<NotoMascot>
 
   int _pulses = 0;
 
-  /// Balão com o nome, por dois segundos depois do toque.
-  bool _saysName = false;
+  /// O que o balão diz, por dois segundos depois do toque.
+  String? _says;
+
+  /// Toques seguidos: muitos viram carinho, com corações.
+  int _taps = 0;
+  int _hearts = 0;
   Timer? _nameTimer;
   bool _reduceMotion = false;
 
@@ -87,6 +103,12 @@ class _NotoMascotState extends State<NotoMascot>
   void initState() {
     super.initState();
     widget.typing?.addListener(_onTyping);
+    widget.called?.addListener(_onCalled);
+    if (widget.greets) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _play();
+      });
+    }
   }
 
   @override
@@ -96,23 +118,45 @@ class _NotoMascotState extends State<NotoMascot>
       old.typing?.removeListener(_onTyping);
       widget.typing?.addListener(_onTyping);
     }
+    if (old.called != widget.called) {
+      old.called?.removeListener(_onCalled);
+      widget.called?.addListener(_onCalled);
+    }
   }
 
   void _onTap() {
-    if (widget.name != null) {
-      _nameTimer?.cancel();
-      _nameTimer = Timer(const Duration(seconds: 2), () {
-        if (mounted) setState(() => _saysName = false);
-      });
-      setState(() => _saysName = true);
+    _taps++;
+    final late = NotoMascot.clock().hour < 5;
+    if (_taps == 8) {
+      _hearts++;
+      _say('Que carinho bom!');
+    } else if (_taps == 3 && late) {
+      _say('Ainda acordado?');
+    } else if (widget.name != null) {
+      _say(widget.name!);
     }
     _play();
+  }
+
+  void _onCalled() {
+    _say('Me chamou?');
+    _play();
+  }
+
+  void _say(String text) {
+    _nameTimer?.cancel();
+    _nameTimer = Timer(const Duration(seconds: 2), () {
+      _taps = 0;
+      if (mounted) setState(() => _says = null);
+    });
+    setState(() => _says = text);
   }
 
   @override
   void dispose() {
     _nameTimer?.cancel();
     widget.typing?.removeListener(_onTyping);
+    widget.called?.removeListener(_onCalled);
     _ticker.dispose();
     super.dispose();
   }
@@ -192,7 +236,8 @@ class _NotoMascotState extends State<NotoMascot>
     _reduceMotion = reduce;
     if (reduce && _ticker.isActive) _ticker.stop();
     return Semantics(
-      label: '${widget.name == null ? '' : '${widget.name}, '}${pet.name}, pet do tema ${widget.skin.name}: ${pet.play}',
+      label:
+          '${widget.name == null ? '' : '${widget.name}, '}${pet.name}, pet do tema ${widget.skin.name}: ${pet.play}',
       button: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -202,36 +247,48 @@ class _NotoMascotState extends State<NotoMascot>
           clipBehavior: Clip.none,
           alignment: Alignment.topRight,
           children: [
-            if (_saysName)
+            if (_hearts > 0 && !reduce)
+              Positioned.fill(
+                child:
+                    IgnorePointer(child: _HeartBurst(key: ValueKey(_hearts))),
+              ),
+            if (_says != null)
               Positioned(
                 bottom: widget.size + 2,
                 right: 4,
-                child: ExcludeSemantics(child: _bubble(context)),
+                // O nome já está no rótulo do pet; o resto o leitor anuncia.
+                child: _says == widget.name
+                    ? ExcludeSemantics(child: _bubble(context, _says!))
+                    : Semantics(
+                        container: true,
+                        liveRegion: true,
+                        child: _bubble(context, _says!),
+                      ),
               ),
             SizedBox(
-          width: widget.size,
-          height: widget.size,
-          child: RepaintBoundary(
-              child: CustomPaint(
-            painter: _MascotPainter(
-              pet: pet,
-              pixel: widget.style == 1,
-              time: reduce ? 0 : _time,
-              energy: reduce ? 0 : _energy,
-              bounce: reduce ? 0 : _bounce,
-              action: reduce ? -1 : _action,
-              sleep: reduce ? 0 : _sleep,
-              dark: Theme.of(context).brightness == Brightness.dark,
+              width: widget.size,
+              height: widget.size,
+              child: RepaintBoundary(
+                  child: CustomPaint(
+                painter: _MascotPainter(
+                  pet: pet,
+                  pixel: widget.style == 1,
+                  time: reduce ? 0 : _time,
+                  energy: reduce ? 0 : _energy,
+                  bounce: reduce ? 0 : _bounce,
+                  action: reduce ? -1 : _action,
+                  sleep: reduce ? 0 : _sleep,
+                  dark: Theme.of(context).brightness == Brightness.dark,
+                ),
+              )),
             ),
-          )),
-        ),
           ],
         ),
       ),
     );
   }
 
-  Widget _bubble(BuildContext context) {
+  Widget _bubble(BuildContext context, String text) {
     final cs = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -245,7 +302,7 @@ class _NotoMascotState extends State<NotoMascot>
         ),
       ),
       child: Text(
-        widget.name!,
+        text,
         maxLines: 1,
         softWrap: false,
         style: TextStyle(
@@ -256,6 +313,39 @@ class _NotoMascotState extends State<NotoMascot>
       ),
     );
   }
+}
+
+/// Corações que sobem quando o pet ganha bastante carinho.
+class _HeartBurst extends StatelessWidget {
+  const _HeartBurst({super.key});
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 1500),
+        builder: (_, t, __) => t == 1
+            ? const SizedBox()
+            : Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  for (var i = 0; i < 5; i++)
+                    Align(
+                      alignment: Alignment(
+                        -.8 + i * .4 + math.sin(t * 5 + i) * .12,
+                        .1 - t * (1.6 + i % 3 * .45),
+                      ),
+                      child: Opacity(
+                        opacity: (1 - t) * (t * 8).clamp(0.0, 1.0),
+                        child: Icon(
+                          Icons.favorite_rounded,
+                          size: 13.0 + i % 3 * 4,
+                          color: const Color(0xFFFF5C8A),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+      );
 }
 
 class _MascotPainter extends CustomPainter {

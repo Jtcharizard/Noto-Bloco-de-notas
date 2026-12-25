@@ -77,7 +77,7 @@ const _steps = <_TutorialStep>[
     'Cada nota pode ter cor, fundo e fonte próprios. O app também.',
     [
       (Icons.palette_outlined, 'Na nota, o botão da paleta, ao lado da barra, muda cor, fundo e fonte.'),
-      (Icons.settings_outlined, 'Nos Ajustes, toque no tema em uso para ver a galeria com todos.'),
+      (Icons.settings_outlined, 'Para trocar de tema, abra Ajustes > Aparência.'),
       (Icons.pets_rounded, 'Cada tema tem um pet. Toque para ele brincar e segure para dar outro nome.'),
       (Icons.image_outlined, 'Pelo ⋮ dá para enviar a nota como imagem ou proteger contra edição.'),
     ],

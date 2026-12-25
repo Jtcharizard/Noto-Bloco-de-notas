@@ -155,7 +155,7 @@ Future<void> shareNoteAsImage(
                             } catch (_) {
                               if (dialogContext.mounted) Navigator.pop(dialogContext);
                               messenger.showSnackBar(
-                                const SnackBar(duration: const Duration(seconds: 2),
+                                const SnackBar(duration: Duration(seconds: 2),
                                   content: Text('Não deu para criar a imagem.'),
                                 ),
                               );

@@ -447,6 +447,7 @@ class _CalendarPageState extends State<CalendarPage> {
             child: Row(
               children: [
                 IconButton(
+                  tooltip: 'Mês anterior',
                   onPressed: () => _changeMonth(-1),
                   icon: const Icon(Icons.chevron_left_rounded),
                 ),
@@ -459,6 +460,7 @@ class _CalendarPageState extends State<CalendarPage> {
                   ),
                 ),
                 IconButton(
+                  tooltip: 'Próximo mês',
                   onPressed: () => _changeMonth(1),
                   icon: const Icon(Icons.chevron_right_rounded),
                 ),
@@ -501,8 +503,9 @@ class _CalendarPageState extends State<CalendarPage> {
               itemCount: total,
               itemBuilder: (_, index) {
                 final dayNumber = index - startOffset + 1;
-                if (dayNumber < 1 || dayNumber > days)
+                if (dayNumber < 1 || dayNumber > days) {
                   return const SizedBox.shrink();
+                }
                 final day = DateTime(month.year, month.month, dayNumber);
                 final notes = _notesFor(day);
                 final today = _sameDay(day, DateTime.now());

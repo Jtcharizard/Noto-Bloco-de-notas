@@ -35,6 +35,7 @@ import 'noto_dictation.dart';
 import 'noto_drawing.dart';
 import 'noto_vault.dart';
 import 'noto_extras.dart';
+import 'noto_secrets.dart';
 import 'noto_smart.dart';
 import 'noto_speech.dart';
 import 'noto_study.dart';
@@ -126,6 +127,9 @@ class _EditorPageState extends State<EditorPage>
 
   /// Marca da skin que aparece a cada letra escrita.
   final writingFx = TypingFxController();
+
+  /// Muda quando o nome do pet é escrito na nota.
+  final petCalled = ValueNotifier(0);
   late int _titleChars = widget.note.title.length;
   late int _bodyChars = widget.note.body.length;
 
@@ -340,6 +344,16 @@ class _EditorPageState extends State<EditorPage>
     setState(() {});
   }
 
+  bool _justCalledPet() {
+    final field = _lastTypedField == 1 ? title : body;
+    final cursor = field.selection.baseOffset;
+    if (cursor < 0 || cursor > field.text.length) return false;
+    return callsPet(
+      field.text.substring(math.max(0, cursor - 60), cursor),
+      widget.store.petNameOf(_noteSkin),
+    );
+  }
+
   void _editorChanged() {
     if (restoringEditor || !mounted) return;
     _syncPhotosWithText();
@@ -350,6 +364,7 @@ class _EditorPageState extends State<EditorPage>
       // O pulso sempre avisa: a marca ao escrever só aparece se estiver
       // ligada, e o pet do tema usa o mesmo aviso para se animar.
       writingFx.pulse();
+      if (_justCalledPet()) petCalled.value++;
       if (widget.store.livingBackground) _bgKick.value++;
     }
     _titleChars = title.text.length;
@@ -516,9 +531,10 @@ class _EditorPageState extends State<EditorPage>
 
   Future<void> _copyAll() async {
     await Clipboard.setData(ClipboardData(text: '${title.text}\n\n$fullText'));
-    if (mounted)
+    if (mounted) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(duration: const Duration(seconds: 2), content: Text('Nota copiada')));
+          .showSnackBar(const SnackBar(duration: Duration(seconds: 2), content: Text('Nota copiada')));
+    }
   }
 
   Future<void> _findReplace() async {
@@ -590,11 +606,12 @@ class _EditorPageState extends State<EditorPage>
             final from = body.selection.isValid ? body.selection.end : 0;
             var at = body.text.indexOf(needle, from);
             if (at < 0) at = body.text.indexOf(needle);
-            if (at >= 0)
+            if (at >= 0) {
               body.selection = TextSelection(
                 baseOffset: at,
                 extentOffset: at + needle.length,
               );
+            }
             final inTables = tables.fold<int>(
               0,
               (n, t) => n + needle.allMatches(t.plainText).length,
@@ -842,7 +859,7 @@ class _EditorPageState extends State<EditorPage>
     }
     if (changed == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(duration: const Duration(seconds: 2), content: Text('Nenhuma tarefa concluída.')),
+        const SnackBar(duration: Duration(seconds: 2), content: Text('Nenhuma tarefa concluída.')),
       );
       return;
     }
@@ -923,7 +940,7 @@ class _EditorPageState extends State<EditorPage>
     final selection = body.selection;
     if (!selection.isValid || selection.isCollapsed) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(duration: const Duration(seconds: 2), content: Text('Selecione o trecho primeiro.')),
+        const SnackBar(duration: Duration(seconds: 2), content: Text('Selecione o trecho primeiro.')),
       );
       return;
     }
@@ -1054,7 +1071,7 @@ class _EditorPageState extends State<EditorPage>
     ];
     if (items.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(duration: const Duration(seconds: 2), content: Text('Nada pendente nesta lista.')),
+        const SnackBar(duration: Duration(seconds: 2), content: Text('Nada pendente nesta lista.')),
       );
       return;
     }
@@ -1315,7 +1332,7 @@ class _EditorPageState extends State<EditorPage>
   void _deleteTaskList() {
     if (!hasTaskLines(body.text)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(duration: const Duration(seconds: 2), content: Text('Esta nota não tem lista.')),
+        const SnackBar(duration: Duration(seconds: 2), content: Text('Esta nota não tem lista.')),
       );
       return;
     }
@@ -1460,7 +1477,7 @@ class _EditorPageState extends State<EditorPage>
     final messenger = ScaffoldMessenger.of(context);
     if (!canBePopup(widget.note)) {
       messenger.showSnackBar(
-        const SnackBar(duration: const Duration(seconds: 2),
+        const SnackBar(duration: Duration(seconds: 2),
           content: Text('Notas com tabela ou código não abrem como popup.'),
         ),
       );
@@ -1590,7 +1607,7 @@ class _EditorPageState extends State<EditorPage>
       Navigator.of(context).pop();
     } else {
       messenger.showSnackBar(
-        const SnackBar(duration: const Duration(seconds: 2), content: Text('Não deu para abrir a nota popup.')),
+        const SnackBar(duration: Duration(seconds: 2), content: Text('Não deu para abrir a nota popup.')),
       );
     }
   }
@@ -1598,7 +1615,7 @@ class _EditorPageState extends State<EditorPage>
   Future<void> _pinToHomeScreen() async {
     if (widget.note.locked) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(duration: const Duration(seconds: 2), content: Text('Notas do cofre não ganham atalho.')),
+        const SnackBar(duration: Duration(seconds: 2), content: Text('Notas do cofre não ganham atalho.')),
       );
       return;
     }
@@ -1606,7 +1623,7 @@ class _EditorPageState extends State<EditorPage>
     if (!mounted) return;
     if (!persisted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(duration: const Duration(seconds: 2), content: Text('Escreva algo na nota primeiro.')),
+        const SnackBar(duration: Duration(seconds: 2), content: Text('Escreva algo na nota primeiro.')),
       );
       return;
     }
@@ -1680,7 +1697,7 @@ class _EditorPageState extends State<EditorPage>
                   ).catchError((_) => false);
                   if (!ok && mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(duration: const Duration(seconds: 2),
+                      const SnackBar(duration: Duration(seconds: 2),
                         content: Text('Nenhum app do celular abre esse link.'),
                       ),
                     );
@@ -1690,7 +1707,7 @@ class _EditorPageState extends State<EditorPage>
                   Clipboard.setData(ClipboardData(text: link.text));
                   Navigator.pop(ctx);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(duration: const Duration(seconds: 2), content: Text('Copiado')),
+                    const SnackBar(duration: Duration(seconds: 2), content: Text('Copiado')),
                   );
                 },
               ),
@@ -2346,7 +2363,7 @@ class _EditorPageState extends State<EditorPage>
         if (!mounted) return;
         if (!persisted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(duration: const Duration(seconds: 2), content: Text('Escreva algo na nota primeiro.')),
+            const SnackBar(duration: Duration(seconds: 2), content: Text('Escreva algo na nota primeiro.')),
           );
           return;
         }
@@ -2354,7 +2371,7 @@ class _EditorPageState extends State<EditorPage>
         await widget.store.save();
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(duration: const Duration(seconds: 2),
+          const SnackBar(duration: Duration(seconds: 2),
             content: Text(
               'Pronto! Esta nota aparece no widget "Noto · Nota" da tela inicial.',
             ),
@@ -3176,7 +3193,7 @@ class _EditorPageState extends State<EditorPage>
     if (!selected.isAfter(DateTime.now())) {
       if (repeat == 0) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(duration: const Duration(seconds: 2),
+          const SnackBar(duration: Duration(seconds: 2),
             content: Text('Esse horário já passou. Escolha outro.'),
           ),
         );
@@ -3223,7 +3240,7 @@ class _EditorPageState extends State<EditorPage>
       if (!mounted) return;
       setState(() {});
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(duration: const Duration(seconds: 2), content: Text('Nota tirada do cofre.')),
+        const SnackBar(duration: Duration(seconds: 2), content: Text('Nota tirada do cofre.')),
       );
       return;
     }
@@ -3234,7 +3251,7 @@ class _EditorPageState extends State<EditorPage>
     await saveAndClose();
     await widget.store.refreshReminder(widget.note);
     messenger.showSnackBar(
-      const SnackBar(duration: const Duration(seconds: 2),
+      const SnackBar(duration: Duration(seconds: 2),
         content: Text(
           'Nota guardada no cofre. Para abrir, segure a saudação no topo da tela inicial por 2 segundos.',
         ),
@@ -3516,8 +3533,9 @@ class _EditorPageState extends State<EditorPage>
       for (final mark in body.marks) {
         if (mark['key'] == kind &&
             (mark['start'] as int) <= at &&
-            (mark['end'] as int) > at)
+            (mark['end'] as int) > at) {
           active = mark['value'];
+        }
       }
       body.apply(kind, active != true);
       bodyFocus.requestFocus();
@@ -3619,12 +3637,13 @@ class _EditorPageState extends State<EditorPage>
     tables.add(NotoTable.create(rows, columns));
     _editorChanged();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && editorScroll.hasClients)
+      if (mounted && editorScroll.hasClients) {
         editorScroll.animateTo(
           editorScroll.position.maxScrollExtent,
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
         );
+      }
     });
   }
 
@@ -3696,7 +3715,7 @@ class _EditorPageState extends State<EditorPage>
     await widget.store.addTemplateFromNote(widget.note, name);
     if (mounted) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(duration: const Duration(seconds: 2), content: Text('Modelo salvo')));
+          .showSnackBar(const SnackBar(duration: Duration(seconds: 2), content: Text('Modelo salvo')));
     }
   }
 
@@ -4199,11 +4218,11 @@ class _EditorPageState extends State<EditorPage>
                 children: [
                   Row(
                     children: [
-                      Expanded(
+                      const Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const NotoSheetTitle(
+                            NotoSheetTitle(
                               'Conexões',
                               subtitle: 'Ligue notas usando [[Nome da nota]].',
                             ),
@@ -4442,12 +4461,13 @@ class _EditorPageState extends State<EditorPage>
                                   'tables': old['tables'] ?? const [],
                                   'align': old['align'] is int ? old['align'] : 0,
                                 }));
-                                if (sheetContext.mounted)
+                                if (sheetContext.mounted) {
                                   Navigator.pop(sheetContext);
+                                }
                                 if (mounted) {
                                   setState(() {});
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(duration: const Duration(seconds: 2),
+                                    const SnackBar(duration: Duration(seconds: 2),
                                       content: Text('Versão restaurada'),
                                     ),
                                   );
@@ -4479,6 +4499,7 @@ class _EditorPageState extends State<EditorPage>
     _bgIntensity.dispose();
     _bgKick.dispose();
     writingFx.dispose();
+    petCalled.dispose();
     // Fechou a nota: a foto que saiu do texto e não está mais no
     // histórico de desfazer pode ir embora do aparelho.
     for (final path in _pendingPhotoDeletes) {
@@ -4912,6 +4933,7 @@ class _EditorPageState extends State<EditorPage>
                   key: const ValueKey('noto-mascot'),
                   skin: _noteSkin,
                   typing: writingFx,
+                  called: petCalled,
                   style: widget.store.mascotStyle,
                   name: widget.store.petNameOf(_noteSkin),
                   onRename: () async {
@@ -5140,7 +5162,7 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
     await _save(() => widget.note.coverImage = path);
   }
 
-  /// Galeria das 71 skins do app, com a miniatura de cada uma. A escolha
+  /// Galeria das 92 skins do app, com a miniatura de cada uma. A escolha
   /// vale só para esta nota; -1 é "seguir a skin do app" (a nota volta a
   /// não ter skin própria).
   Future<void> _openSkinGallery() async {
@@ -5425,7 +5447,7 @@ class _SheetSectionTitle extends StatelessWidget {
   Widget build(BuildContext context) => SectionTitle(label);
 }
 
-/// Grade com as 71 skins do app (miniatura + nome). Tocar numa aplica a
+/// Grade com as 92 skins do app (miniatura + nome). Tocar numa aplica a
 /// skin só nesta nota e fecha; "Seguir a skin do app" tira a skin própria
 /// da nota (ela volta a acompanhar os Ajustes). A escolha em si é feita
 /// por quem abriu a galeria.

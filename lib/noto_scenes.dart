@@ -10,6 +10,8 @@ import 'package:path_provider/path_provider.dart';
 import 'noto_skins.dart';
 import 'noto_tiles.dart';
 
+part 'noto_scenes_extra.dart';
+
 /// Família de cena, para o fundo reagir à escrita do jeito certo:
 /// água abre ondas, céu acende, chão pulsa.
 enum _SceneMood { water, light, ground }
@@ -143,7 +145,17 @@ class SkinScenePainter extends CustomPainter {
       case SkinScene.camp:
       case SkinScene.cassette:
       case SkinScene.carnival:
+      case SkinScene.eclipse:
+      case SkinScene.meteors:
+      case SkinScene.arcade:
+      case SkinScene.tubeTv:
+      case SkinScene.circuit:
+      case SkinScene.lanterns:
+      case SkinScene.newYear:
+      case SkinScene.museum:
         return _SceneMood.light;
+      case SkinScene.waterfall:
+      case SkinScene.reef:
       case SkinScene.abyss:
       case SkinScene.lighthouse:
         return _SceneMood.water;
@@ -398,6 +410,48 @@ class SkinScenePainter extends CustomPainter {
         _carnival(canvas, size);
       case SkinScene.birthday:
         _birthday(canvas, size);
+      case SkinScene.teaParty:
+        _teaParty(canvas, size);
+      case SkinScene.knitting:
+        _knitting(canvas, size);
+      case SkinScene.candyFloss:
+        _candyFloss(canvas, size);
+      case SkinScene.waterfall:
+        _waterfall(canvas, size);
+      case SkinScene.bamboo:
+        _bamboo(canvas, size);
+      case SkinScene.reef:
+        _reef(canvas, size);
+      case SkinScene.eclipse:
+        _eclipse(canvas, size);
+      case SkinScene.meteors:
+        _meteors(canvas, size);
+      case SkinScene.fog:
+        _fog(canvas, size);
+      case SkinScene.museum:
+        _museum(canvas, size);
+      case SkinScene.market:
+        _market(canvas, size);
+      case SkinScene.castle:
+        _castle(canvas, size);
+      case SkinScene.arcade:
+        _arcade(canvas, size);
+      case SkinScene.tubeTv:
+        _tubeTv(canvas, size);
+      case SkinScene.circuit:
+        _circuit(canvas, size);
+      case SkinScene.marble:
+        _marble(canvas, size);
+      case SkinScene.cork:
+        _cork(canvas, size);
+      case SkinScene.denim:
+        _denim(canvas, size);
+      case SkinScene.lanterns:
+        _lanterns(canvas, size);
+      case SkinScene.easter:
+        _easter(canvas, size);
+      case SkinScene.newYear:
+        _newYear(canvas, size);
     }
     if (energy > 0) _reaction(canvas, size);
     canvas.restore();

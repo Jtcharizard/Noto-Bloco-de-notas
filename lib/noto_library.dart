@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'noto_secrets.dart';
 import 'noto_skins.dart';
 import 'noto_editor.dart';
 import 'noto_features.dart';
@@ -1028,7 +1029,7 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
   } catch (_) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(duration: const Duration(seconds: 2),
+        const SnackBar(duration: Duration(seconds: 2),
           content: Text('Esse arquivo não é um backup do Noto.'),
         ),
       );
@@ -1036,14 +1037,20 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
   }
 }
 
-void showAboutNoto(BuildContext context) => showAboutDialog(
+void showAboutNoto(BuildContext context, AppStore store) => showAboutDialog(
   context: context,
   applicationName: 'Noto',
   // Manter igual à versão do pubspec.yaml (o número antes do +).
   applicationVersion: notoAppVersion,
-  applicationIcon: ClipRRect(
-    borderRadius: skinRadius(18),
-    child: Image.asset('assets/noto_mark.png', width: 68, height: 68),
+  applicationIcon: SecretIcon(
+    onFound: () => Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => PetReunionPage(store: store)),
+    ),
+    child: ClipRRect(
+      borderRadius: skinRadius(18),
+      child: Image.asset('assets/noto_mark.png', width: 68, height: 68),
+    ),
   ),
   children: const [
     Text('Um bloco de notas simples, offline e do seu jeito.'),

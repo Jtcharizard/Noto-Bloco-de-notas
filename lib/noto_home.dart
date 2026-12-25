@@ -19,6 +19,7 @@ import 'noto_features.dart';
 import 'noto_models.dart';
 import 'noto_power_tools.dart';
 import 'noto_library.dart';
+import 'noto_secrets.dart';
 import 'noto_settings.dart';
 import 'noto_rhythm.dart';
 import 'noto_smart.dart';
@@ -303,7 +304,7 @@ class _HomeShellState extends State<HomeShell> {
   Future<void> _mergeNotes(List<Note> chosen) async {
     if (chosen.length < 2) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(duration: const Duration(seconds: 2), content: Text('Escolha pelo menos 2 notas para juntar.')),
+        const SnackBar(duration: Duration(seconds: 2), content: Text('Escolha pelo menos 2 notas para juntar.')),
       );
       return;
     }
@@ -650,7 +651,11 @@ class _HomeShellState extends State<HomeShell> {
           top: false,
           child: SizedBox(
             height: 68,
-            child: Row(
+            // Com letra enorme os nomes se atropelavam; os ícones e a
+            // dica de toque longo continuam no tamanho cheio.
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3,
+              child: Row(
               children: [
                 item(
                   'Menu',
@@ -717,6 +722,7 @@ class _HomeShellState extends State<HomeShell> {
                   _openSettings,
                 ),
               ],
+            ),
             ),
           ),
         ),
@@ -992,12 +998,14 @@ class _HomeShellState extends State<HomeShell> {
       }
       if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
       if (sortOrder == 1) return a.updatedAt.compareTo(b.updatedAt);
-      if (sortOrder == 2)
+      if (sortOrder == 2) {
         return foldForSearch(displayTitle(a))
             .compareTo(foldForSearch(displayTitle(b)));
-      if (sortOrder == 3)
+      }
+      if (sortOrder == 3) {
         return foldForSearch(displayTitle(b))
             .compareTo(foldForSearch(displayTitle(a)));
+      }
       if (sortOrder == 4) return b.createdAt.compareTo(a.createdAt);
       if (sortOrder == 6) {
         final ad = a.dueAt, bd = b.dueAt;
@@ -1265,7 +1273,7 @@ class _HomeShellState extends State<HomeShell> {
       if (!mounted) return;
       if (pasted.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(duration: const Duration(seconds: 2), content: Text('Não tem texto copiado.')),
+          const SnackBar(duration: Duration(seconds: 2), content: Text('Não tem texto copiado.')),
         );
         return;
       }
@@ -1320,9 +1328,9 @@ class _HomeShellState extends State<HomeShell> {
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                child: const NotoSheetTitle('Meus modelos'),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
+                child: NotoSheetTitle('Meus modelos'),
               ),
               if (widget.store.templates.isEmpty)
                 const Padding(
@@ -1759,8 +1767,8 @@ class _HomeShellState extends State<HomeShell> {
             children: [
               Row(
                 children: [
-                  Expanded(
-                    child: const NotoSheetTitle('Busca avançada'),
+                  const Expanded(
+                    child: NotoSheetTitle('Busca avançada'),
                   ),
                   TextButton(
                     onPressed: () => setModalState(() {
@@ -2127,6 +2135,14 @@ class _HomeShellState extends State<HomeShell> {
   /// Segurar o texto por 2 segundos abre o cofre (antes era no logo).
   Widget _topGreeting() {
     final store = widget.store;
+    // Halo da cor do fundo: separa a saudação do desenho do tema.
+    final glow = Theme.of(context).colorScheme.surface;
+    final halo = _hasWallpaper
+        ? null
+        : [
+            for (final blur in const [2.0, 3.0, 4.0, 6.0, 9.0])
+              Shadow(color: glow, blurRadius: blur),
+          ];
     final name = store.userName.trim();
     final phrase = store.headerPhrase.trim();
     final subtitle = store.showGreeting
@@ -2165,8 +2181,12 @@ class _HomeShellState extends State<HomeShell> {
             child: GestureDetector(
               // Tocar na saudação volta ao começo da lista.
               onTap: _scrollToTop,
-              child: Column(
+              behavior: HitTestBehavior.opaque,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Column(
                 mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -2179,6 +2199,7 @@ class _HomeShellState extends State<HomeShell> {
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontSize: 23,
                       height: 1.1,
+                      shadows: halo,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
@@ -2191,12 +2212,14 @@ class _HomeShellState extends State<HomeShell> {
                       style: TextStyle(
                         fontSize: 13,
                         height: 1.25,
+                        shadows: halo,
                         color: Theme.of(context).colorScheme.onSurface
-                            .withValues(alpha: .68),
+                            .withValues(alpha: .85),
                       ),
                     ),
                   ],
                 ],
+              ),
               ),
             ),
           ),
@@ -2216,8 +2239,8 @@ class _HomeShellState extends State<HomeShell> {
               borderRadius: skinRadius(12),
               child: Image.asset(
                 'assets/app_icon.png',
-                width: 46,
-                height: 46,
+                width: 48,
+                height: 48,
               ),
             ),
           ),
@@ -2460,8 +2483,10 @@ class _HomeShellState extends State<HomeShell> {
         final row = rows[index];
         if (row is String) {
           return Padding(
-            padding: EdgeInsets.fromLTRB(4, index == 0 ? 2 : 14, 0, 8),
-            child: Text(
+            padding: EdgeInsets.fromLTRB(0, index == 0 ? 2 : 14, 0, 8),
+            child: Align(
+ alignment: Alignment.centerLeft,
+ child: SceneLabel(child: Text(
               row.toUpperCase(),
               style: TextStyle(
                 fontSize: 11.5,
@@ -2469,9 +2494,9 @@ class _HomeShellState extends State<HomeShell> {
                 letterSpacing: 1,
                 color: Theme.of(
                   context,
-                ).colorScheme.onSurface.withValues(alpha: .6),
+                ).colorScheme.onSurface.withValues(alpha: .82),
               ),
-            ),
+            ),)),
           );
         }
         return Padding(
@@ -2686,13 +2711,15 @@ class _HomeShellState extends State<HomeShell> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: SceneLabel(child: Text(
                         _hasFilters || query.trim().isNotEmpty
                             ? '${notes.length} ${notes.length == 1 ? 'encontrada' : 'encontradas'}'
                             : '${notes.length} ${notes.length == 1 ? 'nota' : 'notas'}',
                         style: Theme.of(context).textTheme.labelLarge
                             ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
+                      ),)),
                     ),
                     // A ordem das notas mora no menu ⋯ e nos Ajustes,
                     // num só lugar, em vez de duplicada aqui.
@@ -2719,7 +2746,6 @@ class _HomeShellState extends State<HomeShell> {
                     if (_hasFilters || query.trim().isNotEmpty)
                       IconButton(
                         tooltip: 'Guardar esta busca',
-                        visualDensity: VisualDensity.compact,
                         onPressed: _saveSearch,
                         icon: const Icon(Icons.bookmark_add_outlined, size: 21),
                       ),
@@ -2781,8 +2807,11 @@ class _HomeShellState extends State<HomeShell> {
                               SliverToBoxAdapter(
                                 child: Padding(
                                   padding:
-                                      const EdgeInsets.fromLTRB(22, 4, 20, 10),
-                                  child: Row(
+                                      const EdgeInsets.fromLTRB(20, 4, 20, 10),
+                                  child: Align(
+ alignment: Alignment.centerLeft,
+ child: SceneLabel(child: Row(
+ mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Icon(
                                         icon,
@@ -2800,11 +2829,11 @@ class _HomeShellState extends State<HomeShell> {
                                           fontWeight: FontWeight.w800,
                                           color: Theme.of(context)
                                               .colorScheme
-                                              .primary,
+                                              .onSurface,
                                         ),
                                       ),
                                     ],
-                                  ),
+                                  ),)),
                                 ),
                               );
                           return CustomScrollView(
@@ -3052,10 +3081,13 @@ class _TipCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    // Na cor do texto do cartão: a de destaque sumia em alguns temas.
+    final style = TextButton.styleFrom(foregroundColor: cs.onPrimaryContainer);
     final buttons = [
       if (actionLabel != null)
-        TextButton(onPressed: onAction, child: Text(actionLabel!)),
+        TextButton(style: style, onPressed: onAction, child: Text(actionLabel!)),
       TextButton(
+        style: style,
         onPressed: onClose,
         child: Text(actionLabel == null ? 'Entendi' : 'Agora não'),
       ),
@@ -3622,12 +3654,25 @@ class _EmptyNotes extends StatelessWidget {
   final VoidCallback onClear;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
+  Widget build(BuildContext context) {
+    final secret = archived == 0 ? searchSecretFor(query) : null;
+    final cs = Theme.of(context).colorScheme;
+    // Cartão com fundo e rolagem: solto na cena, o texto sumia no desenho.
+    return Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+      child: Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: cs.surface.withValues(alpha: .92),
+        borderRadius: skinRadius(20),
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (secret != null)
+            SecretAnswer(key: ValueKey(secret), secret: secret)
+          else ...[
           Icon(
             filtered ? Icons.search_off_rounded : Icons.edit_note_rounded,
             size: 48,
@@ -3643,6 +3688,7 @@ class _EmptyNotes extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium,
           ),
+          ],
           const SizedBox(height: 16),
           if (filtered && archived > 0) ...[
             FilledButton.icon(
@@ -3670,7 +3716,9 @@ class _EmptyNotes extends StatelessWidget {
         ],
       ),
     ),
+    ),
   );
+  }
 }
 
 class _CreateRow extends StatelessWidget {

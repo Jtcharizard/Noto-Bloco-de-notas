@@ -89,7 +89,7 @@ class NotoSkin {
         dark: false,
         surface: Color(0xFF9BBC0F),
         raised: Color(0xFF8BAC0F),
-        text: Color(0xFF0F380F),
+        text: Color(0xFF071F07),
         muted: Color(0xFF306230),
         line: Color(0xFF306230),
         accent: Color(0xFF306230),
@@ -1276,6 +1276,363 @@ class NotoSkin {
       ),
       preview: [Color(0xFFFFE3EE), Color(0xFF8438BA), Color(0xFF4C1E38)],
     ),
+    NotoSkin(
+      name: 'Chá da Tarde',
+      description: 'Bule quente, xícaras penduradas e toalha de renda',
+      radius: 1.4,
+      border: 1,
+      font: 'Courgette',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFFBE9E2),
+        raised: Color(0xFFFFF8F4),
+        text: Color(0xFF4A2A2A),
+        muted: Color(0xFF7A5450),
+        line: Color(0xFFEBC4BB),
+        accent: Color(0xFFA8475C),
+      ),
+      preview: [Color(0xFFFBE9E2), Color(0xFFA8475C), Color(0xFF4A2A2A)],
+    ),
+    NotoSkin(
+      name: 'Tricô',
+      description: 'Trama de lã, novelos e agulhas trabalhando',
+      radius: 1.3,
+      border: 1,
+      font: 'Comfortaa',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF4E2D47),
+        raised: Color(0xFF623A59),
+        text: Color(0xFFFFF0E8),
+        muted: Color(0xFFDDBFCF),
+        line: Color(0xFF87587B),
+        accent: Color(0xFFFFB7A0),
+      ),
+      preview: [Color(0xFF4E2D47), Color(0xFFFFB7A0), Color(0xFFFFF0E8)],
+    ),
+    NotoSkin(
+      name: 'Algodão-doce',
+      description: 'Parque cor de rosa com roda-gigante e nuvens no palito',
+      radius: 1.7,
+      border: 1,
+      font: 'Fredoka',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFF6E6FA),
+        raised: Color(0xFFFFF9FE),
+        text: Color(0xFF43265A),
+        muted: Color(0xFF73548A),
+        line: Color(0xFFDEC3EA),
+        accent: Color(0xFFA5328A),
+      ),
+      preview: [Color(0xFFF6E6FA), Color(0xFFA5328A), Color(0xFF43265A)],
+    ),
+    NotoSkin(
+      name: 'Cachoeira',
+      description: 'Água caindo, bruma e arco-íris no poço',
+      radius: 1.2,
+      border: 1,
+      font: 'Quicksand',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF17504F),
+        raised: Color(0xFF1F625F),
+        text: Color(0xFFF0FFFD),
+        muted: Color(0xFFB9DEDA),
+        line: Color(0xFF3A8480),
+        accent: Color(0xFF8CF0E0),
+      ),
+      preview: [Color(0xFF17504F), Color(0xFF8CF0E0), Color(0xFFF0FFFD)],
+    ),
+    NotoSkin(
+      name: 'Bambuzal',
+      description: 'Varas de bambu, luz verde e folhas no vento',
+      radius: 0.9,
+      border: 1,
+      font: 'Nunito',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFEAF4D6),
+        raised: Color(0xFFF8FCEB),
+        text: Color(0xFF23361A),
+        muted: Color(0xFF4E6540),
+        line: Color(0xFFC3D9A6),
+        accent: Color(0xFF3A6B22),
+      ),
+      preview: [Color(0xFFEAF4D6), Color(0xFF3A6B22), Color(0xFF23361A)],
+    ),
+    NotoSkin(
+      name: 'Recife',
+      description: 'Corais, cardume e bolhas na água clara',
+      radius: 1.4,
+      border: 1,
+      font: 'Baloo2',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF0B4463),
+        raised: Color(0xFF105677),
+        text: Color(0xFFEFFBFF),
+        muted: Color(0xFFAFD6E6),
+        line: Color(0xFF2B7C9E),
+        accent: Color(0xFFFFB454),
+      ),
+      preview: [Color(0xFF0B4463), Color(0xFFFFB454), Color(0xFFEFFBFF)],
+    ),
+    NotoSkin(
+      name: 'Eclipse',
+      description: 'A lua na frente do sol e a coroa acesa',
+      radius: 0.8,
+      border: 1,
+      font: 'Cinzel',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF16101F),
+        raised: Color(0xFF241932),
+        text: Color(0xFFFFF3E0),
+        muted: Color(0xFFCDB9C6),
+        line: Color(0xFF4B3350),
+        accent: Color(0xFFFFB259),
+      ),
+      preview: [Color(0xFF16101F), Color(0xFFFFB259), Color(0xFFFFF3E0)],
+    ),
+    NotoSkin(
+      name: 'Meteoros',
+      description: 'Riscos de luz sobre o lago e o observatório',
+      radius: 1,
+      border: 1,
+      font: 'Outfit',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF0E1C40),
+        raised: Color(0xFF182A58),
+        text: Color(0xFFF1F6FF),
+        muted: Color(0xFFB7C6E6),
+        line: Color(0xFF33498A),
+        accent: Color(0xFF8FC4FF),
+      ),
+      preview: [Color(0xFF0E1C40), Color(0xFF8FC4FF), Color(0xFFF1F6FF)],
+    ),
+    NotoSkin(
+      name: 'Neblina',
+      description: 'Pinheiros na bruma e um lampião aceso',
+      radius: 0.9,
+      border: 1,
+      font: 'EBGaramond',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFE3EAEC),
+        raised: Color(0xFFF6F9FA),
+        text: Color(0xFF26343A),
+        muted: Color(0xFF536269),
+        line: Color(0xFFBECBD0),
+        accent: Color(0xFF2F5F70),
+      ),
+      preview: [Color(0xFFE3EAEC), Color(0xFF2F5F70), Color(0xFF26343A)],
+    ),
+    NotoSkin(
+      name: 'Museu',
+      description: 'Quadros, molduras douradas e luz de galeria',
+      radius: 0.5,
+      border: 1,
+      font: 'DMSerifDisplay',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF4B1926),
+        raised: Color(0xFF612436),
+        text: Color(0xFFFFF4E6),
+        muted: Color(0xFFE3BFC0),
+        line: Color(0xFF86414F),
+        accent: Color(0xFFF0C26E),
+      ),
+      preview: [Color(0xFF4B1926), Color(0xFFF0C26E), Color(0xFFFFF4E6)],
+    ),
+    NotoSkin(
+      name: 'Feira Livre',
+      description: 'Barracas listradas, frutas e bandeirolas',
+      radius: 1.2,
+      border: 1,
+      font: 'LilitaOne',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFFFF3DA),
+        raised: Color(0xFFFFFBF0),
+        text: Color(0xFF43290F),
+        muted: Color(0xFF75562F),
+        line: Color(0xFFEBCF9B),
+        accent: Color(0xFFB4371F),
+      ),
+      preview: [Color(0xFFFFF3DA), Color(0xFFB4371F), Color(0xFF43290F)],
+    ),
+    NotoSkin(
+      name: 'Castelo',
+      description: 'Torres com flâmulas, ponte e andorinhas',
+      radius: 0.7,
+      border: 1,
+      font: 'Cinzel',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF332C63),
+        raised: Color(0xFF433A7C),
+        text: Color(0xFFF8F4FF),
+        muted: Color(0xFFCCC3EA),
+        line: Color(0xFF6A5EAC),
+        accent: Color(0xFFFFD27A),
+      ),
+      preview: [Color(0xFF332C63), Color(0xFFFFD27A), Color(0xFFF8F4FF)],
+    ),
+    NotoSkin(
+      name: 'Fliperama',
+      description: 'Máquinas acesas, fichas e carpete espacial',
+      radius: 0.3,
+      border: 2,
+      font: 'Orbitron',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF160B32),
+        raised: Color(0xFF25124C),
+        text: Color(0xFFFBF2FF),
+        muted: Color(0xFFC9B4E6),
+        line: Color(0xFF5B2FA0),
+        accent: Color(0xFF27E0E8),
+      ),
+      preview: [Color(0xFF160B32), Color(0xFF27E0E8), Color(0xFFFBF2FF)],
+    ),
+    NotoSkin(
+      name: 'TV de Tubo',
+      description: 'Sala dos anos 70 com a tevê trocando de canal',
+      radius: 1.1,
+      border: 2,
+      font: 'Righteous',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF2E4746),
+        raised: Color(0xFF3B5A58),
+        text: Color(0xFFFFF6E3),
+        muted: Color(0xFFCFDCD2),
+        line: Color(0xFF5F8582),
+        accent: Color(0xFFF5B860),
+      ),
+      preview: [Color(0xFF2E4746), Color(0xFFF5B860), Color(0xFFFFF6E3)],
+    ),
+    NotoSkin(
+      name: 'Circuito',
+      description: 'Trilhas de cobre, chips e pulsos de luz',
+      radius: 0.3,
+      border: 1,
+      font: 'SpaceMono',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF062A23),
+        raised: Color(0xFF0B3B31),
+        text: Color(0xFFE9FFF6),
+        muted: Color(0xFFA3D4C1),
+        line: Color(0xFF1E7A5E),
+        accent: Color(0xFF6BFFC4),
+      ),
+      preview: [Color(0xFF062A23), Color(0xFF6BFFC4), Color(0xFFE9FFF6)],
+    ),
+    NotoSkin(
+      name: 'Mármore',
+      description: 'Pedra branca com veios dourados',
+      radius: 0.4,
+      border: 1,
+      font: 'Playfair',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFF6F4F1),
+        raised: Color(0xFFFFFFFF),
+        text: Color(0xFF2B2824),
+        muted: Color(0xFF625C55),
+        line: Color(0xFFDAD4CB),
+        accent: Color(0xFF7F5F14),
+      ),
+      preview: [Color(0xFFF6F4F1), Color(0xFF7F5F14), Color(0xFF2B2824)],
+    ),
+    NotoSkin(
+      name: 'Cortiça',
+      description: 'Mural com bilhetes, alfinetes e barbante',
+      radius: 0.5,
+      border: 1,
+      font: 'PatrickHand',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFF0D9B8),
+        raised: Color(0xFFFBEEDB),
+        text: Color(0xFF40280F),
+        muted: Color(0xFF6E5030),
+        line: Color(0xFFD4B081),
+        accent: Color(0xFFA32A40),
+      ),
+      preview: [Color(0xFFF0D9B8), Color(0xFFA32A40), Color(0xFF40280F)],
+    ),
+    NotoSkin(
+      name: 'Jeans',
+      description: 'Brim azul, pesponto amarelo e bolso',
+      radius: 0.7,
+      border: 2,
+      font: 'Barlow',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF2A466B),
+        raised: Color(0xFF365680),
+        text: Color(0xFFF4F8FF),
+        muted: Color(0xFFBFD0E6),
+        line: Color(0xFF557BAC),
+        accent: Color(0xFFF7C566),
+      ),
+      preview: [Color(0xFF2A466B), Color(0xFFF7C566), Color(0xFFF4F8FF)],
+    ),
+    NotoSkin(
+      name: 'Lanternas',
+      description: 'Lanternas de papel subindo do lago',
+      radius: 0.9,
+      border: 1,
+      font: 'Kanit',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF2A1A48),
+        raised: Color(0xFF3B2560),
+        text: Color(0xFFFFF2E2),
+        muted: Color(0xFFD3BADD),
+        line: Color(0xFF5F3A80),
+        accent: Color(0xFFFFB85C),
+      ),
+      preview: [Color(0xFF2A1A48), Color(0xFFFFB85C), Color(0xFFFFF2E2)],
+    ),
+    NotoSkin(
+      name: 'Páscoa',
+      description: 'Ovos pintados, flores e uma cesta no campo',
+      radius: 1.6,
+      border: 1,
+      font: 'Baloo2',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFF3FAE4),
+        raised: Color(0xFFFFFFF6),
+        text: Color(0xFF2F3F1E),
+        muted: Color(0xFF5B6D45),
+        line: Color(0xFFCCE0AC),
+        accent: Color(0xFF8A3C9E),
+      ),
+      preview: [Color(0xFFF3FAE4), Color(0xFF8A3C9E), Color(0xFF2F3F1E)],
+    ),
+    NotoSkin(
+      name: 'Ano Novo',
+      description: 'Fogos sobre a baía e a cidade refletida',
+      radius: 1,
+      border: 1,
+      font: 'Righteous',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF0F1540),
+        raised: Color(0xFF1B2358),
+        text: Color(0xFFFBF8FF),
+        muted: Color(0xFFBFC4EC),
+        line: Color(0xFF3B4592),
+        accent: Color(0xFFFFD66B),
+      ),
+      preview: [Color(0xFF0F1540), Color(0xFFFFD66B), Color(0xFFFBF8FF)],
+    ),
   ];
 
   static int safeIndex(int index) =>
@@ -1437,6 +1794,48 @@ class NotoSkin {
         return const SkinBackground(SkinScene.carnival, 14.0);
       case 'Aniversário':
         return const SkinBackground(SkinScene.birthday, 14.0);
+      case 'Chá da Tarde':
+        return const SkinBackground(SkinScene.teaParty, 16.0);
+      case 'Tricô':
+        return const SkinBackground(SkinScene.knitting, 16.0);
+      case 'Algodão-doce':
+        return const SkinBackground(SkinScene.candyFloss, 16.0);
+      case 'Cachoeira':
+        return const SkinBackground(SkinScene.waterfall, 14.0);
+      case 'Bambuzal':
+        return const SkinBackground(SkinScene.bamboo, 16.0);
+      case 'Recife':
+        return const SkinBackground(SkinScene.reef, 14.0);
+      case 'Eclipse':
+        return const SkinBackground(SkinScene.eclipse, 18.0);
+      case 'Meteoros':
+        return const SkinBackground(SkinScene.meteors, 14.0);
+      case 'Neblina':
+        return const SkinBackground(SkinScene.fog, 20.0);
+      case 'Museu':
+        return const SkinBackground(SkinScene.museum, 16.0);
+      case 'Feira Livre':
+        return const SkinBackground(SkinScene.market, 16.0);
+      case 'Castelo':
+        return const SkinBackground(SkinScene.castle, 16.0);
+      case 'Fliperama':
+        return const SkinBackground(SkinScene.arcade, 14.0);
+      case 'TV de Tubo':
+        return const SkinBackground(SkinScene.tubeTv, 15.0);
+      case 'Circuito':
+        return const SkinBackground(SkinScene.circuit, 14.0);
+      case 'Mármore':
+        return const SkinBackground(SkinScene.marble, 20.0);
+      case 'Cortiça':
+        return const SkinBackground(SkinScene.cork, 16.0);
+      case 'Jeans':
+        return const SkinBackground(SkinScene.denim, 18.0);
+      case 'Lanternas':
+        return const SkinBackground(SkinScene.lanterns, 16.0);
+      case 'Páscoa':
+        return const SkinBackground(SkinScene.easter, 16.0);
+      case 'Ano Novo':
+        return const SkinBackground(SkinScene.newYear, 14.0);
       // Sem cena: fundo liso, só a cor do tema.
       case 'Neutra':
         return const SkinBackground(SkinScene.none, 10.0);
@@ -1532,6 +1931,27 @@ enum SkinScene {
   chalkboard,
   carnival,
   birthday,
+  teaParty,
+  knitting,
+  candyFloss,
+  waterfall,
+  bamboo,
+  reef,
+  eclipse,
+  meteors,
+  fog,
+  museum,
+  market,
+  castle,
+  arcade,
+  tubeTv,
+  circuit,
+  marble,
+  cork,
+  denim,
+  lanterns,
+  easter,
+  newYear,
 }
 
 class SkinPalette {

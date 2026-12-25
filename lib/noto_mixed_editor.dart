@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'noto_extras.dart';
 import 'noto_skins.dart';
@@ -268,7 +267,7 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
         widget.onAllDone!();
       } else {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          const SnackBar(duration: const Duration(seconds: 2), content: Text('Tudo feito! 🎉')),
+          const SnackBar(duration: Duration(seconds: 2), content: Text('Tudo feito! 🎉')),
         );
       }
     }

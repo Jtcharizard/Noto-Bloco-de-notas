@@ -30,7 +30,11 @@ double _contrast(Color a, Color b) {
 /// sobre rosa, cinza claro sobre creme, amarelo sobre creme).
 Color _readableOn(Color color, Color bg, {double min = 4.5}) {
   if (_contrast(color, bg) >= min) return color;
-  final target = bg.computeLuminance() > .5 ? Colors.black : Colors.white;
+  // Quem ganha no contraste, não quem passa do meio: em fundo médio, como
+  // o verde do Game Boy e o rosa do Chiclete, o branco quase não aparece.
+  final target = _contrast(Colors.black, bg) >= _contrast(Colors.white, bg)
+      ? Colors.black
+      : Colors.white;
   var out = color;
   for (var step = 1; step <= 12; step++) {
     out = Color.lerp(color, target, step * .08)!;
@@ -48,6 +52,11 @@ const _decorativeFonts = {
   'SpecialElite',
   'PressStart2P',
   'VT323',
+  'Courgette',
+  'DMSerifDisplay',
+  'LilitaOne',
+  'Righteous',
+  'PatrickHand',
 };
 
 /// [skinIndex] desenha o tema com outra skin sem trocar a do app: é o
@@ -528,7 +537,7 @@ class SectionTitle extends StatelessWidget {
                       color: Theme.of(context)
                           .colorScheme
                           .onSurface
-                          .withValues(alpha: .62),
+                          .withValues(alpha: .82),
                     ),
               ),
             ),
@@ -636,3 +645,22 @@ class NotoSafeFrame extends StatelessWidget {
 /// Abre uma nota. Com [skin], usa a transição do tema dela.
 Route<T> notoRoute<T>(Widget page, {NotoSkin? skin}) =>
     NotoPageRoute<T>(builder: (_) => page, skin: skin);
+
+/// Fundo discreto para texto solto em cima da cena do tema: sem ele, a
+/// letra some quando o desenho atrás tem a mesma cor.
+class SceneLabel extends StatelessWidget {
+  const SceneLabel({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface.withValues(alpha: .9),
+          borderRadius: skinRadius(10),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          child: child,
+        ),
+      );
+}

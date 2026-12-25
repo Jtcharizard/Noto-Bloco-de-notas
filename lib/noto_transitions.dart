@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'noto_skins.dart';
 import 'noto_tiles.dart';
 
+part 'noto_transitions_extra.dart';
+
 /// Transições de tela dos temas (4.13): cada skin abre as telas do seu
 /// jeito (onda no Oceano, pixels na Pixelada, virar a página no Caderno).
 /// A tela nova aparece dentro de uma forma que cresce até cobrir tudo; ao
@@ -122,6 +124,28 @@ const notoReveals = <String, NotoReveal>{
       edge: 0, front: _paintEraser, milliseconds: 700),
   'Carnaval': NotoReveal(_confetti, edge: 0, milliseconds: 580),
   'Aniversário': NotoReveal(_cakeSlices, edge: 0, milliseconds: 600),
+  'Chá da Tarde': NotoReveal(_doily, edge: 0, front: _paintDoily, milliseconds: 560),
+  'Tricô': NotoReveal(_knit, edge: 0, front: _paintNeedles, milliseconds: 760),
+  'Algodão-doce': NotoReveal(_floss, edge: 0, milliseconds: 580),
+  'Cachoeira': NotoReveal(_falls, edge: 0, front: _paintSpray, milliseconds: 620),
+  'Bambuzal': NotoReveal(_canes, edge: 0, milliseconds: 620),
+  'Recife': NotoReveal(_shoal, edge: 0, front: _paintShoal, milliseconds: 700),
+  'Eclipse': NotoReveal(_eclipseDisc, edge: 0, front: _paintCorona, milliseconds: 700),
+  'Meteoros': NotoReveal(_streaks, edge: 2, milliseconds: 560),
+  'Neblina': NotoReveal(_mist, edge: 0, milliseconds: 640),
+  'Museu': NotoReveal(_frameIn, edge: 0, front: _paintFrame, milliseconds: 600),
+  'Feira Livre': NotoReveal(_awning, edge: 0, front: _paintAwning, milliseconds: 640),
+  'Castelo': NotoReveal(_gate, edge: 0, front: _paintGate, milliseconds: 680),
+  'Fliperama': NotoReveal(_token, edge: 6, milliseconds: 640),
+  'TV de Tubo': NotoReveal(_tubeIn, edge: 0, front: _paintTube, milliseconds: 600),
+  'Circuito': NotoReveal(_powerUp, edge: 0, milliseconds: 580),
+  'Mármore': NotoReveal(_veinSplit, edge: 0, front: _paintVein, milliseconds: 620),
+  'Cortiça': NotoReveal(_pinned, edge: 0, front: _paintPins, milliseconds: 680),
+  'Jeans': NotoReveal(_pocketUp, edge: 0, front: _paintSeam, milliseconds: 580),
+  'Lanternas': NotoReveal(_lanternRise,
+      edge: 0, front: _paintLanterns, milliseconds: 700),
+  'Páscoa': NotoReveal(_eggGrow, edge: 6, milliseconds: 560),
+  'Ano Novo': NotoReveal(_fireworks, edge: 0, milliseconds: 680),
 };
 
 const _tau = math.pi * 2;
@@ -840,7 +864,7 @@ Path _claws(Size s, double t) {
   final p = Path();
   final c = s.center(Offset.zero);
   // Rasgo inclinado, de cima à direita para baixo à esquerda.
-  final along = Offset(-.42, 1) / math.sqrt(1 + .42 * .42);
+  final along = const Offset(-.42, 1) / math.sqrt(1 + .42 * .42);
   final across = Offset(along.dy, -along.dx);
   final reach = _diag(s) * .62, gap = _diag(s) * .19;
   for (var i = 0; i < 3; i++) {

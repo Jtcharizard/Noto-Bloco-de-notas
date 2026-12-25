@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'noto_extras.dart';
 import 'noto_home.dart';
@@ -111,6 +112,10 @@ class _NotoAppState extends State<NotoApp> with WidgetsBindingObserver {
     builder: (_, __) => MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Noto',
+      // Calendário, copiar e colar e leitor de tela em português.
+      locale: const Locale('pt', 'BR'),
+      supportedLocales: const [Locale('pt', 'BR')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       navigatorKey: notoNavigatorKey,
       builder: (context, child) => MediaQuery(
         // Acessibilidade: os ajustes do Noto somam com os do Android, nunca
@@ -254,7 +259,7 @@ class _LoadProblem extends StatelessWidget {
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: details));
                     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                      const SnackBar(duration: const Duration(seconds: 2), content: Text('Detalhes copiados')),
+                      const SnackBar(duration: Duration(seconds: 2), content: Text('Detalhes copiados')),
                     );
                   },
                   child: const Text('Copiar detalhes'),

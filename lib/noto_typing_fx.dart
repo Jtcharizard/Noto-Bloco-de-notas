@@ -5,6 +5,8 @@ import 'package:flutter/rendering.dart';
 
 import 'noto_skins.dart';
 
+part 'noto_typing_fx_extra.dart';
+
 /// Avisa a camada de desenho que uma letra foi escrita.
 class TypingFxController extends ChangeNotifier {
   void pulse() => notifyListeners();
@@ -239,6 +241,69 @@ enum WritingFxShape {
 
   /// Velinha acesa, para o Aniversário.
   candle,
+
+  /// Xícara com vapor, para Chá da Tarde.
+  teacup,
+
+  /// Pontos de tricô, para Tricô.
+  knitting,
+
+  /// Algodão no palito, para Algodão-doce.
+  floss,
+
+  /// Fios de água, para Cachoeira.
+  splash,
+
+  /// Broto de bambu, para Bambuzal.
+  shoot,
+
+  /// Peixinhos, para Recife.
+  fish,
+
+  /// Coroa do sol, para Eclipse.
+  corona,
+
+  /// Estrela cadente, para Meteoros.
+  meteor,
+
+  /// Faixas de bruma, para Neblina.
+  mist,
+
+  /// Quadro, para Museu.
+  frame,
+
+  /// Frutas, para Feira Livre.
+  fruit,
+
+  /// Torre com bandeira, para Castelo.
+  tower,
+
+  /// Ficha, para Fliperama.
+  token,
+
+  /// Tevê com antena, para TV de Tubo.
+  antenna,
+
+  /// Trilha de circuito, para Circuito.
+  trace,
+
+  /// Veio dourado, para Mármore.
+  vein,
+
+  /// Bilhete com alfinete, para Cortiça.
+  pin,
+
+  /// Pesponto duplo, para Jeans.
+  denim,
+
+  /// Lanterna de papel, para Lanternas.
+  lantern,
+
+  /// Ovo pintado, para Páscoa.
+  egg,
+
+  /// Fogo de artifício, para Ano Novo.
+  spark,
 }
 
 class WritingFxStyle {
@@ -285,16 +350,16 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
     case 'Game Boy':
       return const WritingFxStyle(
         WritingFxShape.lcd,
-        const Color(0xFF0F380F),
-        second: const Color(0xFF306230),
+        Color(0xFF0F380F),
+        second: Color(0xFF306230),
         weight: 1.2,
         steps: 6,
       );
     case 'Terminal':
       return const WritingFxStyle(
         WritingFxShape.terminal,
-        const Color(0xFF39FF14),
-        second: const Color(0xFF7CFC7C),
+        Color(0xFF39FF14),
+        second: Color(0xFF7CFC7C),
         weight: 1,
       );
     case 'Código':
@@ -319,24 +384,24 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
         glow: 7,
       );
     case 'Chiclete':
-      return WritingFxStyle(
+      return const WritingFxStyle(
         WritingFxShape.gum,
-        const Color(0xFFFF2E88),
+        Color(0xFFFF2E88),
         second: Colors.white,
         weight: 1.1,
       );
     case 'Lavanda':
       return const WritingFxStyle(
         WritingFxShape.sprig,
-        const Color(0xFF8B5CF6),
-        second: const Color(0xFFD8B4FE),
+        Color(0xFF8B5CF6),
+        second: Color(0xFFD8B4FE),
         weight: 1,
       );
     case 'Café':
-      return WritingFxStyle(
+      return const WritingFxStyle(
         WritingFxShape.coffee,
-        const Color(0xFF7B4B26),
-        second: const Color(0xFFF5E6D3),
+        Color(0xFF7B4B26),
+        second: Color(0xFFF5E6D3),
         weight: 1,
       );
     case 'Menta':
@@ -357,8 +422,8 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
     case 'Gelo':
       return const WritingFxStyle(
         WritingFxShape.crystal,
-        const Color(0xFF38BDF8),
-        second: const Color(0xFFEAF7FF),
+        Color(0xFF38BDF8),
+        second: Color(0xFFEAF7FF),
         weight: .9,
       );
     case 'Limão':
@@ -380,7 +445,7 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
     case 'Inverno':
       return const WritingFxStyle(
         WritingFxShape.snow,
-        const Color(0xFFBFDBFE),
+        Color(0xFFBFDBFE),
         second: Colors.white,
         weight: .9,
       );
@@ -415,16 +480,16 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
     case 'Oceano':
       return const WritingFxStyle(
         WritingFxShape.ripple,
-        const Color(0xFF38BDF8),
-        second: const Color(0xFFEAFCFF),
+        Color(0xFF38BDF8),
+        second: Color(0xFFEAFCFF),
         weight: 1,
       );
     case 'Brutalista':
-      return WritingFxStyle(
+      return const WritingFxStyle(
         WritingFxShape.stamp,
-        const Color(0xFF111111),
-        second: const Color(0xFFFFD400),
-        shadow: const Color(0xFF111111),
+        Color(0xFF111111),
+        second: Color(0xFFFFD400),
+        shadow: Color(0xFF111111),
         weight: 1.3,
       );
     case 'Quadrinhos':
@@ -728,6 +793,132 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
         WritingFxShape.candle,
         accent,
         second: const Color(0xFFFFC24D),
+      );
+    case 'Chá da Tarde':
+      return WritingFxStyle(
+        WritingFxShape.teacup,
+        accent,
+        second: const Color(0xFFB8703F),
+      );
+    case 'Tricô':
+      return WritingFxStyle(
+        WritingFxShape.knitting,
+        accent,
+        second: const Color(0xFF9FD8CB),
+      );
+    case 'Algodão-doce':
+      return WritingFxStyle(
+        WritingFxShape.floss,
+        accent,
+        second: const Color(0xFF6FB8EA),
+      );
+    case 'Cachoeira':
+      return WritingFxStyle(
+        WritingFxShape.splash,
+        accent,
+        second: const Color(0xFFFFFFFF),
+      );
+    case 'Bambuzal':
+      return WritingFxStyle(
+        WritingFxShape.shoot,
+        accent,
+        second: const Color(0xFF7BB05A),
+      );
+    case 'Recife':
+      return WritingFxStyle(
+        WritingFxShape.fish,
+        accent,
+        second: const Color(0xFF6FE0D2),
+      );
+    case 'Eclipse':
+      return WritingFxStyle(
+        WritingFxShape.corona,
+        accent,
+        second: const Color(0xFFFFE9B0),
+      );
+    case 'Meteoros':
+      return WritingFxStyle(
+        WritingFxShape.meteor,
+        accent,
+        second: const Color(0xFFFFFFFF),
+      );
+    case 'Neblina':
+      return WritingFxStyle(
+        WritingFxShape.mist,
+        accent,
+        second: const Color(0xFF8FA7B0),
+      );
+    case 'Museu':
+      return WritingFxStyle(
+        WritingFxShape.frame,
+        accent,
+        second: const Color(0xFFD96A3B),
+      );
+    case 'Feira Livre':
+      return WritingFxStyle(
+        WritingFxShape.fruit,
+        accent,
+        second: const Color(0xFFF58A2E),
+      );
+    case 'Castelo':
+      return WritingFxStyle(
+        WritingFxShape.tower,
+        accent,
+        second: const Color(0xFFFF9FB4),
+      );
+    case 'Fliperama':
+      return WritingFxStyle(
+        WritingFxShape.token,
+        accent,
+        second: const Color(0xFFFFD23F),
+      );
+    case 'TV de Tubo':
+      return WritingFxStyle(
+        WritingFxShape.antenna,
+        accent,
+        second: const Color(0xFF55C8C4),
+      );
+    case 'Circuito':
+      return WritingFxStyle(
+        WritingFxShape.trace,
+        accent,
+        second: const Color(0xFFFFD27A),
+      );
+    case 'Mármore':
+      return WritingFxStyle(
+        WritingFxShape.vein,
+        accent,
+        second: const Color(0xFF9C9892),
+      );
+    case 'Cortiça':
+      return WritingFxStyle(
+        WritingFxShape.pin,
+        accent,
+        second: const Color(0xFFF2C94C),
+      );
+    case 'Jeans':
+      return WritingFxStyle(
+        WritingFxShape.denim,
+        accent,
+        second: const Color(0xFFFFFFFF),
+      );
+    case 'Lanternas':
+      return WritingFxStyle(
+        WritingFxShape.lantern,
+        accent,
+        second: const Color(0xFFFFF0B0),
+      );
+    case 'Páscoa':
+      return WritingFxStyle(
+        WritingFxShape.egg,
+        accent,
+        second: const Color(0xFFFFC94D),
+      );
+    case 'Ano Novo':
+      return WritingFxStyle(
+        WritingFxShape.spark,
+        accent,
+        second: const Color(0xFFFF7FAE),
       );
     case 'Pôr do Sol':
       return WritingFxStyle(
@@ -1076,6 +1267,48 @@ class _WritingFxPainter extends CustomPainter {
         _streamer(canvas, s, grow, alpha);
       case WritingFxShape.candle:
         _candle(canvas, s, grow, alpha);
+      case WritingFxShape.teacup:
+        _teacup(canvas, s, grow, alpha);
+      case WritingFxShape.knitting:
+        _knitting(canvas, s, grow, alpha);
+      case WritingFxShape.floss:
+        _floss(canvas, s, grow, alpha);
+      case WritingFxShape.splash:
+        _splash(canvas, s, grow, alpha);
+      case WritingFxShape.shoot:
+        _shoot(canvas, s, grow, alpha);
+      case WritingFxShape.fish:
+        _fish(canvas, s, grow, alpha);
+      case WritingFxShape.corona:
+        _corona(canvas, s, grow, alpha);
+      case WritingFxShape.meteor:
+        _meteor(canvas, s, grow, alpha);
+      case WritingFxShape.mist:
+        _mist(canvas, s, grow, alpha);
+      case WritingFxShape.frame:
+        _frame(canvas, s, grow, alpha);
+      case WritingFxShape.fruit:
+        _fruit(canvas, s, grow, alpha);
+      case WritingFxShape.tower:
+        _tower(canvas, s, grow, alpha);
+      case WritingFxShape.token:
+        _token(canvas, s, grow, alpha);
+      case WritingFxShape.antenna:
+        _antenna(canvas, s, grow, alpha);
+      case WritingFxShape.trace:
+        _trace(canvas, s, grow, alpha);
+      case WritingFxShape.vein:
+        _vein(canvas, s, grow, alpha);
+      case WritingFxShape.pin:
+        _pin(canvas, s, grow, alpha);
+      case WritingFxShape.denim:
+        _denim(canvas, s, grow, alpha);
+      case WritingFxShape.lantern:
+        _lantern(canvas, s, grow, alpha);
+      case WritingFxShape.egg:
+        _egg(canvas, s, grow, alpha);
+      case WritingFxShape.spark:
+        _spark(canvas, s, grow, alpha);
     }
     canvas.restore();
   }

@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 
 import 'noto_skins.dart';
 
+part 'noto_pets_extra.dart';
+
 /// Pets dos temas (4.12): cada skin tem o seu bichinho, com desenho, cores
 /// e brincadeira próprios. Tudo é desenhado aqui no código, sem imagem.
 ///
@@ -153,6 +155,48 @@ const notoPets = <String, NotoPet>{
       seconds: 2.4),
   'Aniversário': NotoPet('Miquinho', 'sopra a língua de sogra', _monkey,
       seconds: 2),
+  'Chá da Tarde': NotoPet('Pintinho', 'pula para fora da xícara', _teaChick,
+      seconds: 2),
+  'Tricô': NotoPet('Chinchila', 'tricota um cachecol', _chinchilla,
+      seconds: 2.4),
+  'Algodão-doce': NotoPet('Poodle', 'estufa e vira algodão-doce', _poodle,
+      seconds: 2),
+  'Cachoeira': NotoPet('Lontra', 'joga a pedrinha para o alto', _otter,
+      seconds: 2),
+  'Bambuzal': NotoPet('Panda-vermelho', 'sobe no bambu', _redPanda,
+      seconds: 2.2),
+  'Recife': NotoPet('Cavalo-marinho', 'dança e solta bolhas', _seahorse,
+      floats: true, seconds: 2.2),
+  'Eclipse': NotoPet('Mariposa', 'dá uma volta em torno do eclipse', _moth,
+      floats: true, seconds: 2.4),
+  'Meteoros': NotoPet('Gambá', 'apanha uma estrela cadente', _possum,
+      seconds: 2.2),
+  'Neblina': NotoPet('Garça', 'troca de pé e abre a asa', _heron,
+      seconds: 2.2),
+  'Museu': NotoPet('Gorila', 'faz a ronda com a lanterna', _gorilla,
+      seconds: 2.6),
+  'Feira Livre': NotoPet('Quati', 'pega a banana e disfarça', _coati,
+      seconds: 2.4),
+  'Castelo': NotoPet('Bode', 'levanta a bandeira do reino', _goat,
+      seconds: 2.2),
+  'Fliperama': NotoPet('Furão', 'bate o recorde na máquina', _ferret,
+      seconds: 2.2),
+  'TV de Tubo': NotoPet('Ornitorrinco', 'acerta a antena da tevê', _platypus,
+      seconds: 2.4),
+  'Circuito': NotoPet('Aranhinha', 'tece uma teia de circuito', _spider,
+      seconds: 2.4),
+  'Mármore': NotoPet('Cisne', 'abre as asas', _swan,
+      seconds: 2.2),
+  'Cortiça': NotoPet('Pica-pau', 'prega o bilhete no mural', _woodpecker,
+      seconds: 2),
+  'Jeans': NotoPet('Salsichinha', 'se estica todo', _dachshund,
+      seconds: 2),
+  'Lanternas': NotoPet('Carpa', 'salta do lago e acende a lanterna', _koi,
+      seconds: 2),
+  'Páscoa': NotoPet('Coelha', 'pinta um ovo', _lop,
+      seconds: 2.4),
+  'Ano Novo': NotoPet('Vaga-lume', 'acende a estrelinha', _firefly,
+      floats: true, seconds: 2.4),
 };
 
 const _tau = math.pi * 2;
@@ -423,22 +467,50 @@ void paintPet(
     canvas.restore();
     return;
   }
-  // Pixelado de verdade: o mesmo desenho sai pequeno e é ampliado sem
-  // suavizar, então todo pet tem as duas versões.
-  const cells = 46;
+  // Pixelado: o mesmo desenho sai pequeno e é ampliado sem suavizar. Cada
+  // pixel do desenho ocupa um número inteiro de pixels da tela; sem isso uns
+  // saem maiores que os outros e o contorno parece serrilhado.
+  final ratio = ui.PlatformDispatcher.instance.implicitView?.devicePixelRatio;
+  final (cells, side) = pixelGrid(size.width, ratio ?? 1);
+  // Sobra em volta para rabos, penas e brilhos que passam da moldura.
+  final margin = cells ~/ 5;
+  final full = cells + margin * 2;
+  final area = Rect.fromLTWH(0, 0, full.toDouble(), full.toDouble());
   final recorder = ui.PictureRecorder();
-  final small = Canvas(recorder)..scale(cells / 64);
-  _paintScene(small, pet, time, energy, bounce, action, sleep, dark, true);
+  final small = Canvas(recorder);
+  void scene(bool crisp) {
+    small.save();
+    small.translate(margin.toDouble(), margin.toDouble());
+    small.scale(cells / 64 * size.width / side);
+    _paintScene(small, pet, time, energy, bounce, action, sleep, dark, crisp);
+    small.restore();
+  }
+
+  // A primeira passada dá a silhueta de borda firme. A segunda, suavizada,
+  // só pinta dentro dela: olhos, boca e contorno ficam redondos.
+  scene(true);
+  small.saveLayer(area, Paint()..blendMode = BlendMode.srcATop);
+  scene(false);
+  small.restore();
   final picture = recorder.endRecording();
-  final image = picture.toImageSync(cells, cells);
+  final image = picture.toImageSync(full, full);
   canvas.drawImageRect(
     image,
-    Rect.fromLTWH(0, 0, cells.toDouble(), cells.toDouble()),
-    Offset.zero & size,
+    area,
+    Rect.fromLTWH(0, 0, side, side).inflate(side * margin / cells),
     Paint()..filterQuality = FilterQuality.none,
   );
   image.dispose();
   picture.dispose();
+}
+
+/// Grade do pet pixelado para um desenho de [width]: quantos pixels ele tem
+/// de lado e o tamanho final, sempre múltiplo inteiro dos pixels da tela.
+(int, double) pixelGrid(double width, double ratio) {
+  final screen = math.max(1.0, width * ratio);
+  final block = math.max(2, (screen / 72).round());
+  final cells = math.max(1, (screen / block).ceil());
+  return (cells, cells * block / ratio);
 }
 
 void _paintScene(Canvas canvas, NotoPet pet, double time, double energy,
@@ -4322,7 +4394,7 @@ void _peacock(PetPen p) {
     for (var i = 0; i < n; i++) {
       final v = -math.pi / 2 + (i - (n - 1) / 2) * .36 * open + math.sin(p.a * _tau * 9 + i) * .02 * p.hold;
       final len = 30.0 - ring * 8;
-      final end = Offset(32, 44) + Offset.fromDirection(v, len);
+      final end = const Offset(32, 44) + Offset.fromDirection(v, len);
       p.line(32, 44, end.dx, end.dy, feather[(i + ring) % 3], 3.4);
       p.oval(end.dx, end.dy, 9.4, 11, feather[(i + ring) % 3], angle: v + math.pi / 2);
       p.oval(end.dx, end.dy, 5, 6, gold, edge: null, angle: v + math.pi / 2);

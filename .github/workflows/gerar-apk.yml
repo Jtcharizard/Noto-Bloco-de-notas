@@ -233,4 +233,7 @@ jobs:
           cp apk/app-armeabi-v7a-release.apk "Noto-$version-celulares-antigos.apk"
           keytool -printcert -jarfile "Noto-$version.apk" | grep -m1 SHA256 | sed 's/^/::notice::Assinatura /'
           gh release delete "v$version" -y --cleanup-tag || true
-          gh release create "v$version" "Noto-$version.apk" "Noto-$version-celulares-antigos.apk" --target "$GITHUB_SHA" --title "Noto $version" --notes "Baixe Noto-$version.apk e abra no celular. Se não instalar, seu aparelho é mais antigo: use o arquivo celulares-antigos." --prerelease
+          # Do pull request sai como prévia; ao entrar na main vira a versão oficial.
+          tipo=--prerelease
+          if [ "$GITHUB_EVENT_NAME" = push ]; then tipo=--latest; fi
+          gh release create "v$version" "Noto-$version.apk" "Noto-$version-celulares-antigos.apk" --target "$GITHUB_SHA" --title "Noto $version" --notes "Baixe Noto-$version.apk e abra no celular. Se não instalar, seu aparelho é mais antigo: use o arquivo celulares-antigos." $tipo

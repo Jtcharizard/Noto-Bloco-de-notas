@@ -21,9 +21,14 @@ OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Código' ||
       'Game Boy' ||
       'Área de Trabalho' ||
-      'Quadro-negro' =>
+      'Quadro-negro' ||
+      'Circuito' ||
+      'TV de Tubo' =>
         OpeningLetters.type,
-      'Neon' || 'Espaço' || 'Cidade' || 'Natal' || 'Cinema' =>
+      'Neon' || 'Espaço' || 'Cidade' || 'Natal' || 'Cinema' ||
+      'Eclipse' ||
+      'Fliperama' ||
+      'Museu' =>
         OpeningLetters.blink,
       'Oceano' ||
       'Praia' ||
@@ -35,7 +40,10 @@ OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Arco-íris' ||
       'Abissal' ||
       'Farol' ||
-      'Carnaval' =>
+      'Carnaval' ||
+      'Recife' ||
+      'Neblina' ||
+      'Cachoeira' =>
         OpeningLetters.wave,
       'Chuva' ||
       'Inverno' ||
@@ -47,7 +55,10 @@ OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Relojoaria' ||
       'Sorveteria' ||
       'Estádio' ||
-      'Tempestade' =>
+      'Tempestade' ||
+      'Meteoros' ||
+      'Ano Novo' ||
+      'Cortiça' =>
         OpeningLetters.drop,
       'Bolha' ||
       'Chiclete' ||
@@ -61,7 +72,11 @@ OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Padaria' ||
       'Brinquedos' ||
       'Aniversário' ||
-      'Piquenique' =>
+      'Piquenique' ||
+      'Chá da Tarde' ||
+      'Algodão-doce' ||
+      'Páscoa' ||
+      'Lanternas' =>
         OpeningLetters.pop,
       'Brutalista' ||
       'Caderno' ||
@@ -71,7 +86,10 @@ OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Mapa do Tesouro' ||
       'Trem' ||
       'Faroeste' ||
-      'Papel Kraft' =>
+      'Papel Kraft' ||
+      'Tricô' ||
+      'Jeans' ||
+      'Feira Livre' =>
         OpeningLetters.slide,
       _ => OpeningLetters.rise,
     };

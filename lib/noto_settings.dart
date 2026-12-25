@@ -277,11 +277,7 @@ class _SettingsHomeState extends State<_SettingsHome> {
               ),
               const SizedBox(height: 12),
               if (wanted.isEmpty) ...[
-                ThemeBanner(
-                  skin: skin,
-                  petName: store.petNameOf(skin),
-                  onTap: () => page._openGallery(context),
-                ),
+                ThemeBanner(skin: skin, petName: store.petNameOf(skin)),
                 const SizedBox(height: 10),
                 for (final group in page.groups)
                   NotoTile(
@@ -844,7 +840,7 @@ class SettingsPage extends StatelessWidget {
     if (count == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            duration: const Duration(seconds: 2),
+            duration: Duration(seconds: 2),
             content: Text('Não há versões antigas guardadas.')),
       );
       return;
@@ -875,7 +871,7 @@ class SettingsPage extends StatelessWidget {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            duration: const Duration(seconds: 2),
+            duration: Duration(seconds: 2),
             content: Text('Histórico limpo.')),
       );
     }
@@ -1884,7 +1880,7 @@ class SettingsPage extends StatelessWidget {
         icon: Icons.info_outline_rounded,
         title: 'Sobre o Noto',
         subtitle: 'Versão, créditos e licenças',
-        onTap: () => showAboutNoto(context),
+        onTap: () => showAboutNoto(context, store),
       ),
       NotoTile(
         icon: Icons.school_outlined,

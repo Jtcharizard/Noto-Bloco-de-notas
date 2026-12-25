@@ -14,30 +14,39 @@ const themeGroups = <String, List<String>>{
   'Fofos': [
     'Gatinhos', 'Sorveteria', 'Arco-íris', 'Bolha', 'Chiclete', 'Balões', //
     'Origami', 'Café', 'Padaria', 'Brinquedos', 'Piquenique',
+    'Chá da Tarde', 'Tricô', 'Algodão-doce',
   ],
   'Natureza': [
     'Oceano', 'Abissal', 'Fazenda', 'Acampamento', 'Floresta', 'Lavanda', 'Menta', 'Limão', 'Praia', 'Pântano', //
     'Jardim', 'Savana', 'Jurássico', 'Deserto', 'Vulcão', 'Zen', 'Sakura',
     'Amazônia', 'Girassol',
+    'Cachoeira', 'Bambuzal', 'Recife',
   ],
   'Céu e clima': [
     'Pôr do Sol', 'Espaço', 'Noite Estrelada', 'Meia-noite', //
     'Aurora Boreal', 'Chuva', 'Inverno', 'Outono', 'Gelo',
     'Tempestade', 'Nas Nuvens',
+    'Eclipse', 'Meteoros', 'Neblina',
   ],
   'Lugares': [
     'Cidade', 'Biblioteca', 'Cinema', 'Estádio', 'Laboratório', 'Relojoaria', 'Trem', //
     'Vinil', 'Mapa do Tesouro', 'Cogumelos', 'Farol', 'Faroeste',
+    'Museu', 'Feira Livre', 'Castelo',
   ],
   'Retrô e código': [
     'Pixelada', 'Game Boy', 'Terminal', 'Neon', 'Código', //
     'Área de Trabalho', 'Fita Cassete',
+    'Fliperama', 'TV de Tubo', 'Circuito',
   ],
   'Simples': [
     'Padrão', 'Neutra', 'Brutalista', 'Caderno', 'Grafite', //
     'Papel Kraft', 'Quadro-negro',
+    'Mármore', 'Cortiça', 'Jeans',
   ],
-  'Festas': ['Natal', 'Festa Junina', 'Carnaval', 'Aniversário'],
+  'Festas': [
+    'Natal', 'Festa Junina', 'Carnaval', 'Aniversário',
+    'Lanternas', 'Páscoa', 'Ano Novo',
+  ],
 };
 
 /// Temas que combinam com a busca e o grupo, na ordem da galeria.
@@ -294,19 +303,20 @@ class ThemeCard extends StatelessWidget {
   }
 }
 
-/// Faixa do tema em uso, no alto de Ajustes > Aparência.
+/// Faixa do tema em uso. Sem [onTap] é só vitrine (tela principal dos
+/// Ajustes); em Ajustes > Aparência o toque abre a galeria.
 class ThemeBanner extends StatelessWidget {
   const ThemeBanner({
     super.key,
     required this.skin,
     required this.petName,
-    required this.onTap,
+    this.onTap,
   });
 
   final String petName;
 
   final NotoSkin skin;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -314,8 +324,11 @@ class ThemeBanner extends StatelessWidget {
     final surface = skin.palette?.surface ?? cs.surface;
     final ink = skin.palette?.text ?? cs.onSurface;
     return Semantics(
-      button: true,
-      label: 'Tema em uso: ${skin.name}. Trocar',
+      button: onTap != null,
+      image: onTap == null,
+      onTap: onTap,
+      label: 'Tema em uso: ${skin.name}, com $petName'
+          '${onTap == null ? '' : '. Trocar'}',
       child: ExcludeSemantics(
         child: ClipRRect(
           borderRadius: skinRadius(18),

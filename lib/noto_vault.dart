@@ -144,7 +144,7 @@ Future<bool> resetVaultPin(BuildContext context, AppStore store) async {
   if (answer == null || !context.mounted) return false;
   if (!_checkAnswer(store, answer)) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(duration: const Duration(seconds: 2), content: Text('Resposta diferente da cadastrada.')),
+      const SnackBar(duration: Duration(seconds: 2), content: Text('Resposta diferente da cadastrada.')),
     );
     return false;
   }
@@ -153,7 +153,7 @@ Future<bool> resetVaultPin(BuildContext context, AppStore store) async {
   await _setPin(store, pin);
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(duration: const Duration(seconds: 2), content: Text('Senha nova salva.')),
+      const SnackBar(duration: Duration(seconds: 2), content: Text('Senha nova salva.')),
     );
   }
   return true;
@@ -174,7 +174,7 @@ Future<void> changeVaultPin(BuildContext context, AppStore store) async {
   }
   if (!_checkPin(store, current)) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(duration: const Duration(seconds: 2), content: Text('Senha errada.')),
+      const SnackBar(duration: Duration(seconds: 2), content: Text('Senha errada.')),
     );
     return;
   }
@@ -183,7 +183,7 @@ Future<void> changeVaultPin(BuildContext context, AppStore store) async {
   await _setPin(store, pin);
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(duration: const Duration(seconds: 2), content: Text('Senha trocada.')),
+      const SnackBar(duration: Duration(seconds: 2), content: Text('Senha trocada.')),
     );
   }
 }
@@ -203,7 +203,7 @@ Future<String?> _askNewPin(BuildContext context) async {
   if (second == null || !context.mounted) return null;
   if (first != second) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(duration: const Duration(seconds: 2), content: Text('As senhas não batem. Tente de novo.')),
+      const SnackBar(duration: Duration(seconds: 2), content: Text('As senhas não batem. Tente de novo.')),
     );
     return null;
   }
@@ -847,7 +847,7 @@ class _VaultPageState extends State<VaultPage> {
                     final messenger = ScaffoldMessenger.of(context);
                     Navigator.popUntil(context, (route) => route.isFirst);
                     messenger.showSnackBar(
-                      const SnackBar(duration: const Duration(seconds: 2), content: Text('Cofre trancado')),
+                      const SnackBar(duration: Duration(seconds: 2), content: Text('Cofre trancado')),
                     );
                     return;
                   }
