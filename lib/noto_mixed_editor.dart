@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import 'noto_extras.dart';
 import 'noto_skins.dart';
+import 'noto_tiles.dart';
 import 'noto_formatting.dart';
 import 'noto_vivo.dart';
 
@@ -230,7 +231,7 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
   /// Tarefa marcada desce para o fim do seu grupo de tarefas;
   /// desmarcada volta para junto das que faltam fazer.
   void _toggle(_MixedLine line, bool checked) {
-    HapticFeedback.selectionClick();
+    NotoHaptics.selectionClick();
     setState(() {
       line.checked = checked;
       // Marcar uma tarefa marca as subtarefas dela também.
@@ -261,12 +262,12 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
     _sync();
     final tasks = lines.where((item) => item.task).toList();
     if (checked && tasks.length >= 2 && tasks.every((item) => item.checked)) {
-      HapticFeedback.mediumImpact();
+      NotoHaptics.mediumImpact();
       if (widget.onAllDone != null) {
         widget.onAllDone!();
       } else {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          const SnackBar(duration: const Duration(seconds: 2), content: Text('Tudo feito! 🎉')),
+          const SnackBar(duration: Duration(seconds: 2), content: Text('Tudo feito! 🎉')),
         );
       }
     }
@@ -312,7 +313,7 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
     messenger.hideCurrentSnackBar();
     messenger
         .showSnackBar(
-          SnackBar(duration: const Duration(seconds: 2),
+          SnackBar(duration: const Duration(seconds: 6), persist: false,
             content: Text(line.task ? 'Tarefa apagada' : 'Linha apagada'),
             action: SnackBarAction(
               label: 'Desfazer',
@@ -514,36 +515,17 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
                   },
                   itemBuilder: (_) => [
                     if (canIndent)
-                      const PopupMenuItem(
-                        value: 'indent',
-                        child: ListTile(
-                          leading: Icon(Icons.format_indent_increase_rounded),
-                          title: Text('Virar subtarefa'),
-                        ),
-                      ),
+                      notoMenuItem(value: 'indent', icon: Icons.format_indent_increase_rounded,
+                          label: 'Virar subtarefa',),
                     if (line.indent > 0)
-                      const PopupMenuItem(
-                        value: 'outdent',
-                        child: ListTile(
-                          leading: Icon(Icons.format_indent_decrease_rounded),
-                          title: Text('Tirar recuo'),
-                        ),
-                      ),
-                    PopupMenuItem(
-                      value: 'convert',
-                      child: ListTile(
-                        leading: Icon(
-                          line.task
-                              ? Icons.notes_rounded
-                              : Icons.check_box_outlined,
-                        ),
-                        title: Text(
-                          line.task
-                              ? 'Transformar em texto'
-                              : 'Transformar em tarefa',
-                        ),
-                      ),
-                    ),
+                      notoMenuItem(value: 'outdent', icon: Icons.format_indent_decrease_rounded,
+                          label: 'Tirar recuo',),
+                    notoMenuItem(value: 'convert', icon: line.task
+                            ? Icons.notes_rounded
+                            : Icons.check_box_outlined,
+                        label: line.task
+                            ? 'Transformar em texto'
+                            : 'Transformar em tarefa',),
                   ],
                 ),
                 ],
@@ -667,7 +649,7 @@ class _DeleteButtonState extends State<_DeleteButton> {
               _pressed = false;
             });
             if (start != null && (event.position - start).distance < 40) {
-              HapticFeedback.lightImpact();
+              NotoHaptics.lightImpact();
               widget.onDelete();
             }
           },

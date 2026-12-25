@@ -1,5 +1,28 @@
 import 'noto_models.dart';
 
+/// Primeira vez que um lembrete repetido toca, a partir de [at]. Se o horário
+/// já passou, pula para a próxima vez que respeita a repetição: a mesma
+/// sexta da outra semana, o mesmo dia do outro mês, o próximo dia útil.
+/// Sem repetição, devolve [at] como veio.
+DateTime firstReminder(DateTime at, int repeat, DateTime now) {
+  DateTime plus(int days) =>
+      DateTime(at.year, at.month, at.day + days, at.hour, at.minute);
+  if (repeat == 0) return at;
+  if (repeat == 4) {
+    for (var i = 0;; i++) {
+      // Dia 31 num mês curto não existe: fica para o próximo que tem.
+      final next = DateTime(at.year, at.month + i, at.day, at.hour, at.minute);
+      if (next.day == at.day && next.isAfter(now)) return next;
+    }
+  }
+  final step = repeat == 3 ? 7 : 1;
+  for (var days = 0;; days += step) {
+    final next = plus(days);
+    if (repeat == 2 && next.weekday > DateTime.friday) continue;
+    if (next.isAfter(now)) return next;
+  }
+}
+
 /// Texto curto do prazo: "vence hoje", "vence amanhã", "venceu há 2 dias"...
 String dueCountdown(DateTime due, DateTime now) {
   final a = DateTime.utc(due.year, due.month, due.day);

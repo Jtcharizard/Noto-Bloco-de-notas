@@ -42,7 +42,7 @@ const _steps = <_TutorialStep>[
     [
       (Icons.folder_outlined, 'Na nota, toque na etiqueta da pasta, abaixo do título, para mudar pasta e tags.'),
       (Icons.more_vert_rounded, 'O ⋮ da nota junta tudo: fixar, enviar, exportar, cofre e mais.'),
-      (Icons.apps_rounded, 'Na tela inicial, o Menu ⋯ cuida da organização: ordenar, pastas, arquivadas e lixeira. Os Ajustes ficam na engrenagem do topo.'),
+      (Icons.apps_rounded, 'Na barra de baixo, o Menu cuida da organização: ordenar, pastas, tags, arquivadas e lixeira.'),
       (Icons.today_rounded, 'Menu > Hoje abre a nota do dia, como um diário.'),
       (Icons.emoji_emotions_outlined, 'Em Menu > Pastas, dê um emoji para cada pasta.'),
       (Icons.swipe_rounded, 'Segure um card para selecionar vários. Deslize para arquivar ou apagar.'),
@@ -77,8 +77,20 @@ const _steps = <_TutorialStep>[
     'Cada nota pode ter cor, fundo e fonte próprios. O app também.',
     [
       (Icons.palette_outlined, 'Na nota, o botão da paleta, ao lado da barra, muda cor, fundo e fonte.'),
-      (Icons.settings_outlined, 'Em Ajustes, no Acesso rápido, dá para trocar o tema do app e a cor de destaque.'),
+      (Icons.settings_outlined, 'Para trocar de tema, abra Ajustes > Aparência.'),
+      (Icons.pets_rounded, 'Cada tema tem um pet. Toque para ele brincar e segure para dar outro nome.'),
       (Icons.image_outlined, 'Pelo ⋮ dá para enviar a nota como imagem ou proteger contra edição.'),
+    ],
+  ),
+  _TutorialStep(
+    'notas',
+    'Escreva e estude',
+    'Umas ajudas que moram no ⋮ da nota e no Menu da tela inicial.',
+    [
+      (Icons.school_outlined, 'Escreva "pergunta :: resposta" e use Estudar: o Noto faz os cartões.'),
+      (Icons.volume_up_outlined, 'Ler em voz alta lê a nota para você.'),
+      (Icons.local_fire_department_outlined, 'Menu > Seu ritmo conta os dias seguidos escrevendo.'),
+      (Icons.auto_stories_outlined, 'Menu > Relembrar traz notas antigas de volta.'),
     ],
   ),
   _TutorialStep(
@@ -86,7 +98,7 @@ const _steps = <_TutorialStep>[
     'Tudo pronto!',
     'Agora é com você. Faça backup de vez em quando pelo Menu > Backup.',
     [
-      (Icons.school_outlined, 'Quer rever? O tutorial fica em Ajustes > Ajuda e sobre.'),
+      (Icons.school_outlined, 'Quer rever? O tutorial fica em Ajustes > Ajuda.'),
     ],
   ),
 ];
