@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'noto_skins.dart';
 import 'noto_models.dart';
 import 'noto_theme.dart';
+import 'noto_tiles.dart';
 
 /// Texto da nota preparado para ler ou desenhar: tira marcações de Markdown
 /// e troca as caixas de tarefa por símbolos.
@@ -286,150 +287,29 @@ Future<T?> showNotoOptionSheet<T>(
   return showModalBottomSheet<T>(
     context: context,
     useSafeArea: true,
-    showDragHandle: true,
+    isScrollControlled: true,
     builder: (sheetContext) {
-      final cs = Theme.of(sheetContext).colorScheme;
       Widget row(NotoSheetOption<T> option) {
-        final color = option.danger ? cs.error : cs.onSurface;
         final picked = current != null && option.value == current;
-        final iconColor = option.danger ? cs.error : cs.primary;
-        return NotoTapScale(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Material(
-              color: picked
-                  ? cs.primary.withValues(alpha: .10)
-                  : cs.surfaceContainerHighest.withValues(alpha: .55),
-              shape: RoundedRectangleBorder(
-                borderRadius: skinRadius(14),
-                side: BorderSide(
-                  color: picked ? cs.primary.withValues(alpha: .55) : Colors.transparent,
-                  width: 1.3,
-                ),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                borderRadius: skinRadius(14),
-                onTap: () => Navigator.pop(sheetContext, option.value),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  child: Row(
-                    children: [
-                      if (option.icon != null) ...[
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: iconColor.withValues(alpha: .12),
-                            borderRadius: skinRadius(11),
-                          ),
-                          child: Icon(option.icon, size: 20, color: iconColor),
-                        ),
-                        const SizedBox(width: 12),
-                      ],
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              option.label,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight:
-                                    picked ? FontWeight.w800 : FontWeight.w600,
-                                color: color,
-                              ),
-                            ),
-                            if (option.subtitle != null) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                option.subtitle!,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: cs.onSurface.withValues(alpha: .62),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      if (picked)
-                        Container(
-                          width: 26,
-                          height: 26,
-                          decoration: BoxDecoration(
-                            color: cs.primary,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.check_rounded,
-                            size: 17,
-                            color: cs.onPrimary,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+        return NotoListTile(
+          leading: option.icon == null ? null : Icon(option.icon),
+          title: Text(option.label),
+          subtitle: option.subtitle == null ? null : Text(option.subtitle!),
+          danger: option.danger,
+          selected: picked,
+          onTap: () => Navigator.pop(sheetContext, option.value),
         );
       }
 
-      return SafeArea(
-        child: NotoSheetMotion(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(14, 2, 14, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 2),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 4,
-                        height: 20,
-                        decoration: BoxDecoration(
-                          color: cs.primary,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (subtitle != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 0, 10, 8),
-                    child: Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: cs.onSurface.withValues(alpha: .65),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 6),
-                for (final option in normal) row(option),
-                if (dangerous.isNotEmpty) ...[
-                  const Divider(height: 20),
-                  for (final option in dangerous) row(option),
-                ],
-              ],
-            ),
-          ),
-        ),
+      return NotoSheetBody(
+        title: title,
+        subtitle: subtitle,
+        children: [
+          for (final option in normal) row(option),
+          if (normal.isNotEmpty && dangerous.isNotEmpty)
+            const SizedBox(height: 12),
+          for (final option in dangerous) row(option),
+        ],
       );
     },
   );
@@ -470,13 +350,7 @@ Future<String?> pickEmoji(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 12),
+            NotoSheetTitle(title),
             GridView.count(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -789,13 +663,7 @@ Future<String?> pickAvatar(BuildContext context, {String? current}) {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Seu avatar',
-              style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 14),
+            const NotoSheetTitle('Seu avatar'),
             GridView.count(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),

@@ -27,6 +27,7 @@ import 'noto_models.dart';
 import 'noto_power_tools.dart';
 import 'noto_store.dart';
 import 'noto_theme.dart';
+import 'noto_tiles.dart';
 import 'noto_dictation.dart';
 import 'noto_drawing.dart';
 import 'noto_vault.dart';
@@ -748,22 +749,19 @@ class _EditorPageState extends State<EditorPage>
     ];
     final picked = await _noteSheet<TextAlign>(
       useSafeArea: true,
-      builder: (ctx) => SafeArea(
-        child: Wrap(
-          children: [
-            const ListTile(title: Text('Alinhamento')),
+      builder: (ctx) => NotoSheetBody(
+ title: 'Alinhamento',
+ children: [
+            
             for (final option in options)
-              ListTile(
+              NotoListTile(
                 leading: Icon(option.$3),
                 title: Text(option.$2),
-                trailing: alignment == option.$1
-                    ? const Icon(Icons.check_rounded)
-                    : null,
+                selected: alignment == option.$1,
                 onTap: () => Navigator.pop(ctx, option.$1),
               ),
           ],
-        ),
-      ),
+),
     );
     if (picked == null || !mounted) return;
     setState(() => alignment = picked);
@@ -903,28 +901,27 @@ class _EditorPageState extends State<EditorPage>
     }
     final mode = await _noteSheet<int>(
       useSafeArea: true,
-      builder: (ctx) => SafeArea(
-        child: Wrap(
-          children: [
-            ListTile(
+      builder: (ctx) => NotoSheetBody(
+ title: 'Maiúsculas e minúsculas',
+ children: [
+            NotoListTile(
               title: const Text('MAIÚSCULAS'),
               onTap: () => Navigator.pop(ctx, 0),
             ),
-            ListTile(
+            NotoListTile(
               title: const Text('minúsculas'),
               onTap: () => Navigator.pop(ctx, 1),
             ),
-            ListTile(
+            NotoListTile(
               title: const Text('Primeira Letra De Cada Palavra'),
               onTap: () => Navigator.pop(ctx, 2),
             ),
-            ListTile(
+            NotoListTile(
               title: const Text('Primeira letra da frase'),
               onTap: () => Navigator.pop(ctx, 3),
             ),
           ],
-        ),
-      ),
+),
     );
     if (mode == null || !mounted) return;
     final text = selection.textInside(body.text);
@@ -1069,20 +1066,12 @@ class _EditorPageState extends State<EditorPage>
     await _noteSheet<void>(
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(4, 12, 4, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const ListTile(
-                title: Text(
-                  'Informações da nota',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20),
-                ),
-              ),
+      builder: (sheetContext) => NotoSheetBody(
+ title: 'Informações da nota',
+ children: [
+              
               for (final row in rows)
-                ListTile(
+                NotoListTile(
                   dense: true,
                   title: Text(row.$1),
                   trailing: Text(
@@ -1091,9 +1080,7 @@ class _EditorPageState extends State<EditorPage>
                   ),
                 ),
             ],
-          ),
-        ),
-      ),
+),
     );
   }
 
@@ -1450,21 +1437,18 @@ class _EditorPageState extends State<EditorPage>
         child: ListView(
           shrinkWrap: true,
           padding: EdgeInsets.fromLTRB(
-            8,
-            0,
-            8,
+            16,
+            20,
+            16,
             MediaQuery.viewPaddingOf(ctx).bottom + 12,
           ),
           children: [
-            const ListTile(
-              title: Text(
-                'Links da nota',
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20),
-              ),
-              subtitle: Text('Toque para abrir. Segure para copiar.'),
+            const NotoSheetTitle(
+              'Links da nota',
+              subtitle: 'Toque para abrir. Segure para copiar.',
             ),
             for (final link in links)
-              ListTile(
+              NotoListTile(
                 leading: Icon(switch (link.kind) {
                   'email' => Icons.mail_outline_rounded,
                   'phone' => Icons.call_outlined,
@@ -1726,7 +1710,13 @@ class _EditorPageState extends State<EditorPage>
       useSafeArea: useSafeArea,
       showDragHandle: showDragHandle,
       backgroundColor: theme.bottomSheetTheme.modalBackgroundColor,
-      builder: (ctx) => Theme(data: theme, child: builder(ctx)),
+      builder: (ctx) => Theme(
+        data: theme,
+        child: DefaultTextStyle(
+          style: theme.textTheme.bodyMedium!,
+          child: builder(ctx),
+        ),
+      ),
     );
   }
 
@@ -1740,13 +1730,11 @@ class _EditorPageState extends State<EditorPage>
     Widget? top,
     required List<(String, List<_MenuAction>)> sections,
   }) {
-    final theme = _noteTheme;
     return _noteSheet<String>(
       useSafeArea: true,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (ctx) {
-        final cs = theme.colorScheme;
         return ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.sizeOf(ctx).height * .86,
@@ -1763,72 +1751,15 @@ class _EditorPageState extends State<EditorPage>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 4,
-                        height: 22,
-                        decoration: BoxDecoration(
-                          color: cs.primary,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (subtitle != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 2, 0, 0),
-                      child: Text(
-                        subtitle,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: cs.onSurface.withValues(alpha: .6),
-                        ),
-                      ),
-                    ),
-                  if (top != null) ...[const SizedBox(height: 14), top],
+                  NotoSheetTitle(title, subtitle: subtitle),
+                  if (top != null) top,
                   for (final section in sections)
                     if (section.$2.isNotEmpty) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(4, 18, 4, 7),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: cs.primary,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 7),
-                            Text(
-                              section.$1.toUpperCase(),
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                letterSpacing: .8,
-                                fontWeight: FontWeight.w800,
-                                color: cs.onSurface.withValues(alpha: .62),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      const SizedBox(height: 18),
+                      SectionTitle(section.$1),
                       _MenuList(
                         items: section.$2,
                         onPick: (id) => Navigator.pop(ctx, id),
-                        skin: _noteSkin,
                       ),
                     ],
                 ],
@@ -1905,51 +1836,51 @@ class _EditorPageState extends State<EditorPage>
     // com o azul do app sobre o verde da folha.
     final cs = _noteTheme.colorScheme;
 
-    Widget quick(String id, IconData icon, String label, {bool on = false}) =>
-        Expanded(
-          child: NotoTapScale(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Material(
-                color: on ? cs.primary : notoButtonFill(cs, amount: .12),
-                elevation: on ? 0 : 1,
-                shadowColor: cs.onSurface.withValues(alpha: .22),
-                surfaceTintColor: Colors.transparent,
-                shape: RoundedRectangleBorder(
-                  borderRadius: skinRadiusFor(_noteSkin, 16),
-                  side: BorderSide(
-                    color: on ? cs.primary : notoButtonLine(cs),
-                    width: on ? 1.4 : 1,
-                  ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  borderRadius: skinRadiusFor(_noteSkin, 16),
-                  onTap: () => Navigator.pop(context, id),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Column(
-                      children: [
-                        Icon(icon, color: on ? cs.onPrimary : cs.onSurface),
-                        const SizedBox(height: 4),
-                        Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: on ? cs.onPrimary : cs.onSurface,
-                          ),
+    Widget quick(String id, IconData icon, String label, {bool on = false}) {
+      final color = on ? cs.onPrimary : cs.onSurface;
+      final radius = skinRadiusFor(_noteSkin, 14);
+      return Expanded(
+        child: NotoTapScale(
+          child: Material(
+            color: on ? cs.primary : notoButtonFill(cs),
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: radius,
+              side: BorderSide(color: on ? cs.primary : notoButtonLine(cs)),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => Navigator.pop(context, id),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+                child: Column(
+                  children: [
+                    Icon(icon, color: color),
+                    const SizedBox(height: 4),
+                    // Fonte larga (a pixelada) encolhe em vez de cortar.
+                    SizedBox(
+                      height: MediaQuery.textScalerOf(context).scale(12) * 1.45,
+                      child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: color,
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-        );
+        ),
+      );
+    }
 
     final value = await _menuSheet(
       title: title.text.trim().isEmpty ? 'Nota sem título' : title.text.trim(),
@@ -1957,6 +1888,7 @@ class _EditorPageState extends State<EditorPage>
           'Editada ${DateFormat("dd/MM 'às' HH:mm").format(note.updatedAt)} · '
           '$words ${words == 1 ? 'palavra' : 'palavras'}',
       top: Row(
+        spacing: 8,
         children: [
           quick(
             'pin',
@@ -2850,21 +2782,16 @@ class _EditorPageState extends State<EditorPage>
         builder: (context, setModalState) => SingleChildScrollView(
           child: Padding(
           padding: EdgeInsets.fromLTRB(
+            16,
             20,
-            14,
-            20,
+            16,
             24 + MediaQuery.viewInsetsOf(context).bottom,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Lembrete',
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 10),
+              const NotoSheetTitle('Lembrete'),
               TextField(
                 controller: typed,
                 textInputAction: TextInputAction.done,
@@ -2911,8 +2838,7 @@ class _EditorPageState extends State<EditorPage>
                     ),
                 ],
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
+              NotoListTile(
                 leading: const Icon(Icons.event_outlined),
                 title: const Text('Dia'),
                 subtitle: Text(DateFormat("EEEE, dd 'de' MMMM", 'pt_BR').format(date)),
@@ -2926,8 +2852,7 @@ class _EditorPageState extends State<EditorPage>
                   if (picked != null) setModalState(() => date = picked);
                 },
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
+              NotoListTile(
                 leading: const Icon(Icons.schedule_rounded),
                 title: const Text('Hora'),
                 subtitle: Text(time.format(context)),
@@ -2940,6 +2865,7 @@ class _EditorPageState extends State<EditorPage>
                 },
               ),
               DropdownButtonFormField<int>(
+                isExpanded: true,
                 initialValue: repeat,
                 decoration: const InputDecoration(labelText: 'Repetir'),
                 items: [
@@ -3155,18 +3081,14 @@ class _EditorPageState extends State<EditorPage>
       useSafeArea: true,
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setModalState) => Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Prioridade e prazo',
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 12),
+              const NotoSheetTitle('Prioridade e prazo'),
               DropdownButtonFormField<int>(
+                isExpanded: true,
                 initialValue: priority,
                 decoration: const InputDecoration(labelText: 'Prioridade'),
                 items: const [
@@ -3179,8 +3101,7 @@ class _EditorPageState extends State<EditorPage>
                     setModalState(() => priority = value ?? 0),
               ),
               const SizedBox(height: 12),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
+              NotoListTile(
                 leading: const Icon(Icons.event_outlined),
                 title: const Text('Prazo'),
                 subtitle: Text(
@@ -3210,8 +3131,7 @@ class _EditorPageState extends State<EditorPage>
                       .subtract(const Duration(days: 1))
                       .add(const Duration(hours: 9))
                       .isAfter(DateTime.now()))
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
+                NotoSwitchTile(
                   title: const Text('Lembrar um dia antes, às 9h'),
                   subtitle: widget.note.reminderAt != null
                       ? const Text('Troca o lembrete que a nota já tem')
@@ -3278,7 +3198,7 @@ class _EditorPageState extends State<EditorPage>
               MediaQuery.viewInsetsOf(ctx).bottom + 16,
             ),
             children: [
-              const ListTile(title: Text('Tabelas e código')),
+              const NotoSheetTitle('Tabelas e código'),
               for (final code in codeBlocks)
                 NotoCodeBlock(
                   key: ValueKey(code['id']),
@@ -3396,6 +3316,7 @@ class _EditorPageState extends State<EditorPage>
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<int>(
+                isExpanded: true,
                   initialValue: columns,
                   decoration: const InputDecoration(labelText: 'Colunas'),
                   items: List.generate(
@@ -3407,6 +3328,7 @@ class _EditorPageState extends State<EditorPage>
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<int>(
+                isExpanded: true,
                   initialValue: rows,
                   decoration: const InputDecoration(
                     labelText: 'Linhas (além do cabeçalho)',
@@ -3450,30 +3372,27 @@ class _EditorPageState extends State<EditorPage>
   Future<void> _showExport() async {
     final choice = await _noteSheet<String>(
       useSafeArea: true,
-      builder: (sheetContext) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 22),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
+      builder: (sheetContext) => NotoSheetBody(
+ title: 'Exportar arquivo',
+ children: [
+            NotoListTile(
               leading: const Icon(Icons.description_outlined),
               title: const Text('Exportar TXT'),
               onTap: () => Navigator.pop(sheetContext, 'txt'),
             ),
-            ListTile(
+            NotoListTile(
               leading: const Icon(Icons.picture_as_pdf_outlined),
               title: const Text('Exportar PDF'),
               subtitle: const Text('Bom para enviar ou imprimir'),
               onTap: () => Navigator.pop(sheetContext, 'pdf'),
             ),
-            ListTile(
+            NotoListTile(
               leading: const Icon(Icons.code_rounded),
               title: const Text('Exportar Markdown'),
               onTap: () => Navigator.pop(sheetContext, 'md'),
             ),
           ],
-        ),
-      ),
+),
     );
     if (choice == null) return;
     await _saveDraft();
@@ -3810,21 +3729,16 @@ class _EditorPageState extends State<EditorPage>
       useSafeArea: true,
       builder: (sheetContext) => Padding(
         padding: EdgeInsets.fromLTRB(
-          18,
-          8,
-          18,
+          16,
+          20,
+          16,
           MediaQuery.viewInsetsOf(sheetContext).bottom + 18,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Organizar',
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w900),
-            ),
-            const SizedBox(height: 5),
+            const NotoSheetTitle('Organizar'),
             const Text('Use / para criar subpastas. Ex.: Escola/Química.'),
             const SizedBox(height: 16),
             TextField(
@@ -3965,7 +3879,7 @@ class _EditorPageState extends State<EditorPage>
             child: SizedBox(
               height: MediaQuery.sizeOf(context).height * .76,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(18, 8, 18, 22),
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 22),
                 children: [
                   Row(
                     children: [
@@ -3973,12 +3887,10 @@ class _EditorPageState extends State<EditorPage>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            const NotoSheetTitle(
                               'Conexões',
-                              style: Theme.of(context).textTheme.headlineSmall
-                                  ?.copyWith(fontWeight: FontWeight.w900),
+                              subtitle: 'Ligue notas usando [[Nome da nota]].',
                             ),
-                            const Text('Ligue notas usando [[Nome da nota]].'),
                           ],
                         ),
                       ),
@@ -3990,10 +3902,11 @@ class _EditorPageState extends State<EditorPage>
                                   builder: (pickerContext) => SafeArea(
                                     child: ListView.builder(
                                       shrinkWrap: true,
-                                      itemCount: candidates.length,
+                                      padding: const EdgeInsets.all(16),
+                itemCount: candidates.length,
                                       itemBuilder: (_, index) {
                                         final target = candidates[index];
-                                        return ListTile(
+                                        return NotoListTile(
                                           leading: const Icon(
                                             Icons.note_alt_outlined,
                                           ),
@@ -4033,15 +3946,10 @@ class _EditorPageState extends State<EditorPage>
                     ],
                   ),
                   const SizedBox(height: 22),
-                  Text(
-                    'LINKS NESTA NOTA',
-                    style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(fontWeight: FontWeight.w900),
-                  ),
+                  const SectionTitle('Links nesta nota'),
                   const SizedBox(height: 6),
                   if (outbound.isEmpty)
-                    const ListTile(
-                      contentPadding: EdgeInsets.zero,
+                    const NotoListTile(
                       leading: Icon(Icons.link_off_rounded),
                       title: Text('Nenhum link ainda'),
                       subtitle: Text(
@@ -4051,8 +3959,7 @@ class _EditorPageState extends State<EditorPage>
                   else
                     ...outbound.map((linkTitle) {
                       final target = noteByTitle(widget.store.notes, linkTitle);
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
+                      return NotoListTile(
                         leading: Icon(
                           target == null
                               ? Icons.link_off_rounded
@@ -4084,22 +3991,16 @@ class _EditorPageState extends State<EditorPage>
                       );
                     }),
                   const Divider(height: 28),
-                  Text(
-                    'NOTAS QUE APONTAM PARA ESTA',
-                    style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(fontWeight: FontWeight.w900),
-                  ),
+                  const SectionTitle('Notas que apontam para esta'),
                   const SizedBox(height: 6),
                   if (backlinks.isEmpty)
-                    const ListTile(
-                      contentPadding: EdgeInsets.zero,
+                    const NotoListTile(
                       leading: Icon(Icons.call_received_rounded),
                       title: Text('Nenhuma nota aponta para esta ainda'),
                     )
                   else
                     ...backlinks.map(
-                      (source) => ListTile(
-                        contentPadding: EdgeInsets.zero,
+                      (source) => NotoListTile(
                         leading: const Icon(Icons.call_received_rounded),
                         title: Text(
                           displayTitle(source),
@@ -4141,20 +4042,16 @@ class _EditorPageState extends State<EditorPage>
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 12, 10, 8),
+                padding: const EdgeInsets.fromLTRB(16, 20, 8, 0),
                 child: Row(
                   children: [
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          NotoSheetTitle(
                             'Histórico',
-                            style: Theme.of(context).textTheme.headlineSmall
-                                ?.copyWith(fontWeight: FontWeight.w900),
-                          ),
-                          Text(
-                            history.length == 1
+                            subtitle: history.length == 1
                                 ? '1 versão guardada (até 20)'
                                 : '${history.length} versões guardadas (até 20)',
                           ),
@@ -4186,12 +4083,12 @@ class _EditorPageState extends State<EditorPage>
                         ),
                       )
                     : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 18),
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
                         itemCount: history.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        separatorBuilder: (_, __) => const SizedBox.shrink(),
                         itemBuilder: (_, index) {
                           final revision = history[index];
-                          return ListTile(
+                          return NotoListTile(
                             leading: const Icon(Icons.restore_page_outlined),
                             title: Text(
                               revision.title.trim().isEmpty
@@ -4205,7 +4102,6 @@ class _EditorPageState extends State<EditorPage>
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            isThreeLine: true,
                             trailing: IconButton(
                               tooltip: 'Restaurar esta versão',
                               icon: const Icon(Icons.history_rounded),
@@ -4762,106 +4658,27 @@ class _MenuAction {
   final bool danger;
 }
 
-/// Linhas de lista para os menus: ícone num quadrado à esquerda e o
-/// nome ao lado, no mesmo estilo dos seletores e das outras folhas do
-/// redesign. O nome já diz o estado quando a ação liga/desliga alguma
-/// coisa (ex.: "Esconder feitas" vira "Mostrar feitas").
+/// Linhas de lista para os menus. O nome já diz o estado quando a ação
+/// liga/desliga alguma coisa (ex.: "Esconder feitas" vira "Mostrar feitas").
 class _MenuList extends StatelessWidget {
-  const _MenuList({required this.items, required this.onPick, this.skin});
+  const _MenuList({required this.items, required this.onPick});
 
   final List<_MenuAction> items;
   final ValueChanged<String> onPick;
 
-  /// Skin que desenha as linhas: a da nota aberta; sem ela, a do app.
-  final NotoSkin? skin;
-
   @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final radius = skin ?? NotoSkin.current;
-    final tileRadius = skinRadiusFor(radius, 13);
-    return Column(
-      children: [
-        for (final item in items)
-          NotoTapScale(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Material(
-                // Botão de verdade: fundo com véu do texto, borda visível e
-                // sombra leve. Vale em toda skin, clara ou escura.
-                color: item.danger
-                    ? Color.alphaBlend(
-                        cs.error.withValues(alpha: .14),
-                        cs.surface,
-                      )
-                    : notoButtonFill(cs),
-                elevation: 1,
-                shadowColor: cs.onSurface.withValues(alpha: .18),
-                surfaceTintColor: Colors.transparent,
-                shape: RoundedRectangleBorder(
-                  borderRadius: tileRadius,
-                  side: BorderSide(
-                    color: item.danger
-                        ? cs.error.withValues(alpha: .40)
-                        : notoButtonLine(cs),
-                    width: 1,
-                  ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  borderRadius: tileRadius,
-                  onTap: () => onPick(item.id),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 8,
-                      horizontal: 9,
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: item.danger
-                                ? cs.error.withValues(alpha: .16)
-                                : Color.alphaBlend(
-                                    cs.onSurface.withValues(alpha: .10),
-                                    cs.surface,
-                                  ),
-                            borderRadius: skinRadiusFor(radius, 11),
-                          ),
-                          child: Icon(
-                            item.icon,
-                            size: 20,
-                            color: item.danger ? cs.error : cs.onSurface,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            item.label,
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: item.danger ? cs.error : cs.onSurface,
-                            ),
-                          ),
-                        ),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          size: 20,
-                          color: cs.onSurface.withValues(alpha: .32),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (final item in items)
+        NotoListTile(
+          leading: Icon(item.icon),
+          title: Text(item.label),
+          danger: item.danger,
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => onPick(item.id),
+        ),
+    ],
+  );
 }
 
 /// Folha "Aparência da nota", aberta pela paleta ao lado da barra de
@@ -4919,7 +4736,13 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
       isScrollControlled: isScrollControlled,
       useSafeArea: useSafeArea,
       backgroundColor: theme.bottomSheetTheme.modalBackgroundColor,
-      builder: (ctx) => Theme(data: theme, child: builder(ctx)),
+      builder: (ctx) => Theme(
+        data: theme,
+        child: DefaultTextStyle(
+          style: theme.textTheme.bodyMedium!,
+          child: builder(ctx),
+        ),
+      ),
     );
   }
 
@@ -5033,7 +4856,6 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
     // com o app escuro deixava o título branco no papel creme.
     final theme = _noteTheme;
     final cs = theme.colorScheme;
-    final textTheme = theme.textTheme;
     return Theme(
       data: theme,
       child: Material(
@@ -5046,26 +4868,16 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * .82,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
           children: [
-            Text(
+            const NotoSheetTitle(
               'Aparência da nota',
-              style: textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Tudo o que muda a cara desta nota — o popup herda tudo. '
-              'A skin vale só para esta nota.',
-              style: textTheme.bodyMedium?.copyWith(
-                color: cs.onSurface.withValues(alpha: .75),
-              ),
+              subtitle: 'Tudo o que muda a cara desta nota — o popup herda tudo. '
+                  'A skin vale só para esta nota.',
             ),
             const SizedBox(height: 16),
             const _SheetSectionTitle('Skin e fundo'),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
+            NotoListTile(
               leading: const Icon(Icons.palette_outlined),
               title: const Text('Skin da nota'),
               subtitle: Text(
@@ -5076,8 +4888,7 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: _openSkinGallery,
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
+            NotoListTile(
               leading: const Icon(Icons.wallpaper_outlined),
               title: const Text('Papel de parede'),
               subtitle: Text(_wallpaperName),
@@ -5137,8 +4948,7 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
             ),
             const SizedBox(height: 18),
             const _SheetSectionTitle('Texto da nota'),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
+            NotoListTile(
               leading: const Icon(Icons.title_rounded),
               title: const Text('Fonte do título'),
               subtitle: Text(
@@ -5148,10 +4958,10 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
                     )]
                     .name,
               ),
+              trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _pickFont(title: true),
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
+            NotoListTile(
               leading: const Icon(Icons.notes_rounded),
               title: const Text('Fonte do corpo'),
               subtitle: Text(
@@ -5161,6 +4971,7 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
                     )]
                     .name,
               ),
+              trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _pickFont(title: false),
             ),
             const SizedBox(height: 18),
@@ -5205,8 +5016,7 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
               ),
               onChanged: (value) => _save(() => note.emoji = value.trim()),
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
+            NotoListTile(
               leading: const Icon(Icons.image_outlined),
               title: const Text('Capa no card'),
               subtitle: Text(
@@ -5236,10 +5046,7 @@ class _SheetSectionTitle extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Text(
-    label.toUpperCase(),
-    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900),
-  );
+  Widget build(BuildContext context) => SectionTitle(label);
 }
 
 /// Grade com as 33 skins do app (miniatura + nome). Tocar numa aplica a
@@ -5260,35 +5067,24 @@ class _NoteSkinGallery extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 6),
-              child: Text(
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 20, 16, 0),
+              child: NotoSheetTitle(
                 'Skins',
-                style: Theme.of(context).textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w900),
+                subtitle: 'Cada uma com fonte, cores e cantos próprios. '
+                    'Vale só para esta nota: editor, popup e o card '
+                    'dela na tela inicial.',
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-              child: Text(
-                'As 33 skins do app, cada uma com fonte, cores e cantos '
-                'próprios. Vale só para esta nota: editor, popup e o card '
-                'dela na tela inicial.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: NotoListTile(
                 leading: const Icon(Icons.auto_awesome_outlined),
                 title: const Text('Seguir a skin do app'),
                 subtitle: const Text(
                   'A nota acompanha a skin escolhida nos Ajustes.',
                 ),
-                trailing: current == null
-                    ? const Icon(Icons.check_rounded)
-                    : null,
+                selected: current == null,
                 onTap: () => Navigator.pop(context, -1),
               ),
             ),

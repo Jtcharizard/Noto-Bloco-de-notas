@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'noto_skins.dart';
-import 'noto_theme.dart';
+import 'noto_tiles.dart';
 import 'noto_formatting.dart';
 import 'noto_vivo.dart';
 
@@ -515,47 +515,17 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
                   },
                   itemBuilder: (_) => [
                     if (canIndent)
-                      const PopupMenuItem(
-                        value: 'indent',
-                        height: 58,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        child: NotoMenuAction(
-                          icon: Icons.format_indent_increase_rounded,
-                          label: 'Virar subtarefa',
-                        ),
-                      ),
+                      notoMenuItem(value: 'indent', icon: Icons.format_indent_increase_rounded,
+                          label: 'Virar subtarefa',),
                     if (line.indent > 0)
-                      const PopupMenuItem(
-                        value: 'outdent',
-                        height: 58,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        child: NotoMenuAction(
-                          icon: Icons.format_indent_decrease_rounded,
-                          label: 'Tirar recuo',
-                        ),
-                      ),
-                    PopupMenuItem(
-                      value: 'convert',
-                      height: 58,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      child: NotoMenuAction(
-                        icon: line.task
+                      notoMenuItem(value: 'outdent', icon: Icons.format_indent_decrease_rounded,
+                          label: 'Tirar recuo',),
+                    notoMenuItem(value: 'convert', icon: line.task
                             ? Icons.notes_rounded
                             : Icons.check_box_outlined,
                         label: line.task
                             ? 'Transformar em texto'
-                            : 'Transformar em tarefa',
-                      ),
-                    ),
+                            : 'Transformar em tarefa',),
                   ],
                 ),
                 ],

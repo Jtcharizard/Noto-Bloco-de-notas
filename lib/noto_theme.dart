@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'noto_models.dart';
 import 'noto_skins.dart';
 import 'noto_store.dart';
+import 'noto_tiles.dart';
 
 class NotoPalette {
   // Neutros sem cor própria: o tom do app vem da cor de destaque escolhida.
@@ -146,6 +147,8 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
   final smallFont = skinFont != null && _decorativeFonts.contains(skinFont)
       ? readableFont
       : null;
+  // Botões, chips e avisos: a letra dos rótulos da skin.
+  final labelFont = smallFont ?? skinFont ?? readableFont;
   final base = ThemeData(
     useMaterial3: true,
     brightness: brightness,
@@ -173,6 +176,7 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
       centerTitle: false,
       foregroundColor: text,
       titleTextStyle: TextStyle(
+        fontFamily: skinFont ?? readableFont,
         color: text,
         fontSize: 21,
         fontWeight: FontWeight.w800,
@@ -190,18 +194,17 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
       ),
     ),
     dividerTheme: DividerThemeData(color: line, thickness: 1, space: 1),
-    // Todo ListTile do app (Ajustes, seletores, folhas) é um botão: fundo,
-    // borda e cantos da skin. Assim todos os menus têm a mesma cara.
-    listTileTheme: ListTileThemeData(
-      tileColor: notoButtonFill(scheme),
-      iconColor: text,
-      textColor: text,
-      horizontalTitleGap: 12,
-      minVerticalPadding: 4,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+    // Os itens de menu leem a skin daqui (ver noto_tiles.dart).
+    extensions: [NotoSkinTheme(skin)],
+    listTileTheme: ListTileThemeData(iconColor: text, textColor: text),
+    popupMenuTheme: PopupMenuThemeData(
+      color: raised,
+      surfaceTintColor: Colors.transparent,
+      elevation: 6,
+      menuPadding: const EdgeInsets.symmetric(vertical: 7),
       shape: RoundedRectangleBorder(
-        borderRadius: skinRadiusFor(skin, 11),
-        side: BorderSide(color: notoButtonLine(scheme)),
+        borderRadius: skinRadiusFor(skin, 16),
+        side: BorderSide(color: line),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -222,8 +225,9 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
       shape: RoundedRectangleBorder(borderRadius: skinRadiusFor(skin, 7)),
       padding: const EdgeInsets.symmetric(horizontal: 4),
       labelStyle: TextStyle(
+        fontFamily: labelFont,
         color: text,
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: FontWeight.w600,
       ),
     ),
@@ -244,10 +248,17 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
         (states) =>
-            states.contains(WidgetState.selected) ? scheme.onPrimary : null,
+            states.contains(WidgetState.selected) ? scheme.onPrimary : muted,
       ),
       trackColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected) ? accent : null,
+        (states) => states.contains(WidgetState.selected)
+            ? accent
+            : text.withValues(alpha: .08),
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? accent
+            : text.withValues(alpha: .45),
       ),
     ),
     sliderTheme: SliderThemeData(
@@ -261,8 +272,14 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: accent,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        minimumSize: const Size(48, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        shape: RoundedRectangleBorder(borderRadius: skinRadiusFor(skin, 12)),
+        textStyle: TextStyle(
+          fontFamily: labelFont,
+          fontSize: 14.5,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -270,9 +287,28 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
         backgroundColor: accent,
         foregroundColor: scheme.onPrimary,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: skinRadiusFor(skin, 8)),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        minimumSize: const Size(48, 48),
+        shape: RoundedRectangleBorder(borderRadius: skinRadiusFor(skin, 12)),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        textStyle: TextStyle(
+          fontFamily: labelFont,
+          fontSize: 14.5,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: text,
+        minimumSize: const Size(48, 48),
+        side: BorderSide(color: text.withValues(alpha: .35)),
+        shape: RoundedRectangleBorder(borderRadius: skinRadiusFor(skin, 12)),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        textStyle: TextStyle(
+          fontFamily: labelFont,
+          fontSize: 14.5,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
@@ -298,7 +334,10 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: dark ? const Color(0xFFEAE3DB) : NotoPalette.ink,
-      contentTextStyle: TextStyle(color: dark ? NotoPalette.ink : Colors.white),
+      contentTextStyle: TextStyle(
+        fontFamily: labelFont,
+        color: dark ? NotoPalette.ink : Colors.white,
+      ),
       shape: RoundedRectangleBorder(borderRadius: skinRadiusFor(skin, 8)),
       // Toasts (SnackBars) dispensam arrastando para o lado, não para
       // baixo. Vale para todos os SnackBars do app: nenhum deles define
@@ -419,7 +458,7 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
         child: Row(
           children: [
             Expanded(
@@ -460,79 +499,14 @@ class NotoTile extends StatelessWidget {
   final Color? iconColor;
 
   @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Material(
-        color: notoButtonFill(cs),
-        elevation: 1,
-        shadowColor: cs.onSurface.withValues(alpha: .18),
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: skinRadius(12),
-          side: BorderSide(color: notoButtonLine(cs)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: Color.alphaBlend(
-                      cs.onSurface.withValues(alpha: .10),
-                      cs.surface,
-                    ),
-                    borderRadius: skinRadius(10),
-                  ),
-                  child: Icon(
-                    icon,
-                    size: 20,
-                    color: iconColor ?? cs.onSurface,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle!,
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: cs.onSurface.withValues(alpha: .58),
-                                  ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (trailing != null)
-                  trailing!
-                else
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 19,
-                    color: cs.onSurface.withValues(alpha: .38),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => NotoListTile(
+        leading: Icon(icon),
+        iconColor: iconColor,
+        title: Text(title),
+        subtitle: subtitle == null ? null : Text(subtitle!),
+        trailing: trailing ?? const Icon(Icons.chevron_right_rounded),
+        onTap: onTap,
+      );
 }
 
 /// Item de menu em popup (três pontos da linha, menu da tabela): a mesma
@@ -553,44 +527,29 @@ class NotoMenuAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final color = danger ? cs.error : cs.onSurface;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
         color: danger
-            ? Color.alphaBlend(cs.error.withValues(alpha: .14), cs.surface)
+            ? Color.alphaBlend(cs.error.withValues(alpha: .12), cs.surface)
             : notoButtonFill(cs),
-        borderRadius: skinRadius(11),
+        borderRadius: skinRadiusFor(NotoSkinTheme.of(context), 12),
         border: Border.all(
           color: danger ? cs.error.withValues(alpha: .40) : notoButtonLine(cs),
         ),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: Color.alphaBlend(
-                (danger ? cs.error : cs.onSurface).withValues(alpha: .10),
-                cs.surface,
-              ),
-              borderRadius: skinRadius(9),
-            ),
-            child: Icon(
-              icon,
-              size: 18,
-              color: danger ? cs.error : cs.onSurface,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Flexible(
+          NotoIconBox(size: 32, color: color, child: Icon(icon)),
+          const SizedBox(width: 12),
+          Expanded(
             child: Text(
               label,
               style: TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 14.5,
-                color: danger ? cs.error : cs.onSurface,
+                color: color,
               ),
             ),
           ),

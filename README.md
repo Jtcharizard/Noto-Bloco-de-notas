@@ -10,7 +10,7 @@
   [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
   [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
   [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
-  [![Versão](https://img.shields.io/badge/versão-4.12.3-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
+  [![Versão](https://img.shields.io/badge/versão-4.12.4-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
   [![Build APK](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml/badge.svg)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
 </div>
 
@@ -43,6 +43,15 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Compartilhamento e exportação em TXT
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
+
+## Novidades da v4.12.4
+
+- **Um item só para todos os menus:** Ajustes, folhas, seletores, interruptores e listas saem da mesma peça (`lib/noto_tiles.dart`). Mesma margem, mesmo ícone, mesmo tamanho de letra e mesmo espaço entre os cartões, nos 34 temas.
+- **Interruptores arrumados:** o texto não encosta mais na borda, todos ganharam ícone, e tocar em qualquer ponto da linha liga ou desliga.
+- **Escolhas mais claras:** a opção marcada aparece na cor de destaque com um check, igual em todos os seletores.
+- **Botões padronizados:** mesma altura, cantos e letra, seguindo a skin. O título do topo e os chips também usam a fonte da skin.
+- **Letra grande e fontes largas:** folhas compridas rolam em vez de cortar, e os nomes do menu cabem na Pixelada.
+- **Barra de navegação do Android** na cor da skin.
 
 ## Novidades da v4.12.3
 

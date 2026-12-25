@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import 'noto_models.dart';
-import 'noto_theme.dart';
+import 'noto_tiles.dart';
 
 Map<String, dynamic> copyEditor(Map<String, dynamic> value) =>
     Map<String, dynamic>.from(jsonDecode(jsonEncode(value)) as Map);
@@ -395,69 +395,17 @@ class _VisualNoteTableState extends State<VisualNoteTable> {
                   tooltip: 'Linhas e colunas',
                   onSelected: action,
                   itemBuilder: (_) => [
-                    const PopupMenuItem(
-                      value: 'row',
-                      height: 58,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      child: NotoMenuAction(
-                        icon: Icons.playlist_add_rounded,
-                        label: 'Adicionar linha abaixo',
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: 'column',
-                      height: 58,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      child: NotoMenuAction(
-                        icon: Icons.view_column_outlined,
-                        label: 'Adicionar coluna à direita',
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'removeRow',
-                      height: 58,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      enabled: t.cells.length > 1,
-                      child: const NotoMenuAction(
-                        icon: Icons.playlist_remove_rounded,
-                        label: 'Remover linha selecionada',
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'removeColumn',
-                      height: 58,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      enabled: t.cells.first.length > 1,
-                      child: const NotoMenuAction(
-                        icon: Icons.view_column_outlined,
-                        label: 'Remover coluna selecionada',
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: 'delete',
-                      height: 58,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      child: NotoMenuAction(
-                        icon: Icons.delete_outline_rounded,
+                    notoMenuItem(value: 'row', icon: Icons.playlist_add_rounded,
+                        label: 'Adicionar linha abaixo',),
+                    notoMenuItem(value: 'column', icon: Icons.view_column_outlined,
+                        label: 'Adicionar coluna à direita',),
+                    notoMenuItem(value: 'removeRow', enabled: t.cells.length > 1, icon: Icons.playlist_remove_rounded,
+                        label: 'Remover linha selecionada',),
+                    notoMenuItem(value: 'removeColumn', enabled: t.cells.first.length > 1, icon: Icons.view_column_outlined,
+                        label: 'Remover coluna selecionada',),
+                    notoMenuItem(value: 'delete', icon: Icons.delete_outline_rounded,
                         label: 'Apagar tabela',
-                        danger: true,
-                      ),
-                    ),
+                        danger: true,),
                   ],
                 ),
               ],
