@@ -22,6 +22,7 @@ import 'noto_library.dart';
 import 'noto_secrets.dart';
 import 'noto_settings.dart';
 import 'noto_rhythm.dart';
+import 'noto_evolution_page.dart';
 import 'noto_habits.dart';
 import 'noto_join.dart';
 import 'noto_smart.dart';
@@ -2080,6 +2081,7 @@ class _HomeShellState extends State<HomeShell> {
                         trash > 0 ? '$trash' : null),
                     tile('habits', Icons.task_alt_rounded, 'Hábitos',
                         habits > 0 ? '$habits' : null),
+                    tile('pet', Icons.pets_rounded, 'Meu pet'),
                     tile('rhythm', Icons.local_fire_department_outlined, 'Seu ritmo'),
                     tile('memories', Icons.auto_stories_outlined, 'Relembrar'),
                     tile('templates', Icons.dashboard_customize_outlined, 'Modelos'),
@@ -2119,6 +2121,16 @@ class _HomeShellState extends State<HomeShell> {
           context,
           MaterialPageRoute<void>(
             builder: (_) => HabitsPage(store: widget.store),
+          ),
+        );
+      case 'pet':
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => EvolutionPage(
+              store: widget.store,
+              skin: NotoSkin.current,
+            ),
           ),
         );
       case 'rhythm':

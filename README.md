@@ -49,7 +49,7 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 
 ## Novidades da v4.18.0
 
-- **Pets que evoluem:** todo pet tem três evoluções (Crescido, Radiante e Lendário), com enfeite, asas e coroa do estilo do tema. Ele cresce com as palavras que você escreve e com os hábitos que marca. Dá para voltar a uma forma anterior em Ajustes > Pet > Evolução do pet.
+- **Pets que evoluem:** todo pet tem três evoluções (Crescido, Radiante e Lendário), com enfeite, asas e coroa do estilo do tema. Ele cresce com as palavras que você escreve e com os hábitos que marca. Dá para voltar a uma forma anterior em Menu > Meu pet.
 - **Gravar áudio na nota:** em Adicionar > Gravar áudio. Toca, pula para qualquer ponto, dá para dar nome e enviar.
 - **Hábitos:** em Menu > Hábitos. Escolha os dias, marque com um toque e veja a sequência e o mês.
 - **Cofre com a digital:** no ⋮ do cofre. A senha continua valendo.

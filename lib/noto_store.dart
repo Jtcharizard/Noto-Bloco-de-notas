@@ -761,8 +761,13 @@ class AppStore extends ChangeNotifier {
     if (prefs.containsKey('petPoints')) {
       readPetPoints(_jsonOr(prefs.getString('petPoints')));
     } else if (activity.isNotEmpty) {
-      // Quem já escrevia antes da 4.18 não começa do zero.
-      addPetPoints(NotoSkin.all[NotoSkin.safeIndex(skin)].name, activity.values.fold(0, (a, b) => a + b));
+      // Quem já escrevia antes da 4.18 não começa do zero, mas também não
+      // pula direto para a última forma.
+      final words = activity.values.fold(0, (a, b) => a + b);
+      addPetPoints(
+        NotoSkin.all[NotoSkin.safeIndex(skin)].name,
+        words.clamp(0, 600).toInt(),
+      );
     }
     readPetForms(_jsonOr(prefs.getString('petForms')));
     readHabits(_jsonOr(prefs.getString('habits')));

@@ -79,7 +79,7 @@ const _steps = <_TutorialStep>[
     [
       (Icons.palette_outlined, 'Na nota, o botão da paleta, ao lado da barra, muda cor, fundo e fonte.'),
       (Icons.settings_outlined, 'Para trocar de tema, abra Ajustes > Aparência.'),
-      (Icons.pets_rounded, 'Cada tema tem um pet. Ele evolui conforme você escreve. Segure para dar outro nome.'),
+      (Icons.pets_rounded, 'Cada tema tem um pet. Ele evolui conforme você escreve (Menu > Meu pet). Segure para dar outro nome.'),
       (Icons.image_outlined, 'Pelo ⋮ dá para enviar a nota como imagem ou proteger contra edição.'),
     ],
   ),
