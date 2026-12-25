@@ -10,7 +10,7 @@
   [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
   [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
   [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
-  [![Versão](https://img.shields.io/badge/versão-4.13.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
+  [![Versão](https://img.shields.io/badge/versão-4.14.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
   [![Build APK](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml/badge.svg)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
 </div>
 
@@ -30,7 +30,7 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Visualização em grade ou lista
 - Checklists marcáveis, reordenáveis e com indicador de progresso
 - Lembretes com notificações
-- **37 temas**, cada um com pet animado, cena, transição de tela e abertura próprios
+- **42 temas**, cada um com pet animado, cena, transição de tela e abertura próprios
 - Wallpaper individual para cada nota
 - **20 wallpapers originais** incluídos no app
 - Upload de imagens da galeria para a tela inicial ou para uma nota específica
@@ -43,6 +43,11 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Compartilhamento e exportação em TXT
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
+
+## Novidades da v4.14.0
+
+- **5 temas novos:** Cogumelos (ouriço), Savana (leãozinho), Vinil (coala), Mapa do Tesouro (papagaio) e Origami (tsuru), cada um com cena, pet, marca ao escrever, transição e abertura próprias.
+- **Outono de verdade:** na transição, as folhas chegam no vento, lotam a tela e voam embora mostrando a tela nova.
 
 ## Novidades da v4.13.0
 
@@ -89,13 +94,18 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 | Sakura | A flor de cinco pétalas abre girando |
 | Chuva | Pingos escorrem em colunas |
 | Inverno | A neve acumula em montinhos |
-| Outono | O vento leva a tela na diagonal, em zigue-zague |
+| Outono | As folhas chegam no vento, lotam a tela e vão embora |
 | Praia | A onda vem, recua um pouco e cobre a areia |
 | Pântano | Vitórias-régias se abrem na água |
 | Balões | Um balão sobe e chega perto |
 | Natal | A fita cruza o presente e o embrulho abre |
 | Festa Junina | Varais de bandeirinhas se desenrolam |
 | Jardim | A borboleta abre as asas |
+| Cogumelos | Brotam do chão e os chapéus se juntam |
+| Savana | As manchas da girafa se espalham |
+| Vinil | Os sulcos do disco se preenchem, de dentro para fora |
+| Mapa do Tesouro | O pergaminho se desenrola do meio |
+| Origami | O papel se desdobra em triângulos |
 | Neutra | Só esmaece, sem forma |
 
 ## Novidades da v4.12.4
@@ -171,6 +181,11 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 | Natal | Rena | Acende o nariz e o pisca-pisca |
 | Festa Junina | Galinho | Canta e joga o chapéu |
 | Jardim | Caracol | Some no casco e volta com uma flor |
+| Cogumelos | Ouriço | Espeta o cogumelo nas costas |
+| Savana | Leãozinho | Ruge e estufa a juba |
+| Vinil | Coala | Balança com a música no fone |
+| Mapa do Tesouro | Papagaio | Procura o X com a luneta |
+| Origami | Tsuru | Se desdobra e dobra de novo |
 
 ## Novidades da v4.11.0
 

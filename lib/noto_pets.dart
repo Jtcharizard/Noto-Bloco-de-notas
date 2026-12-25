@@ -91,6 +91,15 @@ const notoPets = <String, NotoPet>{
       seconds: 1.8),
   'Jardim': NotoPet('Caracol', 'some no casco e volta com uma flor', _snail,
       seconds: 2.2),
+  'Cogumelos': NotoPet('Ouriço', 'espeta o cogumelo nas costas', _hedgehog,
+      seconds: 2),
+  'Savana': NotoPet('Leãozinho', 'ruge e estufa a juba', _lion, seconds: 1.8),
+  'Vinil': NotoPet('Coala', 'balança com a música no fone', _koala,
+      seconds: 2.4),
+  'Mapa do Tesouro': NotoPet('Papagaio', 'procura o X com a luneta', _parrot,
+      seconds: 2.2),
+  'Origami': NotoPet('Tsuru', 'se desdobra e dobra de novo', _crane,
+      floats: true, seconds: 2.2),
 };
 
 const _tau = math.pi * 2;
@@ -2421,4 +2430,280 @@ void _snail(PetPen p) {
   },
       angle: hide > .9 ? math.sin(p.a * 60) * .07 : 0,
       sy: 1 + p.sway(2.4) * .015);
+}
+
+/// Cogumelos: ouriço que joga o cogumelo e pega nos espinhos.
+void _hedgehog(PetPen p) {
+  const spike = Color(0xFF7A5A48), tip = Color(0xFFA98468);
+  const face = Color(0xFFFFE3C2), pink = Color(0xFFFF7EB6);
+  final bristle = 1 + p.hold * .1 + p.sway(9) * .015 * p.energy;
+  void quills(double r, int n, Color c, double turn) {
+    final path = Path();
+    for (var i = 0; i <= n * 2; i++) {
+      final v = turn + i * math.pi / n;
+      final k = (i.isEven ? 1.0 : .8) * r * bristle;
+      final x = 32 + math.cos(v) * k, y = 37 + math.sin(v) * k * .95;
+      i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+    }
+    p.shape(path..close(), c);
+  }
+
+  quills(26, 17, spike, 0);
+  quills(21, 14, tip, .2);
+  // O cogumelo sobe, dá uma volta e cai espetado no alto da cabeça.
+  final y = 9 - p.hump * 6;
+  final cap = p.toss(const Offset(53, 53), Offset(32 + 10 * (1 - p.hump), y + 5));
+  void mushroom() => p.around(cap.dx, cap.dy, () {
+        p.box(cap.dx - 2.4, cap.dy, 4.8, 6.5, 2, const Color(0xFFF6EEDC));
+        p.shape(
+          Path()
+            ..moveTo(cap.dx - 7.5, cap.dy + 1)
+            ..cubicTo(cap.dx - 7, cap.dy - 9, cap.dx + 7, cap.dy - 9,
+                cap.dx + 7.5, cap.dy + 1)
+            ..close(),
+          pink,
+        );
+        p.oval(cap.dx - 2.5, cap.dy - 3, 3, 2.6, _white, edge: null);
+        p.oval(cap.dx + 3, cap.dy - 2, 2.2, 2, _white, edge: null);
+      }, angle: p.a * _tau);
+  if (!p.playing) mushroom();
+  p.oval(32, 47, 25, 21, face);
+  p.oval(25, 57, 9, 5, spike);
+  p.oval(39, 57, 9, 5, spike);
+  p.head(() {
+    p.oval(20, 28, 7, 7, spike);
+    p.oval(44, 28, 7, 7, spike);
+    p.shape(
+      Path()
+        ..moveTo(19, 36)
+        ..cubicTo(18, 23, 46, 23, 45, 36)
+        ..quadraticBezierTo(41, 46, 32, 46)
+        ..quadraticBezierTo(23, 46, 19, 36),
+      face,
+    );
+    p.eyes(26, 38, 34);
+    p.oval(32, 38.5, 5.6, 4.4, _ink, edge: null);
+    p.mouth(32, 41.5, 4.5);
+    p.cheeks(22.5, 41.5, 39, const Color(0xFFFF9B8A));
+  });
+  p.arm(22, 46, .5 + p.hump * 1.5, face, 8);
+  p.arm(42, 46, .5 + p.hump * 1.5, face, 8);
+  if (p.playing) mushroom();
+}
+
+/// Savana: leãozinho que ruge.
+void _lion(PetPen p) {
+  const fur = Color(0xFFFFC65C), mane = Color(0xFFC8571B);
+  const inner = Color(0xFFE67A2E), light = Color(0xFFFFF0D0);
+  final roar = p.hold;
+  final wag = p.sway(2.6) * 4 + p.sway(9) * 3 * p.energy;
+  p.tube(
+    Path()
+      ..moveTo(41, 54)
+      ..quadraticBezierTo(55, 56, 55 + wag * .4, 42),
+    fur,
+    2.8,
+  );
+  p.oval(55 + wag * .4, 39, 8, 10, mane, angle: wag * .05);
+  p.torso(fur, light);
+  p.arm(24, 45, .2 + roar * .6, fur, 9);
+  p.arm(40, 45, .2 + roar * .6, fur, 9);
+  p.head(() {
+    void tufts(double r, int n, Color c, double turn) {
+      final path = Path();
+      for (var i = 0; i <= 72; i++) {
+        final v = turn + i / 72 * _tau;
+        final k = r * (1 + .1 * math.cos(v * n) + roar * .13);
+        final x = 32 + math.cos(v) * k, y = 28 + math.sin(v) * k * .94;
+        i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+      }
+      p.shape(path..close(), c);
+    }
+
+    tufts(19.5, 11, mane, p.sway(2) * .04);
+    tufts(15.5, 10, inner, -p.sway(2) * .04);
+    p.oval(21, 18, 8, 8, fur);
+    p.oval(43, 18, 8, 8, fur);
+    p.oval(32, 28.5, 25, 21, fur);
+    p.oval(32, 34, 14, 9.5, light, edge: null);
+    if (roar > .4) {
+      // Olhos apertados e a boca aberta.
+      p.line(23, 26, 28, 27.5, _ink, 1.8);
+      p.line(41, 26, 36, 27.5, _ink, 1.8);
+      p.oval(32, 36, 10, 5 + roar * 4, _ink, edge: null);
+      p.oval(32, 38, 6, 3, const Color(0xFFFF8A9A), edge: null);
+      p.poly([28.6, 33.4, 30.6, 33.4, 29.6, 36], _white, edge: null);
+      p.poly([33.4, 33.4, 35.4, 33.4, 34.4, 36], _white, edge: null);
+    } else {
+      p.eyes(26, 38, 27);
+      p.mouth(32, 34.5, 5.5);
+    }
+    p.poly([29, 30, 35, 30, 32, 33], const Color(0xFF8A4A34), edge: null);
+    for (final s in [-1.0, 1.0]) {
+      p.line(32 + s * 8, 33.5, 32 + s * 14, 32.5, light, 1);
+    }
+  }, dy: -roar * 1.5);
+  if (roar > .4) {
+    for (var i = 0; i < 2; i++) {
+      final k = (p.a * 4 + i * .5) % 1;
+      for (final s in [0.0, math.pi]) {
+        p.canvas.drawArc(
+          Rect.fromCircle(center: const Offset(32, 34), radius: 24 + k * 7),
+          s - .35, .7, false,
+          p.stroke(const Color(0xFFFFE9A8).withValues(alpha: 1 - k), 1.8),
+        );
+      }
+    }
+  }
+}
+
+/// Vinil: coala de fone de ouvido.
+void _koala(PetPen p) {
+  const fur = Color(0xFF9DA6BC), light = Color(0xFFE9EDF6);
+  const phone = Color(0xFFFF9E7A), teal = Color(0xFF6FC3C0);
+  // Balança no ritmo; na brincadeira, bem mais.
+  final beat = p.sway(5) * (.05 + .05 * p.energy) + math.sin(p.a * _tau * 3) * .16 * p.hold;
+  p.torso(fur, light, w: 24);
+  p.arm(23, 45, .3 + p.hold * 1.1 + beat * 2, fur, 9);
+  // Disco girando na mão.
+  p.around(50, 50, () {
+    p.oval(50, 50, 17, 17, const Color(0xFF1C1729));
+    p.ring(50, 50, 6, const Color(0xFF4A4066), 1);
+    p.oval(50, 50, 6, 6, phone, edge: null);
+    p.oval(51.8, 50, 1.6, 1.6, _white, edge: null);
+  }, angle: p.time * 2.4 + p.a * _tau);
+  p.arm(41, 45, 1.1, fur, 9);
+  p.around(32, 40, () {
+    for (final s in [-1.0, 1.0]) {
+      p.oval(32 + s * 15, 20, 17, 17, fur);
+      p.oval(32 + s * 15, 21, 10, 10, light, edge: null);
+    }
+    p.oval(32, 28, 29, 25, fur);
+    p.canvas.drawArc(const Rect.fromLTWH(15.5, 11, 33, 34), math.pi, math.pi,
+        false, p.stroke(_ink, 6));
+    p.canvas.drawArc(const Rect.fromLTWH(15.5, 11, 33, 34), math.pi, math.pi,
+        false, p.stroke(phone, 3.4));
+    p.box(12.5, 24, 7, 13, 3.4, teal);
+    p.box(44.5, 24, 7, 13, 3.4, teal);
+    // De olhos fechados quando a música pega.
+    if (p.hold > .5) {
+      for (final x in [25.5, 38.5]) {
+        p.canvas.drawArc(
+            Rect.fromCenter(center: Offset(x, 27.5), width: 6, height: 4.6),
+            math.pi, math.pi, false, p.stroke(_ink, 1.6));
+      }
+    } else {
+      p.eyes(25.5, 38.5, 26.5);
+    }
+    p.oval(32, 30, 7.4, 9.4, _ink, edge: null);
+    p.oval(30.8, 27.4, 2, 2.6, const Color(0xFF6B6478), edge: null);
+    p.mouth(32, 36, 5);
+    p.cheeks(23.5, 40.5, 33, const Color(0xFFFF9EB5));
+  }, angle: beat, dy: p.sway(10).abs() * -1.2 * p.hold + p.sleep * 2);
+  if (p.hold > .3) {
+    for (var i = 0; i < 3; i++) {
+      final k = (p.a * 2 + i / 3) % 1;
+      final x = [7.0, 57.0, 12.0][i] + math.sin(k * 6) * 2, y = 24 - k * 18;
+      final c = [phone, teal, phone][i].withValues(alpha: 1 - k);
+      p.oval(x, y, 4.4, 3.4, c, edge: null);
+      p.line(x + 1.8, y, x + 1.8, y - 7, c, 1.4);
+    }
+  }
+}
+
+/// Mapa do Tesouro: papagaio pirata com luneta.
+void _parrot(PetPen p) {
+  const red = Color(0xFFE2483D), blue = Color(0xFF2F7FC1);
+  const yellow = Color(0xFFFFC93C), hat = Color(0xFF2F2A3A);
+  const brass = Color(0xFFE0B04A);
+  final look = p.hold;
+  p.line(10, 57, 54, 57, const Color(0xFF8A5A34), 4);
+  p.around(28, 52, () {
+    p.poly([18, 46, 9, 63, 15, 64, 25, 52], blue);
+    p.poly([20, 48, 15, 62, 20, 62, 27, 52], red);
+    p.oval(29, 41, 25, 30, red);
+    p.oval(33, 44, 14, 20, yellow, edge: null);
+    p.oval(28, 56.5, 6, 4, brass);
+    p.oval(35, 56.5, 6, 4, brass);
+    p.head(() {
+      p.oval(31, 24, 25, 22, red);
+      p.oval(36, 25, 14, 13, _white, edge: null);
+      p.shape(
+        Path()
+          ..moveTo(39, 21)
+          ..cubicTo(51, 20, 53, 30, 46, 36)
+          ..quadraticBezierTo(46, 29, 38, 29)
+          ..close(),
+        const Color(0xFFF7E3BD),
+      );
+      p.poly([38, 29.5, 45, 31, 40, 34], _ink, edge: null);
+      p.eye(35, 24, 2.5);
+      p.cheeks(28, 28, 30, const Color(0xFFFF9B8A));
+      // Chapéu de pirata com um X.
+      p.shape(
+        Path()
+          ..moveTo(12, 17)
+          ..quadraticBezierTo(17, 14, 19, 6)
+          ..quadraticBezierTo(31, -1, 43, 6)
+          ..quadraticBezierTo(45, 14, 50, 17)
+          ..quadraticBezierTo(31, 11, 12, 17),
+        hat,
+      );
+      p.line(29, 5, 34, 10, _white, 1.8);
+      p.line(34, 5, 29, 10, _white, 1.8);
+    }, angle: -look * .08);
+    // A asa ergue a luneta, que se estica em três partes.
+    p.around(36, 27, () {
+      final n = 1 + look * 2;
+      for (var i = 2; i >= 0; i--) {
+        final x = 37 + i * 6.5 * (n - 1) / 2;
+        p.box(x, 21.5 - i * .7, 8, 6 + i * 1.4, 1.2, i.isEven ? brass : hat);
+      }
+    }, dx: (1 - look) * 7, dy: (1 - look) * 24,
+        angle: (1 - look) * .5 + p.sway(3) * .06 * look);
+    p.around(22, 36, () => p.oval(20, 44, 11, 20, blue, angle: .15),
+        angle: p.sway(3) * .05 + p.energy * p.sway(16).abs() * .5);
+    p.around(38, 38, () => p.oval(41, 43, 8, 16, blue, angle: -.4),
+        angle: -look * 1.5);
+  }, angle: p.sway(1.8) * .04);
+}
+
+/// Origami: tsuru de papel que vira folha e se dobra de novo.
+void _crane(PetPen p) {
+  const a = Color(0xFFFF7A52), b = Color(0xFFD9431E), c = Color(0xFFFFB79F);
+  final open = p.hold;
+  if (open > .5) {
+    // Folha aberta, com as marcas das dobras.
+    final s = (open - .5) * 2;
+    p.around(32, 34, () {
+      p.poly([32, 10, 56, 34, 32, 58, 8, 34], a);
+      p.poly([32, 10, 56, 34, 32, 34], c, edge: null);
+      p.poly([32, 58, 8, 34, 32, 34], b, edge: null);
+      for (final (x1, y1, x2, y2) in [
+        (32.0, 10.0, 32.0, 58.0), (8.0, 34.0, 56.0, 34.0),
+        (20.0, 22.0, 44.0, 46.0), (44.0, 22.0, 20.0, 46.0),
+      ]) {
+        p.line(x1, y1, x2, y2, _ink.withValues(alpha: .35), 1);
+      }
+      p.eyes(26, 38, 32);
+      p.mouth(32, 37, 5);
+    }, sx: .45 + s * .5, sy: .45 + s * .5, angle: math.sin(p.a * _tau) * .5);
+    return;
+  }
+  final fold = 1 - open * 1.1;
+  final flap = p.sleep > .5
+      ? 9.0
+      : p.sway(4.5 + p.energy * 5) * (6 + 3 * p.energy);
+  p.around(32, 38, () {
+    p.poly([31, 38, 21, 14 + flap, 40, 36], b);
+    p.poly([24, 40, 3, 27, 27, 46], c);
+    p.poly([38, 40, 52, 18, 44, 45], c);
+    p.poly([52, 18, 62, 23.5, 50, 24.5], a);
+    p.poly([20, 39, 45, 39, 33, 53], a);
+    p.poly([33, 53, 45, 39, 32, 40], b, edge: null);
+    p.poly([25, 40, 36, 9 + flap, 42, 41], a);
+    p.line(36, 9 + flap, 33, 40, _ink.withValues(alpha: .35), 1);
+    p.eye(52.5, 21.6, 1.5);
+    p.cheeks(50, 50, 25, const Color(0xFFFF6B8B));
+  }, sx: fold, sy: fold, angle: p.sway(1.8) * .06);
 }

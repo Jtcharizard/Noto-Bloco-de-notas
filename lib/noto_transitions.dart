@@ -14,12 +14,23 @@ import 'noto_tiles.dart';
 typedef RevealShape = Path Function(Size s, double t);
 
 class NotoReveal {
-  const NotoReveal(this.shape, {this.edge = 3});
+  const NotoReveal(
+    this.shape, {
+    this.edge = 3,
+    this.front,
+    this.milliseconds = 480,
+  });
 
   final RevealShape shape;
 
   /// Espessura do contorno na cor de destaque (0 = sem contorno).
   final double edge;
+
+  /// Desenho por cima das duas telas (as folhas do Outono, por exemplo).
+  final void Function(Canvas canvas, Size s, double t)? front;
+
+  /// Duração da ida; a volta leva dois terços disso.
+  final int milliseconds;
 }
 
 /// Transição da skin. Sem forma própria (Neutra), a tela só esmaece.
@@ -55,13 +66,20 @@ const notoReveals = <String, NotoReveal>{
   'Sakura': NotoReveal(_blossom),
   'Chuva': NotoReveal(_drops, edge: 2),
   'Inverno': NotoReveal(_snowPile, edge: 4),
-  'Outono': NotoReveal(_leafWind),
+  'Outono': NotoReveal(_leafCover,
+      edge: 0, front: _paintLeaves, milliseconds: 820),
   'Praia': NotoReveal(_shore, edge: 6),
   'Pântano': NotoReveal(_lilyPads, edge: 0),
   'Balões': NotoReveal(_balloon),
   'Natal': NotoReveal(_gift, edge: 5),
   'Festa Junina': NotoReveal(_pennants, edge: 0),
   'Jardim': NotoReveal(_butterfly),
+  'Cogumelos': NotoReveal(_sprouts, edge: 0),
+  'Savana': NotoReveal(_patches, edge: 0),
+  'Vinil': NotoReveal(_grooves, edge: 1.5),
+  'Mapa do Tesouro':
+      NotoReveal(_scroll, edge: 0, front: _paintRollers, milliseconds: 560),
+  'Origami': NotoReveal(_unfold, edge: 0),
 };
 
 const _tau = math.pi * 2;
@@ -530,18 +548,250 @@ Path _snowPile(Size s, double t) => _below(
       steps: 60,
     );
 
-/// Outono: o vento leva a tela na diagonal, em zigue-zague.
-Path _leafWind(Size s, double t) => _leftOf(
-      s,
-      (k) {
-        final saw = ((k * 9 % 1) - .5).abs() * 2;
-        return -s.width * .95 +
-            s.width * 2.1 * t +
-            s.width * .9 * (1 - k) * (1 - t * .1) -
-            saw * 46 * (1 - t);
-      },
-      steps: 90,
+/// Outono: as folhas chegam no vento, lotam a tela e vão embora.
+Path _leafCover(Size s, double t) {
+  // A tela troca escondida atrás das folhas, quando elas cobrem tudo.
+  if (t >= .54) return Path()..addRect(Offset.zero & s);
+  if (t <= .3) return Path();
+  final p = Path();
+  final grow = _part(t, .3, .24);
+  for (final leaf in _leaves(s, t)) {
+    if (leaf.inside) p.addPath(_leafPath(leaf, .3 + .6 * grow), Offset.zero);
+  }
+  return p;
+}
+
+typedef _Leaf = ({Offset at, double turn, double size, int i, bool inside});
+
+const _leafCols = 5, _leafRows = 9;
+
+/// Onde está cada folha no momento [t]. Entram de um lado, pousam em
+/// cima umas das outras e saem voando pelo outro.
+Iterable<_Leaf> _leaves(Size s, double t) sync* {
+  final w = s.width / _leafCols, h = s.height / _leafRows;
+  for (var i = 0; i < _leafCols * _leafRows; i++) {
+    // Fora de ordem, para a pilha não formar fileiras.
+    final slot = (i * 17) % (_leafCols * _leafRows);
+    final col = slot % _leafCols, row = slot ~/ _leafCols;
+    final order = (col / _leafCols + (1 - row / _leafRows)) / 2;
+    final into = Curves.easeOutCubic
+        .transform(_part(t, order * .16 + _rnd(i, 10) * .06, .28));
+    final away = Curves.easeInCubic
+        .transform(_part(t, .54 + order * .1 + _rnd(i, 11) * .06, .28));
+    final drift = -(1 - into) + away;
+    yield (
+      at: Offset(
+        (col + .5 + (_rnd(i, 12) - .5) * .4) * w + drift * s.width * 1.5,
+        (row + .5 + (_rnd(i, 13) - .5) * .4) * h -
+            drift.abs() * s.height * (.12 + .3 * _rnd(i, 14)) +
+            math.sin(drift * 5 + i) * 26 * drift.abs(),
+      ),
+      turn: _rnd(i, 15) * _tau + drift * (2 + 3 * _rnd(i, 16)),
+      size: math.max(w * 1.55, h * 1.3) * (.95 + .3 * _rnd(i, 17)),
+      i: i,
+      inside: into > .97 && away == 0,
     );
+  }
+}
+
+/// Folha de cinco pontas com cabinho.
+Path _leafPath(_Leaf leaf, [double scale = 1]) {
+  const outline = [
+    (0.0, -1.0), (.17, -.62), (.42, -.70), (.40, -.36), (.92, -.38), //
+    (.70, -.06), (.86, .16), (.44, .26), (.50, .54), (.10, .44), (.05, .95),
+  ];
+  final cos = math.cos(leaf.turn), sin = math.sin(leaf.turn);
+  Offset at(double x, double y) =>
+      leaf.at +
+      Offset(x * cos - y * sin, x * sin + y * cos) * leaf.size * scale;
+  final p = Path()..moveTo(at(0, -1).dx, at(0, -1).dy);
+  for (final (x, y) in outline.skip(1)) {
+    p.lineTo(at(x, y).dx, at(x, y).dy);
+  }
+  for (final (x, y) in outline.reversed.take(outline.length - 1)) {
+    p.lineTo(at(-x, y).dx, at(-x, y).dy);
+  }
+  return p..close();
+}
+
+void _paintLeaves(Canvas canvas, Size s, double t) {
+  if (t <= 0 || t >= 1) return;
+  const colors = [
+    Color(0xFFD9480F), Color(0xFFF08C00), Color(0xFFB5341A), //
+    Color(0xFFE8A33D), Color(0xFF9C4A1A), Color(0xFFF2B84B),
+  ];
+  for (final leaf in _leaves(s, t)) {
+    final reach = leaf.size * 1.1;
+    if (leaf.at.dx < -reach || leaf.at.dx > s.width + reach) continue;
+    final color = colors[leaf.i % colors.length];
+    final path = _leafPath(leaf);
+    canvas.drawPath(path, Paint()..color = color);
+    // Contorno e nervuras num tom mais escuro da própria folha.
+    final dark = Paint()
+      ..color = Color.lerp(color, const Color(0xFF3B1505), .42)!
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(path, dark);
+    final cos = math.cos(leaf.turn), sin = math.sin(leaf.turn);
+    Offset at(double x, double y) =>
+        leaf.at + Offset(x * cos - y * sin, x * sin + y * cos) * leaf.size;
+    canvas.drawLine(at(0, .9), at(0, -.72), dark);
+    for (final side in [-1.0, 1.0]) {
+      canvas.drawLine(at(0, .22), at(side * .62, -.2), dark);
+      canvas.drawLine(at(0, -.1), at(side * .3, -.48), dark);
+    }
+  }
+}
+
+/// Cogumelos: brotam do chão e os chapéus se juntam.
+Path _sprouts(Size s, double t) {
+  final p = Path();
+  void join(Path piece) => p.addPath(piece, Offset.zero);
+  const n = 9;
+  for (var i = 0; i < n; i++) {
+    final k = Curves.easeOut.transform(_part(t, _rnd(i, 18) * .3, .68));
+    if (k <= 0) continue;
+    final x = s.width * ((i * 4 % n) + .5) / n;
+    // Os de trás sobem mais alto, para fechar o topo da tela.
+    final top = s.height * (1.04 - k * (.5 + .16 * (i % 4)) * 1.12);
+    final r = s.width * (.1 + .4 * k * k) + s.height * .12 * k * k;
+    join(Path()
+      ..addRect(Rect.fromLTRB(x - r * .4, top, x + r * .4, s.height + 20)));
+    join(Path()
+      ..moveTo(x - r, top + r * .35)
+      ..cubicTo(x - r, top - r, x + r, top - r, x + r, top + r * .35)
+      ..close());
+  }
+  // O chão sobe por último e tapa o que sobrou entre os pés.
+  final ground = _part(t, .5, .46);
+  if (ground > 0) {
+    join(Path()
+      ..addRect(Rect.fromLTWH(-10, s.height * (1.02 - 1.06 * ground),
+          s.width + 20, s.height * 1.1)));
+  }
+  return p;
+}
+
+/// Savana: as manchas da girafa se espalham.
+Path _patches(Size s, double t) {
+  final p = Path();
+  const cols = 5;
+  final w = s.width / cols, h = w * .9;
+  final rows = (s.height / h).ceil() + 1;
+  final reach = _diag(s) / 2;
+  for (var row = 0; row <= rows; row++) {
+    for (var col = -1; col <= cols; col++) {
+      final i = row * 11 + col + 1;
+      final c = Offset((col + (row.isEven ? .5 : 1)) * w, row * h);
+      final far = (c - s.center(Offset.zero)).distance / reach;
+      final k = _part(t, far * .42 + _rnd(i, 19) * .1, .44);
+      if (k <= 0) continue;
+      // Pontas tortas que se acertam quando as manchas encostam.
+      p.addPath(
+        _around(
+          c + Offset(_rnd(i, 21) - .5, _rnd(i, 22) - .5) * w * .55 * (1 - k),
+          6,
+          (v) =>
+              w * .74 * (.35 + .65 * k) * math.min(1, k * 5) *
+              (1 - .62 * (1 - k) * _rnd(i * 7 + (v * 6).round(), 20)),
+          turn: (_rnd(i, 23) - .5) * 1.6 * (1 - k),
+        ),
+        Offset.zero,
+      );
+    }
+  }
+  return p;
+}
+
+/// Vinil: os sulcos do disco se preenchem, de dentro para fora.
+Path _grooves(Size s, double t) {
+  final p = Path()..fillType = PathFillType.evenOdd;
+  final c = s.center(Offset.zero);
+  const n = 9;
+  final step = _diag(s) * .53 / n;
+  for (var i = 0; i < n; i++) {
+    final k = _part(t, i / n * .5, .46);
+    if (k <= 0) continue;
+    final outer = (i + 1) * step;
+    p.addOval(Rect.fromCircle(center: c, radius: outer));
+    final inner = outer - step * k;
+    if (inner > .5) p.addOval(Rect.fromCircle(center: c, radius: inner));
+  }
+  return p;
+}
+
+/// Mapa do Tesouro: o pergaminho se desenrola do meio.
+Path _scroll(Size s, double t) => Path()
+  ..addRect(Rect.fromCenter(
+    center: s.center(Offset.zero),
+    width: (s.width + 70) * t,
+    height: t == 0 ? 0 : s.height + 10,
+  ));
+
+void _paintRollers(Canvas canvas, Size s, double t) {
+  if (t <= 0 || t >= 1) return;
+  final half = (s.width + 70) * t / 2;
+  // O rolo afina conforme o papel sai dele.
+  final w = 38 - 18 * t;
+  for (final side in [-1.0, 1.0]) {
+    final box = Rect.fromCenter(
+      center: Offset(s.width / 2 + side * half, s.height / 2),
+      width: w,
+      height: s.height + 10,
+    );
+    canvas.drawRect(
+      box,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [
+            Color(0xFF9C7440), Color(0xFFF3E1B6), //
+            Color(0xFFD9BC82), Color(0xFF8A6334),
+          ],
+          stops: [0, .35, .7, 1],
+        ).createShader(box),
+    );
+    final edge = Paint()
+      ..color = const Color(0xFF6B4A24)
+      ..strokeWidth = 1.6;
+    canvas
+      ..drawLine(box.topLeft, box.bottomLeft, edge)
+      ..drawLine(box.topRight, box.bottomRight, edge);
+  }
+}
+
+/// Origami: o papel se desdobra em triângulos.
+Path _unfold(Size s, double t) {
+  final p = Path();
+  const cols = 4;
+  final side = s.width / cols;
+  final rows = (s.height / side).ceil();
+  for (var row = 0; row < rows; row++) {
+    for (var col = 0; col < cols; col++) {
+      final x = col * side, y = row * side;
+      final order = (row / rows + col / cols) / 2;
+      for (var half = 0; half < 2; half++) {
+        final k = Curves.easeOut
+            .transform(_part(t, order * .5 + half * .1, .38));
+        if (k <= 0) continue;
+        final len = side * k + .8;
+        // Cada metade abre a partir do canto reto dela.
+        p.addPolygon(
+          half == 0
+              ? [Offset(x, y), Offset(x + len, y), Offset(x, y + len)]
+              : [
+                  Offset(x + side, y + side),
+                  Offset(x + side - len, y + side),
+                  Offset(x + side, y + side - len),
+                ],
+          true,
+        );
+      }
+    }
+  }
+  return p;
+}
 
 /// Praia: a onda vem, recua um pouco e cobre a areia.
 Path _shore(Size s, double t) {
@@ -671,7 +921,14 @@ class _RevealEdge extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final t = animation.value;
-    if (t <= 0 || t >= 1 || reveal.edge == 0) return;
+    if (t <= 0 || t >= 1) return;
+    if (reveal.front != null) {
+      canvas.save();
+      canvas.clipRect(Offset.zero & size);
+      reveal.front!(canvas, size, t);
+      canvas.restore();
+    }
+    if (reveal.edge == 0) return;
     // O contorno some antes de encostar nas bordas da tela.
     final alpha = ((1 - t) * 2.6).clamp(0.0, 1.0);
     final path = reveal.shape(size, t);
@@ -742,7 +999,14 @@ class NotoPageRoute<T> extends MaterialPageRoute<T> {
 
 /// Ligada ao tema: toda tela do app passa por aqui.
 class NotoPageTransitions extends PageTransitionsBuilder {
-  const NotoPageTransitions({required this.themed, required this.still});
+  const NotoPageTransitions({
+    required this.themed,
+    required this.still,
+    this.milliseconds = 480,
+  });
+
+  /// Duração da transição do tema em uso.
+  final int milliseconds;
 
   /// Transição do tema; desligada, a tela só cresce de leve e aparece.
   final bool themed;
@@ -753,12 +1017,12 @@ class NotoPageTransitions extends PageTransitionsBuilder {
   @override
   Duration get transitionDuration => still
       ? Duration.zero
-      : Duration(milliseconds: themed ? 480 : 280);
+      : Duration(milliseconds: themed ? milliseconds : 280);
 
   @override
   Duration get reverseTransitionDuration => still
       ? Duration.zero
-      : Duration(milliseconds: themed ? 320 : 200);
+      : Duration(milliseconds: themed ? milliseconds * 2 ~/ 3 : 200);
 
   @override
   Widget buildTransitions<T>(

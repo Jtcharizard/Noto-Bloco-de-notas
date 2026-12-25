@@ -23,22 +23,30 @@ OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Praia' ||
       'Aurora Boreal' ||
       'Lavanda' ||
-      'Festa Junina' =>
+      'Festa Junina' ||
+      'Vinil' =>
         OpeningLetters.wave,
       'Chuva' ||
       'Inverno' ||
       'Outono' ||
       'Sakura' ||
       'Pixelada' ||
-      'Gelo' =>
+      'Gelo' ||
+      'Origami' =>
         OpeningLetters.drop,
       'Bolha' ||
       'Chiclete' ||
       'Limão' ||
       'Pântano' ||
-      'Jardim' =>
+      'Jardim' ||
+      'Cogumelos' =>
         OpeningLetters.pop,
-      'Brutalista' || 'Caderno' || 'Grafite' || 'Deserto' =>
+      'Brutalista' ||
+      'Caderno' ||
+      'Grafite' ||
+      'Deserto' ||
+      'Savana' ||
+      'Mapa do Tesouro' =>
         OpeningLetters.slide,
       _ => OpeningLetters.rise,
     };
@@ -233,6 +241,7 @@ class OpeningPainter extends CustomPainter {
       }
     }
     canvas.restore();
+    reveal?.front?.call(canvas, size, Curves.easeInOutCubic.transform(out));
   }
 
   void _scene(Canvas canvas, Size size, double t) {

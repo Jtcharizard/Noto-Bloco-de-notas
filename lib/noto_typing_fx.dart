@@ -137,6 +137,21 @@ enum WritingFxShape {
 
   /// Borboleta batendo as asas, para o Jardim.
   butterfly,
+
+  /// Cogumelo brotando, para a skin Cogumelos.
+  mushroom,
+
+  /// Pegadas, para a Savana.
+  paw,
+
+  /// Disco girando com uma nota, para o Vinil.
+  record,
+
+  /// Rota pontilhada até o X, para o Mapa do Tesouro.
+  route,
+
+  /// Aviãozinho de papel, para o Origami.
+  paperPlane,
 }
 
 class WritingFxStyle {
@@ -422,6 +437,37 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
         accent,
         second: const Color(0xFFFF922B),
       );
+    case 'Cogumelos':
+      return WritingFxStyle(
+        WritingFxShape.mushroom,
+        accent,
+        second: const Color(0xFFFF7EB6),
+        glow: 8,
+      );
+    case 'Savana':
+      return WritingFxStyle(
+        WritingFxShape.paw,
+        accent,
+        second: const Color(0xFFFFE9A8),
+      );
+    case 'Vinil':
+      return WritingFxStyle(
+        WritingFxShape.record,
+        accent,
+        second: const Color(0xFF6FC3C0),
+      );
+    case 'Mapa do Tesouro':
+      return WritingFxStyle(
+        WritingFxShape.route,
+        accent,
+        second: const Color(0xFF6B4526),
+      );
+    case 'Origami':
+      return WritingFxStyle(
+        WritingFxShape.paperPlane,
+        accent,
+        second: const Color(0xFF7C96CB),
+      );
     case 'Pôr do Sol':
       return WritingFxStyle(
         WritingFxShape.sunset,
@@ -701,6 +747,16 @@ class _WritingFxPainter extends CustomPainter {
         _pennant(canvas, s, grow, alpha);
       case WritingFxShape.butterfly:
         _butterfly(canvas, s, grow, alpha);
+      case WritingFxShape.mushroom:
+        _mushroom(canvas, s, grow, alpha);
+      case WritingFxShape.paw:
+        _paw(canvas, s, grow, alpha);
+      case WritingFxShape.record:
+        _record(canvas, s, grow, alpha);
+      case WritingFxShape.route:
+        _route(canvas, s, grow, alpha);
+      case WritingFxShape.paperPlane:
+        _paperPlane(canvas, s, grow, alpha);
     }
     canvas.restore();
   }
@@ -1624,6 +1680,114 @@ class _WritingFxPainter extends CustomPainter {
         _solid(style.second!, alpha),
       );
     }
+  }
+
+  /// Cogumelo: o pé sobe e o chapéu abre, com um brilho atrás.
+  void _mushroom(Canvas canvas, double s, double grow, double alpha) {
+    final base = 12 * s, x = 7 * s, h = 7 * s * grow, r = 5.6 * s * grow;
+    canvas.drawCircle(
+      Offset(x, base - h),
+      r * 1.3,
+      _solid(style.main, alpha * .25)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, style.glow * s),
+    );
+    canvas.drawLine(
+      Offset(x, base),
+      Offset(x, base - h),
+      _paint(const Color(0xFFE9E2CF), 2.6 * s, alpha),
+    );
+    canvas.drawArc(
+      Rect.fromCircle(center: Offset(x, base - h), radius: r),
+      math.pi,
+      math.pi,
+      true,
+      _solid(style.main, alpha),
+    );
+    for (final dx in [-.45, .4]) {
+      canvas.drawCircle(Offset(x + dx * r, base - h - r * .42), r * .17,
+          _solid(style.second!, alpha));
+    }
+  }
+
+  /// Pegadas: uma, depois a outra, andando com a escrita.
+  void _paw(Canvas canvas, double s, double grow, double alpha) {
+    for (var i = 0; i < 2; i++) {
+      final k = ((grow - i * .4) / .5).clamp(0.0, 1.0);
+      if (k <= 0) continue;
+      final o = Offset((5 + i * 10) * s, (9 - i * 4) * s);
+      final paint = _solid(i == 0 ? style.main : style.second!, alpha * k);
+      canvas.drawOval(
+          Rect.fromCenter(center: o, width: 5.4 * s, height: 4.4 * s), paint);
+      for (var t = 0; t < 4; t++) {
+        final v = -2.6 + t * .69;
+        canvas.drawCircle(
+          o + Offset(math.cos(v) * 4 * s, math.sin(v) * 4.2 * s),
+          1.15 * s,
+          paint,
+        );
+      }
+    }
+  }
+
+  /// Disco: gira enquanto uma notinha sobe.
+  void _record(Canvas canvas, double s, double grow, double alpha) {
+    final o = Offset(6 * s, 6 * s), r = 5.6 * s * (.4 + .6 * grow);
+    canvas.drawCircle(o, r, _solid(const Color(0xFF15111F), alpha));
+    canvas.drawCircle(o, r * .72, _paint(style.second!, .8 * s, alpha * .7));
+    canvas.drawCircle(o, r * .38, _solid(style.main, alpha));
+    final v = t * math.pi * 4;
+    canvas.drawCircle(o + Offset(math.cos(v), math.sin(v)) * r * .72, .9 * s,
+        _solid(Colors.white, alpha));
+    final n = Offset(16 * s, (9 - 9 * grow) * s);
+    canvas.drawOval(Rect.fromCenter(center: n, width: 3.6 * s, height: 2.8 * s),
+        _solid(style.main, alpha));
+    canvas.drawLine(n.translate(1.6 * s, 0), n.translate(1.6 * s, -6 * s),
+        _paint(style.main, .9 * s, alpha));
+  }
+
+  /// Rota: os pontos aparecem e o X fecha no fim.
+  void _route(Canvas canvas, double s, double grow, double alpha) {
+    for (var i = 0; i < 5; i++) {
+      if (grow < i * .14) break;
+      canvas.drawCircle(
+        Offset((1 + i * 3.6) * s, (9 + math.sin(i * 1.3) * 2.4) * s),
+        .95 * s,
+        _solid(style.second!, alpha),
+      );
+    }
+    final k = ((grow - .6) / .4).clamp(0.0, 1.0);
+    if (k <= 0) return;
+    final x = Offset(21 * s, 7 * s), d = 3.4 * s * k;
+    final ink = _paint(style.main, 2 * s, alpha);
+    canvas.drawLine(x.translate(-d, -d), x.translate(d, d), ink);
+    canvas.drawLine(x.translate(d, -d), x.translate(-d, d), ink);
+  }
+
+  /// Aviãozinho de papel: decola e deixa um rastro.
+  void _paperPlane(Canvas canvas, double s, double grow, double alpha) {
+    final o = Offset((2 + 15 * grow) * s, (10 - 9 * grow) * s);
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, 11 * s)
+        ..quadraticBezierTo(o.dx * .6, 12 * s, o.dx, o.dy + 2 * s),
+      _paint(style.second!, 1 * s, alpha * .6),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(o.dx + 7 * s, o.dy - 4 * s)
+        ..lineTo(o.dx - 4 * s, o.dy)
+        ..lineTo(o.dx, o.dy + 2 * s)
+        ..close(),
+      _solid(style.main, alpha),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(o.dx + 7 * s, o.dy - 4 * s)
+        ..lineTo(o.dx, o.dy + 2 * s)
+        ..lineTo(o.dx + 3 * s, o.dy + 4.4 * s)
+        ..close(),
+      _solid(style.second!, alpha),
+    );
   }
 
   /// Cacto: tronco subindo com dois braços e a areia embaixo.

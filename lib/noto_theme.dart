@@ -188,6 +188,7 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
           platform: NotoPageTransitions(
             themed: store.themeTransitions,
             still: store.reduceMotion,
+            milliseconds: revealFor(skin)?.milliseconds ?? 280,
           ),
       },
     ),
