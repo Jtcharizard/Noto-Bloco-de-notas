@@ -16,6 +16,7 @@ import 'noto_models.dart';
 import 'noto_rich_editor.dart';
 import 'noto_skins.dart';
 import 'noto_smart.dart';
+import 'noto_rhythm.dart';
 
 final notifications = FlutterLocalNotificationsPlugin();
 
@@ -297,6 +298,22 @@ class AppStore extends ChangeNotifier {
 
   /// Mostra a barra Arquivadas · Lixeira · Pastas · Tags no topo.
   bool showShortcutsBar = true;
+
+  /// Palavras novas escritas em cada dia (4.15): 'aaaa-mm-dd' -> total.
+  final Map<String, int> activity = {};
+
+  /// Meta de palavras por dia (0 = sem meta).
+  int dailyGoal = 0;
+
+  /// Buscas guardadas com nome: texto e filtros, prontos para repetir.
+  final List<Map<String, dynamic>> savedSearches = [];
+
+  /// Anota o que foi escrito hoje. Apagar texto não desconta.
+  void _countWriting(String before, String after) {
+    final today = dayKey(DateTime.now());
+    final added = countWords(after) - countWords(before);
+    activity[today] = (activity[today] ?? 0) + (added > 0 ? added : 0);
+  }
 
   /// Últimas buscas feitas (mais recente primeiro).
   final List<String> recentSearches = [];
@@ -674,6 +691,9 @@ class AppStore extends ChangeNotifier {
     recentSearches
       ..clear()
       ..addAll(prefs.getStringList('recentSearches') ?? const []);
+    dailyGoal = (prefs.getInt('dailyGoal') ?? 0).clamp(0, 100000).toInt();
+    readActivity(_jsonOr(prefs.getString('activity')));
+    readSavedSearches(_jsonOr(prefs.getString('savedSearches')));
     vaultLockSeconds = (prefs.getInt('vaultLockSeconds') ?? 30).clamp(0, 3600).toInt();
     pinnedNotificationNoteId = prefs.getString('pinnedNotificationNoteId');
     await prefs.remove('homeShowPulse');
@@ -910,6 +930,9 @@ class AppStore extends ChangeNotifier {
     await prefs.setInt('newNoteColor', newNoteColor);
     await prefs.setBool('showShortcutsBar', showShortcutsBar);
     await prefs.setStringList('recentSearches', recentSearches);
+    await prefs.setInt('dailyGoal', dailyGoal);
+    await prefs.setString('activity', jsonEncode(activity));
+    await prefs.setString('savedSearches', jsonEncode(savedSearches));
     await prefs.setInt('vaultLockSeconds', vaultLockSeconds);
     if (pinnedNotificationNoteId == null) {
       await prefs.remove('pinnedNotificationNoteId');
@@ -932,9 +955,52 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  static Object? _jsonOr(String? raw) {
+    if (raw == null) return null;
+    try {
+      return jsonDecode(raw);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Lê os dias escritos (das preferências ou de um backup), ignorando o que
+  /// vier estragado. Com o mesmo dia nos dois, vale o maior.
+  void readActivity(Object? raw) {
+    if (raw is! Map) return;
+    raw.forEach((key, value) {
+      if (value is! num || DateTime.tryParse('$key') == null) return;
+      final words = value.toInt();
+      if (words >= (activity['$key'] ?? 0)) activity['$key'] = words;
+    });
+  }
+
+  void readSavedSearches(Object? raw) {
+    if (raw is! List) return;
+    for (final item in raw) {
+      if (item is! Map || item['name'] is! String) continue;
+      saveSearch(Map<String, dynamic>.from(item));
+    }
+  }
+
+  /// Guarda uma busca; outra com o mesmo nome é trocada.
+  void saveSearch(Map<String, dynamic> search) {
+    savedSearches
+      ..removeWhere((item) => item['name'] == search['name'])
+      ..add(search);
+  }
+
   void _captureRevisions() {
     for (final note in notes) {
       final previous = _savedContent[note.id];
+      if (previous == null) {
+        // Nota que nasceu agora; as importadas trazem a data original.
+        if (DateTime.now().difference(note.createdAt).inMinutes < 5) {
+          _countWriting('', note.body);
+        }
+      } else if (previous.body != note.body) {
+        _countWriting(previous.body, note.body);
+      }
       if (previous != null &&
           (previous.title != note.title ||
               previous.body != note.body ||

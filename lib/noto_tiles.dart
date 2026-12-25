@@ -478,6 +478,32 @@ class NotoSheetBody extends StatelessWidget {
       );
 }
 
+/// Campo de busca: fundo cheio e cantos da skin, para dar para ler por cima
+/// das cenas animadas.
+InputDecoration notoSearchDecoration(
+  BuildContext context, {
+  required String hint,
+  Widget? prefix,
+  Widget? suffix,
+}) {
+  final cs = Theme.of(context).colorScheme;
+  OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+        borderRadius: skinRadiusFor(NotoSkinTheme.of(context), 16),
+        borderSide: BorderSide(color: color, width: width),
+      );
+  return InputDecoration(
+    hintText: hint,
+    filled: true,
+    fillColor: notoButtonFill(cs),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+    prefixIcon: prefix,
+    suffixIcon: suffix,
+    border: border(notoButtonLine(cs), 1),
+    enabledBorder: border(notoButtonLine(cs), 1),
+    focusedBorder: border(cs.primary, 1.6),
+  );
+}
+
 /// Item dos menus que abrem nos três pontinhos.
 PopupMenuItem<T> notoMenuItem<T>({
   required T value,

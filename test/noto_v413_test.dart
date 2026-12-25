@@ -48,7 +48,7 @@ void main() {
   test('todo tema tem uma transição só dele', () {
     final names = {for (final s in NotoSkin.all) s.name};
     expect(notoReveals.keys.toSet(), names.difference({'Neutra'}));
-    expect({for (final r in notoReveals.values) r.shape}, hasLength(46));
+    expect({for (final r in notoReveals.values) r.shape}, hasLength(56));
   });
 
   test('a transição começa vazia, só cresce e fecha a tela', () {

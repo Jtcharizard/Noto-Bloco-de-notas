@@ -571,6 +571,9 @@ Future<Map<String, dynamic>> buildBackupData(AppStore store) async {
       'themeTransitions': store.themeTransitions,
       'openingAnimation': store.openingAnimation,
       'newNoteColor': store.newNoteColor,
+      'dailyGoal': store.dailyGoal,
+      'activity': store.activity,
+      'savedSearches': store.savedSearches,
       'showShortcutsBar': store.showShortcutsBar,
       // Só o resumo da senha, nunca a senha: o cofre continua funcionando
       // ao restaurar em outro celular.
@@ -832,6 +835,10 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
     }
     store.widgetStyle = pick<num>('widgetStyle', store.widgetStyle).toInt();
     store.celebrate = pick('celebrate', store.celebrate);
+    store.dailyGoal =
+        pick<num>('dailyGoal', store.dailyGoal).toInt().clamp(0, 100000).toInt();
+    store.readActivity(settings['activity']);
+    store.readSavedSearches(settings['savedSearches']);
     store.livingBackground = pick('livingBackground', store.livingBackground);
     store.writingFx = pick('writingFx', store.writingFx);
     store.mascotEnabled = pick('mascotEnabled', store.mascotEnabled);

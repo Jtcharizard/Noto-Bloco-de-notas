@@ -109,6 +109,24 @@ const notoPets = <String, NotoPet>{
       seconds: 2.2),
   'Zen': NotoPet('Tartaruga', 'medita e levita com as pedrinhas', _turtle,
       seconds: 2.8),
+  'Gatinhos': NotoPet('Gatinho laranja', 'se esconde na caixa e pula fora',
+      _boxCat, seconds: 2.4),
+  'Sorveteria': NotoPet('Vaquinha', 'lambe o sorvete', _cow, seconds: 2),
+  'Laboratório': NotoPet('Axolote', 'mistura a poção e muda de cor', _axolotl,
+      seconds: 2.4),
+  'Arco-íris': NotoPet('Unicórnio', 'empina e solta um arco-íris', _unicorn,
+      seconds: 2),
+  'Cinema': NotoPet('Suricato', 'joga pipoca para o alto', _meerkat,
+      seconds: 2.2),
+  'Fazenda': NotoPet('Ovelhinha', 'estufa a lã e sai flutuando', _sheep,
+      seconds: 2.4),
+  'Abissal': NotoPet('Peixe-lanterna', 'acende a luz no escuro', _angler,
+      floats: true, seconds: 2.2),
+  'Acampamento': NotoPet('Ursinho', 'assa um marshmallow', _bear,
+      seconds: 2.4),
+  'Estádio': NotoPet('Canguru', 'faz embaixadinhas', _kangaroo, seconds: 2.4),
+  'Padaria': NotoPet('Hipopótamo', 'vira a panqueca no ar', _hippo,
+      seconds: 2),
 };
 
 const _tau = math.pi * 2;
@@ -3018,4 +3036,624 @@ void _turtle(PetPen p) {
   for (var i = 0; i < 3; i++) {
     pebble(i, true);
   }
+}
+
+/// Gatinhos: gatinho laranja que não resiste a uma caixa.
+void _boxCat(PetPen p) {
+  const fur = Color(0xFFF5A54A), dark = Color(0xFFD9772B);
+  const light = Color(0xFFFFF1DC), pink = Color(0xFFFF9FA8);
+  const card = Color(0xFFD9A066), shade = Color(0xFFB97F48);
+  // Some na caixa, deixa só as orelhas, e volta num pulo.
+  final out = p.playing && p.a > .62 ? math.sin((p.a - .62) / .38 * math.pi) : 0.0;
+  final hide = p.playing ? (p.a < .62 ? (p.a / .14).clamp(0.0, 1.0) : (1 - (p.a - .62) / .1).clamp(0.0, 1.0)) : 0.0;
+  final peek = hide * (1 - .32 * math.max(0, math.sin(p.a * _tau * 2.4)));
+  // Fundo da caixa, atrás do gato.
+  p.poly([13, 40, 51, 40, 48, 46, 16, 46], shade);
+  p.canvas.save();
+  p.canvas.clipRect(const Rect.fromLTRB(-10, -40, 74, 47));
+  p.around(32, 46, () {
+    final wag = p.sway(2.6) * 4 + p.sway(9) * 3 * p.energy;
+    if (hide < .4) {
+      p.tube(
+        Path()
+          ..moveTo(44, 46)
+          ..quadraticBezierTo(56, 40, 53 + wag, 24),
+        dark,
+        5,
+      );
+    }
+    p.oval(32, 44, 24, 26, fur);
+    p.oval(32, 46, 13, 20, light, edge: null);
+    p.head(() {
+      for (final s in [-1.0, 1.0]) {
+        final flick = s > 0 ? p.sway(5).clamp(.9, 1.0) * 3 - 2.7 : 0.0;
+        p.poly([32 + s * 14, 25, 32 + s * (13 + flick), 7, 32 + s * 3, 15], fur);
+        p.poly([32 + s * 11.6, 20, 32 + s * (11.4 + flick), 11.5, 32 + s * 6, 15.6], pink,
+            edge: null);
+      }
+      p.oval(32, 25, 30, 24, fur);
+      // Listras de tigrinho.
+      for (final (x, h) in [(-4.5, 4.0), (0.0, 5.5), (4.5, 4.0)]) {
+        p.line(32 + x, 14.4, 32 + x * .8, 14.4 + h, dark, 2);
+      }
+      for (final s in [-1.0, 1.0]) {
+        p.line(32 + s * 14, 26, 32 + s * 10.5, 26.4, dark, 1.8);
+        p.line(32 + s * 13.4, 30, 32 + s * 10.5, 29.6, dark, 1.8);
+      }
+      p.oval(28.6, 31, 8, 6, light, edge: null);
+      p.oval(35.4, 31, 8, 6, light, edge: null);
+      p.eyes(25.5, 38.5, 25, 2.7);
+      p.poly([30.4, 28.2, 33.6, 28.2, 32, 30], pink, edge: null);
+      p.mouth(32, 31, 5);
+      p.cheeks(22, 42, 29.5, const Color(0xFFFF8E8E));
+      for (final s in [-1.0, 1.0]) {
+        p.line(32 + s * 9, 30.6, 32 + s * 18, 29.4, _ink.withValues(alpha: .55), .9);
+        p.line(32 + s * 9, 32.4, 32 + s * 17.6, 33.2, _ink.withValues(alpha: .55), .9);
+      }
+    });
+  }, dy: peek * 31 - out * 9, sx: 1 + hide * .02, sy: 1 + out * .06);
+  p.canvas.restore();
+  // Frente da caixa, com abas e um coração.
+  final shake = math.sin(p.a * _tau * 8) * .035 * hide;
+  p.around(32, 58, () {
+    p.poly([12, 44, 52, 44, 49, 59, 15, 59], card);
+    p.poly([12, 44, 4, 49, 8, 52, 15, 47], shade);
+    p.poly([52, 44, 60, 49, 56, 52, 49, 47], shade);
+    p.shape(
+      Path()
+        ..moveTo(32, 56)
+        ..cubicTo(24, 51, 28, 46.5, 32, 50)
+        ..cubicTo(36, 46.5, 40, 51, 32, 56)
+        ..close(),
+      const Color(0xFFD9697F),
+      edge: null,
+    );
+  }, angle: shake);
+  // Patinhas na borda quando ele está fora.
+  if (hide < .5) {
+    p.oval(23, 44, 7.5, 5.5, light);
+    p.oval(41, 44, 7.5, 5.5, light);
+  }
+}
+
+/// Sorveteria: vaquinha com casquinha.
+void _cow(PetPen p) {
+  const white = Color(0xFFFFFCF6), spot = Color(0xFF6B4A3E);
+  const pink = Color(0xFFFFB3BF), horn = Color(0xFFF2DDB4);
+  final lick = p.hold;
+  p.tube(
+    Path()
+      ..moveTo(21, 50)
+      ..quadraticBezierTo(9, 48, 9 + p.sway(3) * 3, 38),
+    white,
+    2.4,
+  );
+  p.oval(9 + p.sway(3) * 3, 36, 5, 6, spot);
+  p.torso(white, const Color(0xFFFFE3E0), w: 25);
+  p.oval(24, 45, 7, 8, spot, edge: null);
+  p.arm(23, 45, .3, white, 9);
+  final near = Offset(52 - lick * 4, 43 - lick * 6);
+  void cone() => p.around(near.dx, near.dy, () {
+        p.poly([near.dx - 5, near.dy, near.dx + 5, near.dy, near.dx, near.dy + 13],
+            const Color(0xFFE2A65A));
+        p.oval(near.dx, near.dy - 3, 12, 10, const Color(0xFFFF9EC0));
+        // A bola de cima diminui a cada lambida e volta no fim.
+        final k = 1 - .3 * lick * (.5 + .5 * math.sin(p.a * _tau * 3));
+        p.oval(near.dx, near.dy - 9.5, 10 * k, 9 * k, const Color(0xFF9BDCC4));
+        p.oval(near.dx, near.dy - 14.5 * (.4 + .6 * k), 3.4, 3.4, const Color(0xFFE23B4E));
+      }, angle: -.12 - lick * .2);
+  p.head(() {
+    for (final s in [-1.0, 1.0]) {
+      p.poly([32 + s * 7, 14, 32 + s * 12, 6, 32 + s * 13, 16], horn);
+      p.oval(32 + s * 17, 20, 11, 7, s < 0 ? spot : white, angle: s * .3);
+      p.oval(32 + s * 17, 20.4, 6, 3.4, pink, edge: null, angle: s * .3);
+    }
+    p.oval(32, 24, 28, 25, white);
+    p.shape(
+      Path()
+        ..moveTo(20, 17)
+        ..quadraticBezierTo(23, 11.6, 30, 12)
+        ..quadraticBezierTo(31, 22, 25, 27)
+        ..quadraticBezierTo(18, 26, 20, 17),
+      spot,
+      edge: null,
+    );
+    p.eyes(25.5, 38.5, 22.5, 2.5);
+    p.oval(32, 31.5, 21, 12, pink);
+    p.oval(28, 30.5, 2, 2.6, const Color(0xFFB4697A), edge: null);
+    p.oval(36, 30.5, 2, 2.6, const Color(0xFFB4697A), edge: null);
+    if (lick > .3) {
+      final reach = 4 + 3 * math.sin(p.a * _tau * 3).abs();
+      p.shape(
+        Path()
+          ..moveTo(35, 34.4)
+          ..quadraticBezierTo(39 + reach, 33, 40 + reach, 30.5)
+          ..quadraticBezierTo(43 + reach, 35, 35.5, 37)
+          ..close(),
+        const Color(0xFFFF7E92),
+      );
+    } else {
+      p.mouth(32, 33.4, 5);
+    }
+    p.cheeks(21, 43, 28, const Color(0xFFFF9B8A));
+  }, angle: lick * .09);
+  cone();
+  p.arm(42, 45, .8 + lick * .4, white, 10);
+}
+
+/// Laboratório: axolote cientista que muda de cor com a poção.
+void _axolotl(PetPen p) {
+  const rose = Color(0xFFFFB6CB), gill = Color(0xFFFF6F9C);
+  const coat = Color(0xFFF6FAFB);
+  const potion = [Color(0xFFB4F04C), Color(0xFF6FD3FF), Color(0xFFB79CF0), Color(0xFFFFC76B)];
+  final turn = p.a * 4;
+  final mix = Color.lerp(potion[turn.floor() % 4], potion[(turn.floor() + 1) % 4], turn % 1)!;
+  final skin = Color.lerp(rose, mix, p.hold * .75)!;
+  final frill = Color.lerp(gill, Color.lerp(mix, _ink, .25), p.hold * .75)!;
+  p.tube(
+    Path()
+      ..moveTo(40, 54)
+      ..quadraticBezierTo(54, 57, 56, 46 + p.sway(3) * 3),
+    skin,
+    6,
+  );
+  p.torso(coat, const Color(0xFFE3ECEF), w: 24);
+  p.line(32, 41, 32, 56, const Color(0xFF9FB4BC), 1.2);
+  p.oval(35, 46, 1.6, 1.6, const Color(0xFF9FB4BC), edge: null);
+  p.oval(35, 51, 1.6, 1.6, const Color(0xFF9FB4BC), edge: null);
+  p.arm(42, 45, .5, coat, 8);
+  p.head(() {
+    // Brânquias de pluma, três de cada lado.
+    for (final s in [-1.0, 1.0]) {
+      for (var i = 0; i < 3; i++) {
+        final sway = p.sway(2.4 + i * .3, i * 1.0) * 1.6;
+        final x = 32 + s * 14, y = 18.0 + i * 6;
+        final ex = x + s * (11 - i * .8), ey = y - 7 + i * 5 + sway;
+        p.tube(
+          Path()
+            ..moveTo(x, y)
+            ..quadraticBezierTo(x + s * 6, y - 1, ex, ey),
+          frill,
+          3.2,
+        );
+      }
+    }
+    p.oval(32, 24, 33, 24, skin);
+    p.eyes(21.5, 42.5, 24, 2.3);
+    p.line(28.6, 29.2, 35.4, 29.2, _ink, 1.4);
+    p.mouth(32, 29, 6);
+    p.cheeks(20, 44, 29, gill);
+    // Óculos de proteção na testa; descem na hora de misturar.
+    p.around(32, 14, () {
+      p.line(17, 15, 47, 15, const Color(0xFF38424C), 2.6);
+      for (final x in [25.5, 38.5]) {
+        p.oval(x, 14.5, 11, 9.5, const Color(0xFFBDEBFA));
+        p.line(x - 2.6, 16, x + 1, 12.4, _white, 1.4);
+      }
+    }, dy: p.hold * 8.5, sx: 1 + p.hold * .15);
+  });
+  // Frasco na mão, balançando.
+  final o = Offset(17, 47 - p.hold * 3);
+  p.arm(24, 45, .9 + p.hold * .4, coat, 8);
+  p.around(o.dx, o.dy, () {
+    final glass = Path()
+      ..moveTo(o.dx - 2.4, o.dy - 9)
+      ..lineTo(o.dx - 2.4, o.dy - 4)
+      ..lineTo(o.dx - 7.5, o.dy + 6)
+      ..quadraticBezierTo(o.dx - 7.5, o.dy + 8.5, o.dx - 5, o.dy + 8.5)
+      ..lineTo(o.dx + 5, o.dy + 8.5)
+      ..quadraticBezierTo(o.dx + 7.5, o.dy + 8.5, o.dx + 7.5, o.dy + 6)
+      ..lineTo(o.dx + 2.4, o.dy - 4)
+      ..lineTo(o.dx + 2.4, o.dy - 9)
+      ..close();
+    p.shape(glass, const Color(0xFFE6F7F6));
+    p.canvas.save();
+    p.canvas.clipPath(glass);
+    p.canvas.drawRect(Rect.fromLTRB(o.dx - 9, o.dy + 1, o.dx + 9, o.dy + 9), p.fill(mix));
+    p.canvas.restore();
+    p.shape(glass, const Color(0x00000000));
+  }, angle: math.sin(p.a * _tau * 5) * .3 * p.hold);
+  if (p.hold > .2) {
+    for (var i = 0; i < 4; i++) {
+      final k = (p.a * 2.5 + i / 4) % 1;
+      p.oval(o.dx + math.sin(k * 7 + i) * 4, o.dy - 10 - k * 24, 3 + k * 6, 3 + k * 6,
+          mix.withValues(alpha: (1 - k) * .9), edge: null);
+    }
+  }
+}
+
+/// Arco-íris: unicórnio que empina.
+void _unicorn(PetPen p) {
+  const coat = Color(0xFFFFFFFF), soft = Color(0xFFF1E6FF);
+  const mane = [Color(0xFFFF8FB5), Color(0xFFB79CF0), Color(0xFF7CC4F5)];
+  const bows = [
+    Color(0xFFFF7A85), Color(0xFFFFB05C), Color(0xFFFFE07A), //
+    Color(0xFF8FDE9A), Color(0xFF7CC4F5), Color(0xFFB79CF0),
+  ];
+  final rear = p.hold;
+  // O arco-íris nasce atrás dele.
+  if (rear > .02) {
+    for (var i = 0; i < 6; i++) {
+      p.canvas.drawArc(
+        Rect.fromCircle(center: const Offset(32, 50), radius: 30 - i * 2.3),
+        math.pi,
+        math.pi * (p.a * 2.4).clamp(0.0, 1.0),
+        false,
+        p.stroke(bows[i].withValues(alpha: rear), 2.6),
+      );
+    }
+  }
+  p.around(24, 58, () {
+    final wag = p.sway(2.4) * 3;
+    for (var i = 0; i < 3; i++) {
+      p.tube(
+        Path()
+          ..moveTo(19, 42)
+          ..quadraticBezierTo(8 - i * 1.0, 40 + i * 4, 9 + i * 2.5 + wag, 53 - i * 1.5),
+        mane[i],
+        3.4,
+      );
+    }
+    for (final (x, lift) in [(22.0, 0.0), (28.0, 0.0), (36.0, 1.0), (41.0, .7)]) {
+      p.around(x, 48, () {
+        p.box(x - 2.8, 46, 5.6, 12, 2.4, coat);
+        p.box(x - 2.8, 55, 5.6, 3.6, 1.4, mane[1]);
+      }, angle: -lift * rear * (.8 + .25 * math.sin(p.a * _tau * 5)));
+    }
+    p.oval(31, 43, 29, 18, coat);
+    p.oval(31, 47, 18, 8, soft, edge: null);
+    p.around(40, 38, () {
+      p.poly([44, 11, 49, -1, 50, 12], const Color(0xFFFFD166));
+      p.line(45.4, 8, 49.6, 6.6, const Color(0xFFD99A2B), 1);
+      p.poly([36, 15, 35, 6, 42, 12], coat);
+      p.poly([37.4, 13, 37, 8.6, 40.4, 11.8], mane[0], edge: null);
+      p.oval(44, 23, 26, 23, coat);
+      p.oval(53, 28, 13, 11, soft);
+      p.oval(56, 27, 1.6, 2, const Color(0xFF8D7BD6), edge: null);
+      p.eye(46, 22, 2.9);
+      p.mouth(52, 31, 4);
+      p.cheeks(41, 41, 27.5, const Color(0xFFFF9EC0));
+      for (var i = 0; i < 4; i++) {
+        p.oval(40 - i * 2.8, 12.5 + i * 6.5, 11, 10.5, mane[i % 3]);
+      }
+      p.oval(44, 12.5, 9, 7, mane[0]);
+    }, angle: p.sway(2) * .03 - p.sleep * -.06);
+  }, angle: -rear * .22, sx: .88, sy: .88);
+  if (rear > .3) {
+    for (var i = 0; i < 4; i++) {
+      final k = (p.a * 2 + i / 4) % 1;
+      p.star(8 + i * 16 + math.sin(k * 5) * 2, 22 - k * 18, 2.6,
+          bows[i].withValues(alpha: 1 - k));
+    }
+  }
+}
+
+/// Cinema: suricato de óculos 3D com um baldão de pipoca.
+void _meerkat(PetPen p) {
+  const fur = Color(0xFFD9B07A), light = Color(0xFFFFF0D6);
+  const dark = Color(0xFF6B4A34), red = Color(0xFFE2483D);
+  const corn = Color(0xFFFFF3D0);
+  final fun = p.hold;
+  p.tube(
+    Path()
+      ..moveTo(38, 55)
+      ..quadraticBezierTo(52, 57, 55, 47 + p.sway(3) * 3),
+    fur,
+    3.4,
+  );
+  p.oval(26, 57, 9, 5, fur);
+  p.oval(38, 57, 9, 5, fur);
+  p.oval(32, 44, 20, 28, fur);
+  p.oval(32, 46, 11, 21, light, edge: null);
+  p.head(() {
+    p.oval(20, 20, 7, 7, dark);
+    p.oval(44, 20, 7, 7, dark);
+    p.shape(
+      Path()
+        ..moveTo(19, 22)
+        ..cubicTo(19, 7, 45, 7, 45, 22)
+        ..quadraticBezierTo(43, 32, 32, 33.5)
+        ..quadraticBezierTo(21, 32, 19, 22),
+      fur,
+    );
+    p.oval(32, 28, 13, 9, light, edge: null);
+    // Óculos 3D; os olhos aparecem por trás das lentes.
+    p.line(18, 20, 46, 20, _white, 3);
+    p.box(20, 16, 11.4, 8.6, 1.8, const Color(0xFFE85C5C));
+    p.box(32.6, 16, 11.4, 8.6, 1.8, const Color(0xFF54A8E8));
+    if (p.blinking || p.sleep > .5) {
+      p.line(23, 20.6, 28, 20.6, _ink, 1.5);
+      p.line(36, 20.6, 41, 20.6, _ink, 1.5);
+    } else {
+      p.oval(25.8, 20.4 - fun, 3.6, 4.4, _ink, edge: null);
+      p.oval(38.2, 20.4 - fun, 3.6, 4.4, _ink, edge: null);
+      p.oval(26.6, 19.2 - fun, 1.3, 1.3, _white, edge: null);
+      p.oval(39, 19.2 - fun, 1.3, 1.3, _white, edge: null);
+    }
+    p.oval(32, 26.6, 4.6, 3.2, _ink, edge: null);
+    p.mouth(32, 29, 5);
+    p.cheeks(23, 41, 27.5, const Color(0xFFFF9B8A));
+  }, angle: p.sway(1.6) * .05, dy: -fun * 1.5);
+  void kernel(double x, double y) {
+    // Uma volta só de contorno, por fora das quatro bolinhas.
+    for (final (w, c) in [(6.0, const Color(0xFFB98A4A)), (4.0, corn)]) {
+      for (final (dx, dy) in [(-1.7, .4), (1.7, .2), (0.0, -1.6), (0.0, 1.4)]) {
+        p.oval(x + dx, y + dy, w, w, c, edge: null);
+      }
+    }
+    p.oval(x, y, 1.6, 1.6, const Color(0xFFF2C14E), edge: null);
+  }
+
+  // Pipoca voando em arco e caindo de volta no balde.
+  if (p.playing) {
+    for (var i = 0; i < 7; i++) {
+      final k = ((p.a - i * .04) / .74).clamp(0.0, 1.0);
+      if (k <= 0 || k >= 1) continue;
+      final up = math.sin(k * math.pi);
+      kernel(32 + (i - 3) * 6.5 * up, 42 - up * (28 + (i * 5) % 11));
+    }
+  }
+  for (final (x, y) in [(25.0, 41.5), (32.0, 39.5), (39.0, 41.5), (28.5, 41.0), (35.5, 41.0)]) {
+    kernel(x, y);
+  }
+  p.around(32, 56, () {
+    p.poly([20.5, 42, 43.5, 42, 40.5, 57.5, 23.5, 57.5], _white);
+    for (var i = 0; i < 3; i++) {
+      final x = 21.8 + i * 7.6;
+      p.poly([x, 42.6, x + 3.8, 42.6, x + 3.5 - i * .3, 57, x + 1.4 - i * .3, 57], red, edge: null);
+    }
+  }, sy: 1 - math.sin(p.a * _tau * 3).abs() * .06 * fun);
+  p.arm(22, 44, -.55, fur, 7);
+  p.arm(42, 44, -.55, fur, 7);
+}
+
+/// Fazenda: ovelhinha que vira uma nuvem.
+void _sheep(PetPen p) {
+  const wool = Color(0xFFFFFDF6), face = Color(0xFF5B4A4F);
+  const pink = Color(0xFFFFB0B8), bell = Color(0xFFFFC93C);
+  final puff = p.hold;
+  final up = -puff * 9 + math.sin(p.a * _tau * 2) * 1.6 * puff;
+  p.around(32, 42, () {
+    // Perninhas; balançam soltas quando ela flutua.
+    for (final (x, ph) in [(24.0, 0.0), (29.0, 1.0), (36.0, 2.0), (41.0, 3.0)]) {
+      p.around(x, 50, () => p.box(x - 2.2, 48, 4.4, 10, 2, face),
+          angle: math.sin(p.a * _tau * 4 + ph) * .3 * puff);
+    }
+    void fleece(double r) {
+      final path = Path();
+      for (var i = 0; i <= 72; i++) {
+        final v = i / 72 * _tau;
+        final k = r * (1 + .09 * math.cos(v * 9 + .3));
+        final x = 32 + math.cos(v) * k * 1.12, y = 41 + math.sin(v) * k * .86;
+        i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+      }
+      p.shape(path..close(), wool);
+    }
+
+    fleece(18.5 + puff * 4.5 + p.sway(2) * .3);
+    for (final (x, y) in [(20.0, 45.0), (43.0, 47.0), (38.0, 52.0)]) {
+      p.canvas.drawArc(Rect.fromCircle(center: Offset(x, y), radius: 3), .4, 2.6,
+          false, p.stroke(const Color(0xFFDCD2C6), 1.4));
+    }
+    p.head(() {
+      for (final s in [-1.0, 1.0]) {
+        p.oval(32 + s * 14, 24, 11, 6, face, angle: s * (.35 - puff * .5));
+        p.oval(32 + s * 14, 24.4, 6, 2.8, pink, edge: null, angle: s * (.35 - puff * .5));
+      }
+      p.oval(32, 26, 22, 22, face);
+      final path = Path();
+      for (var i = 0; i <= 60; i++) {
+        final v = i / 60 * _tau;
+        final k = 1 + .12 * math.cos(v * 7);
+        final x = 32 + math.cos(v) * 11.5 * k, y = 15 + math.sin(v) * 6.4 * k;
+        i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+      }
+      p.shape(path..close(), wool);
+      if (p.blinking || p.sleep > .5) {
+        p.line(25.4, 26, 29.4, 26, _white, 1.6);
+        p.line(34.6, 26, 38.6, 26, _white, 1.6);
+      } else {
+        for (final x in [27.2, 36.8]) {
+          p.oval(x, 25.6, 6, 6.8, _white, edge: null);
+          p.oval(x + .3, 26, 3.8, 4.8, _ink, edge: null);
+          p.oval(x + 1.2, 24.6, 1.5, 1.5, _white, edge: null);
+        }
+      }
+      p.oval(32, 31, 4, 2.6, pink, edge: null);
+      p.mouth(32, 32.6, 4.4, const Color(0xFF2B2028));
+      p.cheeks(24.6, 39.4, 30.6, const Color(0xFFFF8E9E));
+    });
+    p.oval(32, 40.5, 5.4, 5.8, bell);
+    p.line(32, 41.4, 32, 43, _ink, 1.2);
+  }, dy: up);
+}
+
+/// Abissal: peixinho com a lanterna na testa.
+void _angler(PetPen p) {
+  const skin = Color(0xFF4C7FB8), belly = Color(0xFFBFE4F5);
+  const fin = Color(0xFF355F94), light = Color(0xFFFFF2A6);
+  final lit = .35 + .65 * p.hold + p.sway(3) * .06;
+  final wag = p.sway(5 + p.energy * 6) * 4;
+  final bulb = Offset(50 + p.sway(2) * 1.5, 12 - p.hold * 2);
+  for (final (r, a) in [(11.5, .16), (9.0, .22), (6.8, .34)]) {
+    p.canvas.drawCircle(bulb, r * (.55 + .6 * lit), p.fill(light.withValues(alpha: a * lit)));
+  }
+  p.poly([15, 36, 3, 25 + wag, 7, 36 + wag, 3, 47 + wag], fin);
+  p.poly([24, 20, 32, 11 + p.sway(3), 38, 20], fin);
+  p.tube(
+    Path()
+      ..moveTo(33, 19)
+      ..quadraticBezierTo(37, 5, bulb.dx, bulb.dy),
+    fin,
+    2,
+  );
+  p.oval(bulb.dx, bulb.dy, 8.5, 8.5, light);
+  p.oval(32, 36, 43, 37, skin);
+  p.oval(35, 44, 30, 18, belly, edge: null);
+  // Pintinhas que acendem junto com a lanterna.
+  for (final (x, y, i) in [(17.0, 34.0, 0), (21.0, 26.0, 1), (22.0, 42.0, 2)]) {
+    p.oval(x, y, 3.4, 3.4,
+        Color.lerp(fin, const Color(0xFF5CF2E3), (lit + .2 * math.sin(p.time * 3 + i)).clamp(0.0, 1.0))!,
+        edge: null);
+  }
+  p.around(27, 41, () => p.oval(24, 43, 10, 7, fin, angle: -.5), angle: p.sway(4) * .25);
+  p.eye(33, 30, 3.4);
+  p.eye(45, 30, 3.2);
+  // Boca grande, com dois dentinhos.
+  if (p.hold > .3) {
+    p.shape(
+      Path()
+        ..moveTo(31, 39)
+        ..quadraticBezierTo(39.5, 37.5, 48, 39)
+        ..quadraticBezierTo(40, 53, 31, 39),
+      const Color(0xFF223A5C),
+    );
+    p.oval(39.6, 44, 6, 3.4, const Color(0xFFFF8A9A), edge: null);
+  } else {
+    p.canvas.drawArc(const Rect.fromLTWH(31, 32, 17, 12), .35, 2.4, false, p.stroke(_ink, 1.6));
+  }
+  p.poly([33.5, 39.4, 37, 39.8, 35.2, 43.4], _white, edge: null);
+  p.poly([42.5, 39.8, 46, 39.4, 44.2, 43.4], _white, edge: null);
+  p.cheeks(28.5, 49, 36, const Color(0xFFFF9EB5));
+}
+
+/// Acampamento: ursinho com marshmallow.
+void _bear(PetPen p) {
+  const fur = Color(0xFFA8693E), light = Color(0xFFF0CFA2);
+  const scarf = Color(0xFFE2483D), stick = Color(0xFF7A5236);
+  final roast = p.hold;
+  // Fogueirinha acende na hora de assar.
+  if (roast > .05) {
+    for (final (k, c) in [(1.0, const Color(0xFFFF7A2C)), (.55, const Color(0xFFFFE27A))]) {
+      final h = 17 * k * roast * (.85 + .15 * math.sin(p.a * 70));
+      p.shape(
+        Path()
+          ..moveTo(54 - 6 * k, 56)
+          ..quadraticBezierTo(53 - 6 * k, 56 - h * .5, 54 + math.sin(p.a * 40) * 1.4, 56 - h)
+          ..quadraticBezierTo(55 + 7 * k, 56 - h * .5, 54 + 6 * k, 56)
+          ..close(),
+        c,
+        edge: k == 1 ? _ink : null,
+      );
+    }
+  }
+  p.line(47, 57.4, 61, 57.4, stick, 3.2);
+  p.torso(fur, light, w: 26);
+  p.arm(22, 45, .35, fur, 9);
+  p.head(() {
+    for (final s in [-1.0, 1.0]) {
+      p.oval(32 + s * 12.5, 14, 11, 11, fur);
+      p.oval(32 + s * 12.5, 14.6, 5.6, 5.6, light, edge: null);
+    }
+    p.oval(32, 25, 31, 26, fur);
+    p.oval(32, 30.5, 14, 11, light, edge: null);
+    p.eyes(24.5, 39.5, 24, 2.5);
+    p.oval(32, 27.6, 5.6, 4, _ink, edge: null);
+    p.mouth(32, 31, 5);
+    p.cheeks(21, 43, 29.5, const Color(0xFFFF8E7E));
+  }, angle: roast * .06);
+  // Cachecol.
+  p.box(21.5, 36.6, 21, 5.4, 2.6, scarf);
+  p.box(24, 39.6, 5.4, 9.5, 2, scarf);
+  // Espeto: desce para o fogo e o marshmallow vai dourando.
+  final done = p.playing ? (p.a * 1.5).clamp(0.0, 1.0) : 0.0;
+  p.around(42, 46, () {
+    p.line(41, 47, 56, 34, stick, 1.8);
+    p.around(56, 34, () {
+      p.box(51.6, 30, 9, 8, 2.6,
+          Color.lerp(_white, const Color(0xFFD98B3E), done)!);
+    }, angle: -.7);
+  }, angle: roast * .34 + p.sway(2) * .03);
+  p.arm(42, 45, -.9 + roast * .35, fur, 7);
+}
+
+/// Estádio: canguru bom de bola.
+void _kangaroo(PetPen p) {
+  const fur = Color(0xFFD08A52), light = Color(0xFFF8DDB8);
+  const shirt = Color(0xFFFFDD3C), green = Color(0xFF1F8A4C);
+  const beats = 4;
+  final beat = p.playing ? (p.a * beats) % 1 : 0.0;
+  final kick = p.playing ? math.pow(1 - math.min(beat, 1 - beat) * 2, 4).toDouble() : 0.0;
+  p.tube(
+    Path()
+      ..moveTo(23, 50)
+      ..quadraticBezierTo(8, 58, 4 + p.sway(2.4) * 2, 47),
+    fur,
+    5,
+  );
+  p.around(30, 56, () {
+    p.oval(24, 57, 14, 5.4, fur);
+    p.oval(28, 43, 22, 28, shirt);
+    p.box(17.5, 46, 21, 5, 2, green);
+    p.oval(28, 54, 18, 9, light);
+    p.head(() {
+      for (final s in [-1.0, 1.0]) {
+        p.around(29 + s * 5, 14, () {
+          p.oval(29 + s * 6.5, 7, 7, 16, fur, angle: s * .22);
+          p.oval(29 + s * 6.5, 7.6, 3.2, 10.5, const Color(0xFFFFB6A8), edge: null, angle: s * .22);
+        }, angle: p.sway(3, s) * .07);
+      }
+      p.oval(30, 23, 25, 21, fur);
+      p.oval(38, 27, 15, 11.5, light);
+      p.eye(27, 21, 2.5);
+      p.eye(38, 20.4, 2.5);
+      p.oval(44, 25, 4.6, 3.6, _ink, edge: null);
+      p.mouth(38, 29.4, 5);
+      p.cheeks(23.6, 23.6, 26.4, const Color(0xFFFF9B8A));
+    }, angle: -kick * .06);
+    p.arm(20, 41, .3 + kick * .4, fur, 8);
+    p.arm(36, 41, -.6 - kick * .3, fur, 7);
+    // O pé que chuta.
+    p.around(34, 53, () => p.oval(39, 56.4, 16, 5.6, fur), angle: -kick * .5);
+  }, dy: -kick * 1.5);
+  final y = 52 - (p.playing ? math.sin(beat * math.pi) * 34 : 0.0);
+  final o = p.toss(const Offset(55, 53), Offset(51, y));
+  p.around(o.dx, o.dy, () {
+    p.oval(o.dx, o.dy, 13, 13, _white);
+    p.oval(o.dx, o.dy, 4.8, 4.8, _ink, edge: null);
+    for (var i = 0; i < 5; i++) {
+      final d = Offset.fromDirection(i * _tau / 5, 5);
+      p.oval(o.dx + d.dx, o.dy + d.dy, 2.3, 2.3, _ink, edge: null);
+    }
+  }, angle: p.a * _tau * 3);
+}
+
+/// Padaria: hipopótamo padeiro.
+void _hippo(PetPen p) {
+  const skin = Color(0xFFB39AC9), light = Color(0xFFDCC9EA);
+  const apron = Color(0xFFFFF9EE), pan = Color(0xFF454B57);
+  final flip = p.hump;
+  p.torso(skin, light, w: 28);
+  p.box(21.5, 43, 21, 13, 4, apron);
+  p.oval(32, 50, 5, 4, const Color(0xFFE79AA8), edge: null);
+  p.arm(20, 45, .4 + flip * .6, skin, 9);
+  p.head(() {
+    p.oval(20.5, 16, 7, 7, skin);
+    p.oval(43.5, 16, 7, 7, skin);
+    p.oval(32, 22, 27, 20, skin);
+    p.oval(32, 30, 33, 18, light);
+    p.eyes(26, 38, 20.4, 2.4);
+    p.oval(25.6, 26, 3, 3.6, const Color(0xFF7E6596), edge: null);
+    p.oval(38.4, 26, 3, 3.6, const Color(0xFF7E6596), edge: null);
+    p.mouth(32, 33, 9);
+    p.poly([28.2, 33.6, 30.8, 33.6, 29.5, 36], _white, edge: null);
+    p.poly([33.2, 33.6, 35.8, 33.6, 34.5, 36], _white, edge: null);
+    p.cheeks(19.5, 44.5, 31, const Color(0xFFFF9EB5));
+    // Chapéu de padeiro.
+    p.oval(25, 6.5, 13, 10, _white);
+    p.oval(39, 6.5, 13, 10, _white);
+    p.oval(32, 3.6, 15, 11, _white);
+    p.box(23, 7, 18, 7, 1.6, _white);
+  }, angle: -flip * .07);
+  // Frigideira: a panqueca sobe girando e volta certinha.
+  p.around(42, 46, () {
+    p.line(42, 46, 48, 45, pan, 3.4);
+    p.oval(55, 45, 16, 5.6, pan);
+  }, angle: -flip * .16 + (p.playing && p.a > .86 ? .1 : 0));
+  final y = 42.4 - flip * 34;
+  p.around(55, y, () {
+    p.oval(55, y, 14, 5, const Color(0xFFE9A84E));
+    p.oval(55, y - 1, 9, 2.4, const Color(0xFFFFDC96), edge: null);
+  }, angle: p.a * _tau * 2);
+  p.arm(42, 45, -.9 - flip * .2, skin, 6);
 }

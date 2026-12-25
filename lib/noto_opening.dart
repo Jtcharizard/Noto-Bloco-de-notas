@@ -18,14 +18,17 @@ enum OpeningLetters { rise, drop, pop, type, slide, wave, blink }
 
 OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Terminal' || 'Código' || 'Game Boy' => OpeningLetters.type,
-      'Neon' || 'Espaço' || 'Cidade' || 'Natal' => OpeningLetters.blink,
+      'Neon' || 'Espaço' || 'Cidade' || 'Natal' || 'Cinema' =>
+        OpeningLetters.blink,
       'Oceano' ||
       'Praia' ||
       'Aurora Boreal' ||
       'Lavanda' ||
       'Festa Junina' ||
       'Vinil' ||
-      'Zen' =>
+      'Zen' ||
+      'Arco-íris' ||
+      'Abissal' =>
         OpeningLetters.wave,
       'Chuva' ||
       'Inverno' ||
@@ -34,7 +37,9 @@ OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Pixelada' ||
       'Gelo' ||
       'Origami' ||
-      'Relojoaria' =>
+      'Relojoaria' ||
+      'Sorveteria' ||
+      'Estádio' =>
         OpeningLetters.drop,
       'Bolha' ||
       'Chiclete' ||
@@ -42,7 +47,10 @@ OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Pântano' ||
       'Jardim' ||
       'Cogumelos' ||
-      'Jurássico' =>
+      'Jurássico' ||
+      'Gatinhos' ||
+      'Laboratório' ||
+      'Padaria' =>
         OpeningLetters.pop,
       'Brutalista' ||
       'Caderno' ||

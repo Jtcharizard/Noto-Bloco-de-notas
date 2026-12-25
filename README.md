@@ -10,7 +10,7 @@
   [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
   [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
   [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
-  [![Versão](https://img.shields.io/badge/versão-4.14.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
+  [![Versão](https://img.shields.io/badge/versão-4.15.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
   [![Build APK](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml/badge.svg)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
 </div>
 
@@ -30,7 +30,9 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Visualização em grade ou lista
 - Checklists marcáveis, reordenáveis e com indicador de progresso
 - Lembretes com notificações
-- **47 temas**, cada um com pet animado, cena, transição de tela e abertura próprios
+- Cartões de estudo, leitura em voz alta e meta de palavras
+- Ritmo de escrita com dias seguidos, lembranças e buscas guardadas
+- **57 temas**, cada um com pet animado, cena, transição de tela e abertura próprios
 - Wallpaper individual para cada nota
 - **20 wallpapers originais** incluídos no app
 - Upload de imagens da galeria para a tela inicial ou para uma nota específica
@@ -43,6 +45,18 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Compartilhamento e exportação em TXT
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
+
+## Novidades da v4.15.0
+
+- **10 temas novos:** Gatinhos (gatinho laranja na caixa), Sorveteria (vaquinha), Laboratório (axolote), Arco-íris (unicórnio), Cinema (suricato), Fazenda (ovelhinha), Abissal (peixe-lanterna), Acampamento (ursinho), Estádio (canguru) e Padaria (hipopótamo).
+- **Galeria de temas:** no lugar da fileira de arrastar, uma grade com a cena e o pet de cada tema, busca por nome ou bichinho, grupos e botão de sortear. Vale também para o tema da nota e para os temas por horário.
+- **Estudar:** linhas no formato `pergunta :: resposta` viram cartões. O que você erra volta na mesma rodada e abre a próxima.
+- **Ler em voz alta:** o Noto lê a nota com a voz do Android, com pausa, pular trecho e velocidade.
+- **Seu ritmo:** dias seguidos escrevendo, recorde, mapa dos últimos meses e meta de palavras por dia.
+- **Relembrar:** o que você escreveu neste mesmo dia há uma semana, um mês ou anos, e uma nota antiga sorteada.
+- **Buscas guardadas:** salve texto e filtros com um nome e repita com um toque.
+- **Meta de palavras por nota**, com barra que aparece até no modo foco, e **Sortear uma** tarefa da lista.
+- **Refinamentos:** campo de busca com fundo, cartão de dica na largura toda, calendário sem corte nos dias cheios, título da tela de tarefas inteiro, dica e pet sem tapar os botões da lista.
 
 ## Novidades da v4.14.0
 
@@ -111,6 +125,16 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 | Biblioteca | Os livros enchem as prateleiras, de pé, um a um |
 | Trem | Três trens cruzam a tela e trazem a página nova atrás |
 | Zen | Uma pincelada fecha o círculo e a tinta se espalha |
+| Gatinhos | Patinhas carimbam a tela até cobrir tudo |
+| Sorveteria | A cobertura escorre de cima até embaixo |
+| Laboratório | A poção solta uma nuvem que toma a tela |
+| Arco-íris | Um arco-íris cresce do canto e pinta a tela nova |
+| Cinema | A cortina fecha e abre com a tela nova |
+| Fazenda | As pás do moinho giram e varrem a tela |
+| Abissal | A escotilha do submarino abre para a tela nova |
+| Acampamento | O zíper da barraca desce e as abas se abrem |
+| Estádio | A bola cruza a tela e a página nova vem atrás dela |
+| Padaria | O rolo sobe abrindo a massa |
 | Neutra | Só esmaece, sem forma |
 
 ## Novidades da v4.12.4
@@ -196,6 +220,16 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 | Biblioteca | Toupeira | Folheia o livro e as letras voam |
 | Trem | Texugo | Apita e solta fumaça da locomotiva |
 | Zen | Tartaruga | Medita e levita com as pedrinhas |
+| Gatinhos | Gatinho laranja | Se esconde na caixa e pula fora |
+| Sorveteria | Vaquinha | Lambe o sorvete |
+| Laboratório | Axolote | Mistura a poção e muda de cor |
+| Arco-íris | Unicórnio | Empina e solta um arco-íris |
+| Cinema | Suricato | Joga pipoca para o alto |
+| Fazenda | Ovelhinha | Estufa a lã e sai flutuando |
+| Abissal | Peixe-lanterna | Acende a luz no escuro |
+| Acampamento | Ursinho | Assa um marshmallow |
+| Estádio | Canguru | Faz embaixadinhas |
+| Padaria | Hipopótamo | Vira a panqueca no ar |
 
 ## Novidades da v4.11.0
 

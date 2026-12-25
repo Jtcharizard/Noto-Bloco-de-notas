@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'noto_skins.dart';
 import 'noto_extras.dart';
 import 'noto_features.dart';
+import 'noto_gallery.dart';
 import 'noto_models.dart';
 import 'noto_library.dart';
 import 'noto_mascot.dart';
@@ -489,39 +490,17 @@ class SettingsPage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        ThemeBanner(
+          skin: skin,
+          onTap: () => _openGallery(context),
+        ),
+        const SizedBox(height: 10),
         SizedBox(
-          // Cresce com a letra: o nome da skin não corta embaixo.
-          height: 86 + MediaQuery.textScalerOf(context).scale(12) * 1.6,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.only(right: 8, bottom: 4, top: 2),
-            itemCount: NotoSkin.all.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 14),
-            itemBuilder: (_, i) => Semantics(
-              button: true,
-              selected: i == current,
-              label: 'Skin ${NotoSkin.all[i].name}',
-              child: GestureDetector(
-                onTap: () {
-                  store.skin = i;
-                  store.save();
-                },
-                child: Column(
-                  children: [
-                    SkinPreview(skin: NotoSkin.all[i], selected: i == current),
-                    const SizedBox(height: 6),
-                    Text(
-                      NotoSkin.all[i].name,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight:
-                            i == current ? FontWeight.w800 : FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => _openGallery(context),
+            icon: const Icon(Icons.palette_outlined),
+            label: Text('Ver os ${NotoSkin.all.length} temas'),
           ),
         ),
         const SizedBox(height: 6),
@@ -547,48 +526,13 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  /// Lista rolável de skins (para os temas por horário).
-  Future<int?> _chooseSkin(BuildContext context, String title, int current) =>
-      showModalBottomSheet<int>(
-        context: context,
-        useSafeArea: true,
-        isScrollControlled: true,
-        builder: (sheetContext) => SafeArea(
-          child: SizedBox(
-            height: MediaQuery.sizeOf(sheetContext).height * .75,
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-                  child: NotoSheetTitle(title),
-                ),
-                Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                    itemCount: NotoSkin.all.length,
-                    itemBuilder: (_, i) => NotoListTile(
-                      leading: SizedBox(
-                        width: 40,
-                        height: 40,
-                        child: FittedBox(
-                          child: SkinPreview(
-                            skin: NotoSkin.all[i],
-                            selected: i == current,
-                          ),
-                        ),
-                      ),
-                      title: Text(NotoSkin.all[i].name),
-                      subtitle: Text(NotoSkin.all[i].description),
-                      selected: i == current,
-                      onTap: () => Navigator.pop(sheetContext, i),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
+  Future<void> _openGallery(BuildContext context) async {
+    final picked =
+        await showThemeGallery(context, current: NotoSkin.safeIndex(store.skin));
+    if (picked == null) return;
+    store.skin = picked;
+    await store.save();
+  }
 
   Future<int?> _choose(
     BuildContext context,
@@ -1035,10 +979,10 @@ class SettingsPage extends StatelessWidget {
             subtitle: NotoSkin
                 .all[NotoSkin.safeIndex(store.scheduledSkins[period])].name,
             onTap: () async {
-              final picked = await _chooseSkin(
+              final picked = await showThemeGallery(
                 context,
-                dayPeriodNames[period],
-                store.scheduledSkins[period],
+                title: dayPeriodNames[period],
+                current: NotoSkin.safeIndex(store.scheduledSkins[period]),
               );
               if (picked != null) {
                 store.scheduledSkins[period] = picked;

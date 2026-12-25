@@ -87,6 +87,22 @@ const notoReveals = <String, NotoReveal>{
   'Trem':
       NotoReveal(_trains, edge: 0, front: _paintTrains, milliseconds: 760),
   'Zen': NotoReveal(_enso, edge: 0, milliseconds: 620),
+  'Gatinhos': NotoReveal(_pawSteps, edge: 0, milliseconds: 680),
+  'Sorveteria': NotoReveal(_syrup, milliseconds: 560),
+  'Laboratório': NotoReveal(_puff, edge: 0, milliseconds: 560),
+  'Arco-íris':
+      NotoReveal(_underBow, edge: 0, front: _paintBow, milliseconds: 680),
+  'Cinema': NotoReveal(_betweenCurtains,
+      edge: 0, front: _paintCurtains, milliseconds: 760),
+  'Fazenda': NotoReveal(_windmill, milliseconds: 560),
+  'Abissal':
+      NotoReveal(_porthole, edge: 0, front: _paintPorthole, milliseconds: 620),
+  'Acampamento':
+      NotoReveal(_tentZip, edge: 0, front: _paintZip, milliseconds: 680),
+  'Estádio':
+      NotoReveal(_behindBall, edge: 0, front: _paintBall, milliseconds: 760),
+  'Padaria':
+      NotoReveal(_dough, edge: 0, front: _paintRollingPin, milliseconds: 680),
 };
 
 const _tau = math.pi * 2;
@@ -991,6 +1007,415 @@ Path _enso(Size s, double t) {
     inner.add(c + d * math.max(0, r - brush - math.min(1, flow * 2.2) * r));
   }
   return p..addPolygon([...outer, ...inner.reversed], true);
+}
+
+/// Gatinhos: patinhas carimbam a tela até cobrir tudo.
+Path _pawSteps(Size s, double t) {
+  final p = Path();
+  const cols = 3;
+  final w = s.width / cols;
+  final rows = (s.height / w).ceil() + 1;
+  for (var row = 0; row < rows; row++) {
+    for (var col = 0; col < cols; col++) {
+      final i = row * cols + col;
+      // O gato sobe a tela em zigue-zague, um passo depois do outro.
+      final step = (rows - 1 - row) * cols + (row.isEven ? col : cols - 1 - col);
+      final order = step / (rows * cols);
+      final k = _part(t, order * .52, .16);
+      if (k <= 0) continue;
+      final swell = _part(t, .5, .46);
+      final r = w * (.36 * Curves.easeOutBack.transform(k) + .98 * swell * swell);
+      final c = Offset((col + .5) * w + (_rnd(i, 25) - .5) * w * .2,
+          (row + .35) * w + (_rnd(i, 26) - .5) * w * .2);
+      final turn = (_rnd(i, 27) - .5) * .9;
+      final cos = math.cos(turn), sin = math.sin(turn);
+      void pad(double x, double y, double rx, double ry) => p.addOval(
+            Rect.fromCenter(
+              center: c + Offset(x * cos - y * sin, x * sin + y * cos) * r,
+              width: rx * r * 2,
+              height: ry * r * 2,
+            ),
+          );
+      pad(0, .28, .72, .58);
+      pad(-.8, -.32, .25, .31);
+      pad(-.3, -.76, .26, .34);
+      pad(.3, -.76, .26, .34);
+      pad(.8, -.32, .25, .31);
+    }
+  }
+  return p;
+}
+
+/// Sorveteria: a cobertura escorre de cima até embaixo.
+Path _syrup(Size s, double t) {
+  const n = 7;
+  final w = s.width / n;
+  final p = Path()..moveTo(-10, -10);
+  double tip(int i) =>
+      s.height * 1.12 * _part(t, _rnd(i, 28) * .22, .74) - s.height * .02;
+  double gap(int i) =>
+      (s.height * 1.3 * _part(t, .26, .72) - s.height * .02).clamp(-10.0, s.height * 1.3);
+  p.lineTo(-10, tip(0));
+  for (var i = 0; i < n; i++) {
+    final x = i * w, low = math.max(tip(i), gap(i));
+    // Gota redonda embaixo, com a dobra entre uma e outra.
+    p
+      ..lineTo(x + w * .04, low - w * .4)
+      ..cubicTo(x + w * .04, low + w * .22, x + w * .8, low + w * .22,
+          x + w * .8, low - w * .4)
+      ..lineTo(x + w * .8, math.min(gap(i), low) - w * .4)
+      ..quadraticBezierTo(x + w * .92, math.min(gap(i), low) - w * .75, x + w * 1.04,
+          math.min(gap(i), low) - w * .4);
+  }
+  return p
+    ..lineTo(s.width + 10, -10)
+    ..close();
+}
+
+/// Laboratório: a poção solta uma nuvem que toma a tela.
+Path _puff(Size s, double t) {
+  final p = Path();
+  if (t <= 0) return p;
+  final c = Offset(s.width / 2, s.height * .56);
+  final reach = _diag(s) * .7;
+  for (var ring = 0; ring < 4; ring++) {
+    final k = _part(t, ring * .1, .92 - ring * .1);
+    if (k <= 0) continue;
+    final n = ring == 0 ? 1 : ring * 5;
+    for (var i = 0; i < n; i++) {
+      final v = (i + _rnd(i, 30 + ring) * .5) / n * _tau + k * .5;
+      final d = ring / 3.4 * reach * k;
+      p.addOval(Rect.fromCircle(
+        center: c + Offset.fromDirection(v, d),
+        radius: reach * (.17 + .16 * _rnd(i, 33 + ring)) * k + reach * .16 * k * k,
+      ));
+    }
+  }
+  return p;
+}
+
+double _bowReach(Size s, double t) => _diag(s) * 1.16 * t;
+
+/// Arco-íris: um arco-íris cresce do canto e pinta a tela nova.
+Path _underBow(Size s, double t) => Path()
+  ..addOval(Rect.fromCircle(
+      center: Offset(0, s.height), radius: _bowReach(s, t)));
+
+void _paintBow(Canvas canvas, Size s, double t) {
+  if (t <= 0 || t >= 1) return;
+  const colors = [
+    Color(0xFFB79CF0), Color(0xFF7CC4F5), Color(0xFF8FDE9A), //
+    Color(0xFFFFE07A), Color(0xFFFFB05C), Color(0xFFFF7A85),
+  ];
+  // As faixas engrossam no meio do caminho e afinam ao sair.
+  final band = s.width * .055 * math.sin(math.min(1, t * 1.1) * math.pi).clamp(.12, 1);
+  final r = _bowReach(s, t);
+  for (var i = 0; i < colors.length; i++) {
+    canvas.drawCircle(
+      Offset(0, s.height),
+      r + (i - .5) * band,
+      Paint()
+        ..color = colors[i]
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = band + .8,
+    );
+  }
+}
+
+/// Quanto cada cortina cobre: fecha até o meio, espera e abre.
+double _curtainShut(double t) => t < .42
+    ? Curves.easeInOut.transform(_part(t, 0, .4))
+    : 1 - Curves.easeInOut.transform(_part(t, .5, .48));
+
+/// Cinema: a cortina fecha e abre com a tela nova.
+Path _betweenCurtains(Size s, double t) {
+  // A troca acontece atrás do pano, do meio para os lados.
+  final open = _part(t, .3, .16);
+  if (open <= 0) return Path();
+  // Antes de fechar de vez, só troca o que o pano já cobriu.
+  final shut = t < .42 ? _curtainShut(t) : 1.0;
+  final w = s.width / 2 * shut * open;
+  return Path()
+    ..addRect(Rect.fromLTRB(-1, -1, w + 1, s.height + 1))
+    ..addRect(Rect.fromLTRB(s.width - w - 1, -1, s.width + 1, s.height + 1));
+}
+
+void _paintCurtains(Canvas canvas, Size s, double t) {
+  if (t <= 0 || t >= 1) return;
+  final shut = _curtainShut(t);
+  if (shut <= 0) return;
+  const folds = 7;
+  // Um pouco além do meio, para os dois panos se encontrarem sem fresta.
+  final w = (s.width / 2 + 8) * shut;
+  for (final side in [0, 1]) {
+    canvas.save();
+    if (side == 1) {
+      canvas
+        ..translate(s.width, 0)
+        ..scale(-1, 1);
+    }
+    for (var i = 0; i < folds; i++) {
+      final box = Rect.fromLTWH(i * w / folds, 0, w / folds + 1, s.height);
+      canvas.drawRect(
+        box,
+        Paint()
+          ..shader = const LinearGradient(
+            colors: [Color(0xFF6E141C), Color(0xFFC4323C), Color(0xFF8A1C25)],
+            stops: [0, .45, 1],
+          ).createShader(box),
+      );
+    }
+    final gold = Paint()..color = const Color(0xFFF2C14E);
+    canvas
+      ..drawRect(Rect.fromLTWH(w - 5, 0, 5, s.height), gold)
+      ..drawRect(Rect.fromLTWH(0, s.height - 16, w, 6), gold)
+      ..restore();
+  }
+}
+
+/// Fazenda: as pás do moinho giram e varrem a tela.
+Path _windmill(Size s, double t) {
+  final p = Path();
+  if (t <= 0) return p;
+  if (t >= .98) return p..addRect(Offset.zero & s);
+  final c = s.center(Offset.zero);
+  final box = Rect.fromCircle(center: c, radius: _diag(s) * math.min(1, t * 3));
+  for (var i = 0; i < 4; i++) {
+    p
+      ..moveTo(c.dx, c.dy)
+      ..arcTo(box, i * _tau / 4 - .7, _tau / 4 * t / .98, false)
+      ..close();
+  }
+  return p;
+}
+
+double _portholeSize(Size s, double t) =>
+    _diag(s) * .62 * Curves.easeIn.transform(t);
+
+/// Abissal: a escotilha do submarino abre para a tela nova.
+Path _porthole(Size s, double t) => Path()
+  ..addOval(Rect.fromCircle(
+      center: s.center(Offset.zero), radius: _portholeSize(s, t)));
+
+void _paintPorthole(Canvas canvas, Size s, double t) {
+  if (t <= 0 || t >= 1) return;
+  final c = s.center(Offset.zero), r = _portholeSize(s, t);
+  final w = s.width * .085 * math.min(1, t * 4);
+  void ring(double at, double width, Color color) => canvas.drawCircle(
+        c,
+        at,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width,
+      );
+  ring(r + w * .5, w, const Color(0xFF8A6A3A));
+  ring(r + w * .5, w * .66, const Color(0xFFD8AE62));
+  ring(r + w * .36, w * .14, const Color(0xFFF6DDA2));
+  // Parafusos que giram com o aro.
+  for (var i = 0; i < 12; i++) {
+    final o = c + Offset.fromDirection(i * _tau / 12 + t * 1.6, r + w * .5);
+    canvas
+      ..drawCircle(o, w * .19, Paint()..color = const Color(0xFF6B4E26))
+      ..drawCircle(o, w * .12, Paint()..color = const Color(0xFFF1CF8C));
+  }
+}
+
+/// Quanto a barraca já abriu na altura [k] (0 em cima, 1 embaixo).
+double _flap(Size s, double t, double k) {
+  // O zíper desce primeiro; depois as abas se afastam, mais embaixo.
+  final zip = _part(t, k * .34, .1);
+  final open = Curves.easeInOut.transform(_part(t, .16 + (1 - k) * .2, .6));
+  return s.width * .56 * open + 5 * zip;
+}
+
+/// Acampamento: o zíper da barraca desce e as abas se abrem.
+Path _tentZip(Size s, double t) {
+  if (t <= 0) return Path();
+  final c = s.width / 2;
+  const n = 24;
+  return Path()
+    ..addPolygon([
+      for (var i = 0; i <= n; i++)
+        Offset(c - _flap(s, t, i / n), s.height * i / n),
+      for (var i = n; i >= 0; i--)
+        Offset(c + _flap(s, t, i / n), s.height * i / n),
+    ], true);
+}
+
+void _paintZip(Canvas canvas, Size s, double t) {
+  if (t <= 0 || t >= 1) return;
+  const n = 24;
+  final c = s.width / 2;
+  for (final side in [-1.0, 1.0]) {
+    final path = Path();
+    for (var i = 0; i <= n; i++) {
+      final x = c + side * _flap(s, t, i / n), y = s.height * i / n;
+      i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+    }
+    // Barra dobrada do pano e a carreira de dentes do zíper.
+    canvas
+      ..drawPath(
+          path.shift(Offset(side * 9, 0)),
+          Paint()
+            ..color = const Color(0xFFD8702F)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 20)
+      ..drawPath(
+          path,
+          Paint()
+            ..color = const Color(0xFFFFE2A0)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 4);
+  }
+  final pull = Offset(c, s.height * _part(t, 0, .36));
+  if (t < .5) {
+    canvas
+      ..drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromCenter(center: pull, width: 20, height: 26),
+              const Radius.circular(6)),
+          Paint()..color = const Color(0xFFB9BFCC))
+      ..drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromLTWH(pull.dx - 5, pull.dy + 8, 10, 30),
+              const Radius.circular(5)),
+          Paint()..color = const Color(0xFFE7EAF0));
+  }
+}
+
+/// Centro da bola gigante: entra embaixo à esquerda e sai em cima.
+(Offset, double) _bigBall(Size s, double t) {
+  final r = s.width * .62;
+  final from = Offset(-r * 1.1, s.height + r * .5);
+  final to = Offset(s.width + r * 1.1, -r * .5);
+  return (Offset.lerp(from, to, Curves.easeInOut.transform(t))!, r);
+}
+
+/// Estádio: a bola cruza a tela e a página nova vem atrás dela.
+Path _behindBall(Size s, double t) {
+  if (t >= .97) return Path()..addRect(Offset.zero & s);
+  final (o, _) = _bigBall(s, t);
+  final travel = Offset(s.width * 2.36, -s.height - s.width * .62);
+  final along = travel / travel.distance;
+  final across = Offset(-along.dy, along.dx) * _diag(s) * 1.5;
+  final back = along * -_diag(s) * 2.5;
+  // A divisa passa pelo meio da bola, em curva, escondida atrás dela.
+  return Path()
+    ..addPolygon([
+      o + across,
+      o - across,
+      o - across + back,
+      o + across + back,
+    ], true);
+}
+
+void _paintBall(Canvas canvas, Size s, double t) {
+  if (t <= 0 || t >= 1) return;
+  final (o, r) = _bigBall(s, t);
+  final box = Rect.fromCircle(center: o, radius: r);
+  // Rastro de grama acompanhando a divisa dos lados da bola.
+  final travel = Offset(s.width * 2.36, -s.height - s.width * .62);
+  final along = travel / travel.distance;
+  final across = Offset(-along.dy, along.dx);
+  for (final side in [-1.0, 1.0]) {
+    for (var i = 0; i < 26; i++) {
+      final at = o + across * side * (r * .7 + i * 24);
+      canvas.drawCircle(
+          at + along * (_rnd(i, 40) - .5) * 30,
+          20 + _rnd(i, 41) * 14,
+          Paint()..color = i.isEven ? const Color(0xFF2C9A55) : const Color(0xFF237F45));
+    }
+  }
+  canvas
+    ..save()
+    ..clipPath(Path()..addOval(box))
+    ..drawRect(box, Paint()..color = const Color(0xFFFDFDFB))
+    ..translate(o.dx, o.dy)
+    ..rotate(t * 5);
+  final ink = Paint()..color = const Color(0xFF20303A);
+  final seam = Paint()
+    ..color = const Color(0xFF20303A)
+    ..strokeWidth = r * .022
+    ..style = PaintingStyle.stroke;
+  Path patch(Offset c, double k, double turn) => Path()
+    ..addPolygon([
+      for (var i = 0; i < 5; i++) c + Offset.fromDirection(turn + i * _tau / 5, k),
+    ], true);
+  canvas.drawPath(patch(Offset.zero, r * .27, 0), ink);
+  for (var i = 0; i < 5; i++) {
+    final v = i * _tau / 5;
+    final far = Offset.fromDirection(v, r * .92);
+    canvas
+      ..drawPath(patch(far, r * .3, v + math.pi), ink)
+      ..drawLine(Offset.fromDirection(v, r * .27), Offset.fromDirection(v, r * .62), seam)
+      ..drawLine(
+          far + Offset.fromDirection(v + math.pi + _tau / 5, r * .3),
+          Offset.fromDirection(v + _tau / 10, r * .66),
+          seam)
+      ..drawLine(
+          far + Offset.fromDirection(v + math.pi - _tau / 5, r * .3),
+          Offset.fromDirection(v - _tau / 10, r * .66),
+          seam);
+  }
+  canvas
+    ..restore()
+    ..drawCircle(
+        o,
+        r,
+        Paint()
+          ..color = const Color(0xFF20303A)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4);
+}
+
+double _pinAt(Size s, double t) => s.height * (1.1 - 1.2 * Curves.easeInOut.transform(t));
+
+/// Padaria: o rolo sobe abrindo a massa.
+Path _dough(Size s, double t) => Path()
+  ..addRect(Rect.fromLTRB(
+      -1, math.min(_pinAt(s, t), s.height + 1), s.width + 1, s.height + 1));
+
+void _paintRollingPin(Canvas canvas, Size s, double t) {
+  if (t <= 0 || t >= 1) return;
+  final y = _pinAt(s, t), h = s.height * .085;
+  // Sombra e a borda de massa que o rolo empurra.
+  final fold = Paint()..color = const Color(0xFFFFEBC4);
+  for (var i = 0; i < 9; i++) {
+    canvas.drawCircle(
+        Offset(s.width * (i + .5) / 9, y - h * .42),
+        s.width * (.062 + .018 * math.sin(i * 2 + t * 20)),
+        fold);
+  }
+  final handle = Paint()..color = const Color(0xFFA84A16);
+  final body = Rect.fromLTRB(s.width * .07, y - h / 2, s.width * .93, y + h / 2);
+  canvas
+    ..drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromLTRB(-20, y - h * .2, s.width + 20, y + h * .2),
+            Radius.circular(h * .2)),
+        handle)
+    ..drawRRect(
+        RRect.fromRectAndRadius(body, Radius.circular(h * .3)),
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFFD9A266), Color(0xFFFFE0AE), //
+              Color(0xFFEBC08A), Color(0xFFB87C44),
+            ],
+            stops: [0, .3, .6, 1],
+          ).createShader(body));
+  // Veios da madeira correndo mostram que ele gira.
+  final grain = Paint()
+    ..color = const Color(0x66A8703C)
+    ..strokeWidth = 2;
+  for (var i = 0; i < 5; i++) {
+    final k = (i / 5 + t * 5) % 1;
+    final gy = body.bottom - body.height * k;
+    canvas.drawLine(Offset(body.left + 14, gy), Offset(body.right - 14, gy), grain);
+  }
 }
 
 /// Praia: a onda vem, recua um pouco e cobre a areia.

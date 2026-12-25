@@ -536,7 +536,12 @@ class _CalendarPageState extends State<CalendarPage> {
                           ),
                         ),
                         if (notes.isNotEmpty) ...[
-                          const SizedBox(height: 5),
+                          const SizedBox(height: 4),
+                          // Ponto e quantidade na mesma linha: um embaixo do
+                          // outro não cabia no quadradinho do dia.
+                          Flexible(child: FittedBox(child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
                           Container(
                             width: 6,
                             height: 6,
@@ -549,9 +554,11 @@ class _CalendarPageState extends State<CalendarPage> {
                           ),
                           if (notes.length > 1)
                             Text(
-                              '${notes.length}',
+                              ' ${notes.length}',
                               style: Theme.of(context).textTheme.labelSmall,
                             ),
+                            ],
+                          ))),
                         ],
                       ],
                     ),

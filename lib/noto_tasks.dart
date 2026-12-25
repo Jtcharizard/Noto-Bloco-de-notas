@@ -159,7 +159,7 @@ class _AllTasksPageState extends State<AllTasksPage> {
       }
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Todas as tarefas'),
+          title: const Text('Tarefas'),
           actions: [
             TextButton(
               onPressed: () => setState(() => showDone = !showDone),

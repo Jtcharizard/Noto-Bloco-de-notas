@@ -24,6 +24,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'noto_features.dart';
 import 'noto_formatting.dart';
+import 'noto_gallery.dart';
 import 'noto_models.dart';
 import 'noto_power_tools.dart';
 import 'noto_store.dart';
@@ -34,6 +35,8 @@ import 'noto_drawing.dart';
 import 'noto_vault.dart';
 import 'noto_extras.dart';
 import 'noto_smart.dart';
+import 'noto_speech.dart';
+import 'noto_study.dart';
 import 'noto_vivo.dart';
 import 'noto_typing_fx.dart';
 import 'noto_mascot.dart';
@@ -104,6 +107,12 @@ class _EditorPageState extends State<EditorPage>
   /// Nota protegida: abre só para ler, até tocar em "Editar".
   bool protectedNote = false;
 
+  /// Meta de palavras desta nota (0 = sem meta).
+  int wordGoal = 0;
+
+  /// Quanto a pessoa já sabe de cada cartão de estudo da nota.
+  Map<String, int> studyLevels = {};
+
   /// Lista que volta desmarcada todo dia (rotina, remédios, academia).
   bool resetDaily = false;
   Timer? autosaveTimer;
@@ -159,6 +168,13 @@ class _EditorPageState extends State<EditorPage>
     hideDone = metadata['hideDone'] == true;
     _drawingPath = metadata['drawing'] as String?;
     protectedNote = metadata['protected'] == true;
+    wordGoal = metadata['goal'] is int ? metadata['goal'] as int : 0;
+    final levels = metadata['study'];
+    studyLevels = {
+      if (levels is Map)
+        for (final entry in levels.entries)
+          if (entry.value is int) '${entry.key}': entry.value as int,
+    };
     readOnly = protectedNote;
     resetDaily = metadata['resetDaily'] == true;
     codeBlocks.addAll(
@@ -262,7 +278,9 @@ class _EditorPageState extends State<EditorPage>
     if (!widget.store.takeTip('tasks-enter')) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        duration: Duration(seconds: 2),
+        duration: Duration(seconds: 4),
+        // Acima dos botões de criar: a dica tapava os dois.
+        margin: EdgeInsets.fromLTRB(16, 0, 16, 132),
         content: Text(
           'Dica: toque numa tarefa para ver o X de apagar. Enter cria a próxima.',
         ),
@@ -282,6 +300,8 @@ class _EditorPageState extends State<EditorPage>
     if (resetDaily) 'resetDaily': true,
     if (resetDaily) 'lastReset': widget.note.editor['lastReset'] ?? dayKey(DateTime.now()),
     if (widget.note.editor['daily'] != null) 'daily': widget.note.editor['daily'],
+    if (wordGoal > 0) 'goal': wordGoal,
+    if (studyLevels.isNotEmpty) 'study': studyLevels,
     if (_drawingPath != null) 'drawing': _drawingPath,
     'cursor': body.selection.isValid ? body.selection.extentOffset : 0,
     'scroll': editorScroll.hasClients ? editorScroll.offset : 0,
@@ -1038,6 +1058,186 @@ class _EditorPageState extends State<EditorPage>
       SnackBar(duration: const Duration(seconds: 2),
         content: Text(
           items.length == 1 ? '1 item copiado' : '${items.length} itens copiados',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _readAloud() async {
+    final parts = speechParts(title.text, fullText);
+    if (parts.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          duration: Duration(seconds: 2),
+          content: Text('Escreva alguma coisa para o Noto ler.'),
+        ),
+      );
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    await _noteSheet<void>(
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (_) => ReadAloudSheet(parts: parts),
+    );
+  }
+
+  Future<void> _study() async {
+    final cards = studyCards(body.text);
+    if (cards.isEmpty) {
+      final add = await showStudyHelp(context);
+      if (add != true || !mounted || readOnly) return;
+      final before = body.text.trimRight();
+      body.text = '${before.isEmpty ? '' : '$before\n'}Pergunta :: Resposta';
+      tableEpoch++;
+      _editorChanged();
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => Theme(
+          data: Theme.of(context),
+          child: StudyPage(
+            title: title.text.trim().isEmpty ? 'Estudar' : title.text.trim(),
+            cards: cards,
+            levels: studyLevels,
+            still: widget.store.reduceMotion,
+            onLevels: (levels) => studyLevels = levels,
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    // Só os cartões que ainda estão na nota; estudar não conta como edição.
+    final fronts = {for (final card in studyCards(body.text)) card.front};
+    studyLevels.removeWhere((front, _) => !fronts.contains(front));
+    widget.note.editor = {...widget.note.editor, 'study': studyLevels};
+    await widget.store.save();
+  }
+
+  Future<void> _pickWordGoal() async {
+    final picked = await _noteSheet<int>(
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (ctx) => NotoSheetBody(
+        title: 'Meta de palavras',
+        subtitle: 'Uma barra mostra quanto falta enquanto você escreve. '
+            'Esta nota tem $words ${words == 1 ? 'palavra' : 'palavras'}.',
+        children: [
+          for (final value in const [0, 100, 250, 500, 1000, 2000])
+            NotoRadioTile<int>(
+              value: value,
+              groupValue: wordGoal,
+              title: Text(value == 0 ? 'Sem meta' : '$value palavras'),
+              onChanged: (choice) => Navigator.pop(ctx, choice),
+            ),
+        ],
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => wordGoal = picked);
+    await _saveDraft();
+  }
+
+  /// Quanto falta para a meta de palavras da nota.
+  Widget _goalBar() => ValueListenableBuilder<TextEditingValue>(
+        valueListenable: body,
+        builder: (context, _, __) {
+          final cs = Theme.of(context).colorScheme;
+          final count = words;
+          final done = count >= wordGoal;
+          return Semantics(
+            label: '$count de $wordGoal palavras',
+            child: ExcludeSemantics(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: skinRadius(6),
+                        child: LinearProgressIndicator(
+                          value: (count / wordGoal).clamp(0.0, 1.0),
+                          minHeight: 6,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      done ? 'Meta batida: $count' : '$count de $wordGoal',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: done ? cs.primary : null,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+
+  /// Indeciso? O Noto escolhe por onde começar.
+  Future<void> _pickRandomTask() async {
+    final tasks = [
+      for (final line in readablePreview(body.text).split('\n'))
+        if (line.startsWith('☐') && line.substring(1).trim().isNotEmpty)
+          line.substring(1).trim(),
+    ];
+    if (tasks.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          duration: Duration(seconds: 2),
+          content: Text('Nenhuma tarefa para sortear.'),
+        ),
+      );
+      return;
+    }
+    final random = math.Random();
+    var picked = tasks[random.nextInt(tasks.length)];
+    await _noteSheet<void>(
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (_) => StatefulBuilder(
+        builder: (context, redraw) => NotoSheetBody(
+          title: 'O Noto escolheu',
+          subtitle: 'Entre ${tasks.length} ${tasks.length == 1 ? 'tarefa' : 'tarefas'} por fazer',
+          children: [
+            NotoPanel(
+              selected: true,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 26),
+              child: SizedBox(
+                width: double.infinity,
+                child: Text(
+                  picked,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            if (tasks.length > 1)
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.tonalIcon(
+                  onPressed: () => redraw(() {
+                    final others = [
+                      for (final task in tasks)
+                        if (task != picked) task,
+                    ];
+                    if (others.isNotEmpty) {
+                      picked = others[random.nextInt(others.length)];
+                    }
+                  }),
+                  icon: const Icon(Icons.casino_outlined),
+                  label: const Text('Sortear outra'),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -1930,6 +2130,7 @@ class _EditorPageState extends State<EditorPage>
               ),
               const _MenuAction('add-many', Icons.playlist_add_rounded, 'Várias de uma vez'),
               const _MenuAction('copy-pending', Icons.content_copy_rounded, 'Copiar o que falta'),
+              const _MenuAction('pick-task', Icons.casino_outlined, 'Sortear uma'),
               const _MenuAction('check-all', Icons.done_all_rounded, 'Marcar todas'),
               const _MenuAction('uncheck-all', Icons.restart_alt_rounded, 'Desmarcar todas'),
               const _MenuAction('remove-done', Icons.playlist_remove_rounded, 'Apagar feitas'),
@@ -1959,6 +2160,10 @@ class _EditorPageState extends State<EditorPage>
                 'Colar Markdown',
               ),
             const _MenuAction('focus', Icons.fullscreen_rounded, 'Modo foco'),
+            const _MenuAction('speak', Icons.volume_up_outlined, 'Ler em voz alta'),
+            const _MenuAction('study', Icons.school_outlined, 'Estudar'),
+            if (!checklist)
+              const _MenuAction('goal', Icons.flag_circle_outlined, 'Meta de palavras'),
             const _MenuAction('draw', Icons.brush_outlined, 'Desenhar'),
             _MenuAction(
               'protect',
@@ -2150,6 +2355,14 @@ class _EditorPageState extends State<EditorPage>
         await _copyPending();
       case 'info':
         await _showNoteInfo();
+      case 'speak':
+        await _readAloud();
+      case 'study':
+        await _study();
+      case 'goal':
+        await _pickWordGoal();
+      case 'pick-task':
+        await _pickRandomTask();
       case 'focus':
         FocusManager.instance.primaryFocus?.unfocus();
         setState(() => focusMode = true);
@@ -4608,6 +4821,8 @@ class _EditorPageState extends State<EditorPage>
                   // do lado da linha, desenhadas por cima do texto).
                   if (!focusMode && !widget.note.checklist)
                     _vivoStrip(context),
+                  // A meta aparece também no modo foco.
+                  if (wordGoal > 0 && !widget.note.checklist) _goalBar(),
                   if (!focusMode) _bottomBar(context),
                 ],
               ),
@@ -4617,7 +4832,8 @@ class _EditorPageState extends State<EditorPage>
             if (widget.store.mascotEnabled && !readOnly && !focusMode)
               Positioned(
                 right: 6,
-                bottom: 78,
+                // Na lista de tarefas há mais uma linha de botões embaixo.
+                bottom: widget.note.checklist ? 124 : 78,
                 child: NotoMascot(
                   key: const ValueKey('noto-mascot'),
                   skin: _noteSkin,
@@ -4793,7 +5009,7 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
     await _save(() => widget.note.coverImage = path);
   }
 
-  /// Galeria das 47 skins do app, com a miniatura de cada uma. A escolha
+  /// Galeria das 57 skins do app, com a miniatura de cada uma. A escolha
   /// vale só para esta nota; -1 é "seguir a skin do app" (a nota volta a
   /// não ter skin própria).
   Future<void> _openSkinGallery() async {
@@ -4801,7 +5017,23 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) =>
-          _NoteSkinGallery(current: widget.note.skin),
+          ThemeGallery(
+        current: widget.note.skin,
+        title: 'Skins',
+        subtitle: 'Vale só para esta nota: editor, popup e o card dela na '
+            'tela inicial.',
+        top: Builder(
+          builder: (context) => NotoListTile(
+            leading: const Icon(Icons.auto_awesome_outlined),
+            title: const Text('Seguir a skin do app'),
+            subtitle: const Text(
+              'A nota acompanha a skin escolhida nos Ajustes.',
+            ),
+            selected: widget.note.skin == null,
+            onTap: () => Navigator.pop(context, -1),
+          ),
+        ),
+      ),
     );
     if (picked == null) return;
     if (picked == -1) {
@@ -5062,98 +5294,10 @@ class _SheetSectionTitle extends StatelessWidget {
   Widget build(BuildContext context) => SectionTitle(label);
 }
 
-/// Grade com as 47 skins do app (miniatura + nome). Tocar numa aplica a
+/// Grade com as 57 skins do app (miniatura + nome). Tocar numa aplica a
 /// skin só nesta nota e fecha; "Seguir a skin do app" tira a skin própria
 /// da nota (ela volta a acompanhar os Ajustes). A escolha em si é feita
 /// por quem abriu a galeria.
-class _NoteSkinGallery extends StatelessWidget {
-  const _NoteSkinGallery({required this.current});
-
-  /// Skin própria da nota, ou null quando ela segue a skin do app.
-  final int? current;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * .8,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 20, 16, 0),
-              child: NotoSheetTitle(
-                'Skins',
-                subtitle: 'Cada uma com fonte, cores e cantos próprios. '
-                    'Vale só para esta nota: editor, popup e o card '
-                    'dela na tela inicial.',
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: NotoListTile(
-                leading: const Icon(Icons.auto_awesome_outlined),
-                title: const Text('Seguir a skin do app'),
-                subtitle: const Text(
-                  'A nota acompanha a skin escolhida nos Ajustes.',
-                ),
-                selected: current == null,
-                onTap: () => Navigator.pop(context, -1),
-              ),
-            ),
-            Expanded(
-              child: GridView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                gridDelegate:
-                    const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 3,
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: .82,
-                    ),
-                itemCount: NotoSkin.all.length,
-                itemBuilder: (_, index) {
-                  final skin = NotoSkin.all[index];
-                  return Semantics(
-                    button: true,
-                    selected: index == current,
-                    label: 'Skin ${skin.name}',
-                    child: InkWell(
-                      borderRadius: skinRadius(16),
-                      onTap: () => Navigator.pop(context, index),
-                      child: Column(
-                        children: [
-                          SkinPreview(
-                            skin: skin,
-                            selected: index == current,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            skin.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: index == current
-                                  ? FontWeight.w800
-                                  : FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// Altura do cartão de foto para uma largura de texto e o formato da
 /// imagem (largura ÷ altura). Sem teto: a foto aparece inteira e ocupa
 /// toda a largura do texto, seja vertical ou panorâmica.

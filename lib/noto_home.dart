@@ -20,6 +20,7 @@ import 'noto_models.dart';
 import 'noto_power_tools.dart';
 import 'noto_library.dart';
 import 'noto_settings.dart';
+import 'noto_rhythm.dart';
 import 'noto_smart.dart';
 import 'noto_store.dart';
 import 'noto_theme.dart';
@@ -1924,6 +1925,55 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
+  void _openRhythm() => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => RhythmPage(store: widget.store),
+        ),
+      );
+
+  /// Guarda a busca atual (texto e filtros) com um nome.
+  Future<void> _saveSearch() async {
+    final name = await _askText('Guardar esta busca', 'Nome', 'Guardar');
+    if (name == null || !mounted) return;
+    setState(
+      () => widget.store.saveSearch({
+        'name': name,
+        'query': query.trim(),
+        'scope': scope.name,
+        'folder': folder,
+        'tag': tag,
+        'reminder': reminderOnly,
+        'checklist': checklistOnly,
+        'due': dueOnly,
+        'overdue': overdueOnly,
+        'priority': priorityFilter,
+        'from': updatedFrom?.toIso8601String(),
+        'to': updatedTo?.toIso8601String(),
+      }),
+    );
+    await widget.store.save();
+  }
+
+  void _useSearch(Map<String, dynamic> saved) {
+    DateTime? date(Object? raw) => raw is String ? DateTime.tryParse(raw) : null;
+    final text = saved['query'] is String ? saved['query'] as String : '';
+    _searchController.text = text;
+    setState(() {
+      query = text;
+      scope = _NoteScope.values.asNameMap()[saved['scope']] ?? _NoteScope.all;
+      folder = saved['folder'] is String ? saved['folder'] as String : null;
+      tag = saved['tag'] is String ? saved['tag'] as String : null;
+      reminderOnly = saved['reminder'] == true;
+      checklistOnly = saved['checklist'] == true;
+      dueOnly = saved['due'] == true;
+      overdueOnly = saved['overdue'] == true;
+      priorityFilter = saved['priority'] is int ? saved['priority'] as int : 0;
+      updatedFrom = date(saved['from']);
+      updatedTo = date(saved['to']);
+    });
+  }
+
   /// Menu único da tela inicial: tudo que não é nota fica aqui.
   Future<void> _openHub({required int archived, required int trash}) async {
     final reminders = widget.store.notes
@@ -1981,6 +2031,8 @@ class _HomeShellState extends State<HomeShell> {
                         archived > 0 ? '$archived' : null),
                     tile('trash', Icons.delete_outline_rounded, 'Lixeira',
                         trash > 0 ? '$trash' : null),
+                    tile('rhythm', Icons.local_fire_department_outlined, 'Seu ritmo'),
+                    tile('memories', Icons.auto_stories_outlined, 'Relembrar'),
                     tile('templates', Icons.dashboard_customize_outlined, 'Modelos'),
                     tile('backup', Icons.cloud_upload_outlined, 'Backup'),
                   ],
@@ -2013,6 +2065,18 @@ class _HomeShellState extends State<HomeShell> {
         );
       case 'calendar':
         _openCalendar();
+      case 'rhythm':
+        _openRhythm();
+      case 'memories':
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => MemoriesPage(
+              store: widget.store,
+              onOpen: (note) => _openNote(note),
+            ),
+          ),
+        );
       case 'folders':
         _manageCollection(folders: true);
       case 'tags':
@@ -2409,6 +2473,20 @@ class _HomeShellState extends State<HomeShell> {
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
       children: [
+        for (final saved in widget.store.savedSearches)
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: InputChip(
+              avatar: const Icon(Icons.bookmark_rounded, size: 16),
+              label: Text('${saved['name']}'),
+              onPressed: () => _useSearch(saved),
+              deleteButtonTooltipMessage: 'Apagar busca guardada',
+              onDeleted: () {
+                setState(() => widget.store.savedSearches.remove(saved));
+                widget.store.save();
+              },
+            ),
+          ),
         for (final item in widget.store.recentSearches)
           Padding(
             padding: const EdgeInsets.only(right: 8),
@@ -2508,9 +2586,10 @@ class _HomeShellState extends State<HomeShell> {
                 child: TextField(
                   controller: _searchController,
                   focusNode: _searchFocus,
-                  decoration: InputDecoration(
-                    hintText: 'Buscar no Noto (dica: #tag)',
-                    prefixIcon: IconButton(
+                  decoration: notoSearchDecoration(
+                    context,
+                    hint: 'Buscar no Noto (dica: #tag)',
+                    prefix: IconButton(
                       tooltip: 'Busca avançada',
                       onPressed: _showFilters,
                       icon: Badge(
@@ -2519,7 +2598,7 @@ class _HomeShellState extends State<HomeShell> {
                         child: const Icon(Icons.tune_rounded),
                       ),
                     ),
-                    suffixIcon: query.isEmpty
+                    suffix: query.isEmpty
                         ? IconButton(
                             tooltip: 'Buscar falando',
                             icon: const Icon(Icons.mic_none_rounded),
@@ -2545,13 +2624,25 @@ class _HomeShellState extends State<HomeShell> {
               ),
               if (searching &&
                   query.isEmpty &&
-                  widget.store.recentSearches.isNotEmpty)
+                  !_hasFilters &&
+                  (widget.store.recentSearches.isNotEmpty ||
+                      widget.store.savedSearches.isNotEmpty))
                 _recentSearches(),
               // Sem cartão grande de saudação e sem atalhos de pastas
               // abaixo da busca: a saudação mora no topo, e pastas e
               // filtros moram no menu ⋯ e na busca avançada.
               if (widget.store.homeShowToday)
-                _TodayLine(snapshot: snapshot, onTasks: _openTasks),
+                _TodayLine(
+                  snapshot: snapshot,
+                  onTasks: _openTasks,
+                  streak: currentStreak(
+                    writingDays(widget.store.activity, widget.store.notes)
+                        .keys
+                        .toSet(),
+                    DateTime.now(),
+                  ),
+                  onRhythm: _openRhythm,
+                ),
               if (widget.store.shouldNudgeBackup)
                 _TipCard(
                   text:
@@ -2609,6 +2700,13 @@ class _HomeShellState extends State<HomeShell> {
                           color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w800,
                         ),
+                      ),
+                    if (_hasFilters || query.trim().isNotEmpty)
+                      IconButton(
+                        tooltip: 'Guardar esta busca',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: _saveSearch,
+                        icon: const Icon(Icons.bookmark_add_outlined, size: 21),
                       ),
                     if (_hasFilters)
                       TextButton(
@@ -2825,7 +2923,16 @@ class _HubTile extends StatelessWidget {
 }
 
 class _TodayLine extends StatelessWidget {
-  const _TodayLine({required this.snapshot, required this.onTasks});
+  const _TodayLine({
+    required this.snapshot,
+    required this.onTasks,
+    required this.streak,
+    required this.onRhythm,
+  });
+
+  /// Dias seguidos escrevendo; aparece a partir de dois.
+  final int streak;
+  final VoidCallback onRhythm;
 
   final TodaySnapshot snapshot;
   final VoidCallback onTasks;
@@ -2854,6 +2961,8 @@ class _TodayLine extends StatelessWidget {
               ? '1 editada hoje'
               : '${snapshot.touched} editadas hoje',
         ),
+      if (streak > 1)
+        (Icons.local_fire_department_outlined, '$streak dias seguidos'),
     ];
     // Sem nada para mostrar, o resumo some em vez de ocupar espaço.
     if (items.isEmpty) return const SizedBox.shrink();
@@ -2867,9 +2976,12 @@ class _TodayLine extends StatelessWidget {
           for (final item in items)
             GestureDetector(
               // Tocar nas tarefas abre a lista com todas elas.
+              // e a sequência abre o ritmo.
               onTap: item.$1 == Icons.check_box_outline_blank_rounded
                   ? onTasks
-                  : null,
+                  : item.$1 == Icons.local_fire_department_outlined
+                      ? onRhythm
+                      : null,
               child: Container(
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 11),
@@ -2923,9 +3035,6 @@ class _TipCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    // Com letra grande, os botões descem: ao lado, o texto virava uma
-    // coluna fina que tomava a tela.
-    final stacked = notoTextGrowth(context) > 1.2;
     final buttons = [
       if (actionLabel != null)
         TextButton(onPressed: onAction, child: Text(actionLabel!)),
@@ -2940,7 +3049,7 @@ class _TipCard extends StatelessWidget {
     );
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-      padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
+      padding: const EdgeInsets.fromLTRB(14, 10, 4, 2),
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * .32,
       ),
@@ -2948,30 +3057,31 @@ class _TipCard extends StatelessWidget {
         color: cs.primaryContainer,
         borderRadius: skinRadius(14),
       ),
-      child: stacked
-          ? SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+      // Texto na largura toda e botões embaixo: do lado, ele virava uma
+      // coluna fina que tomava a tela.
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(0, 2, 10, 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: body,
+                  Icon(
+                    Icons.lightbulb_outline_rounded,
+                    size: 21,
+                    color: cs.onPrimaryContainer,
                   ),
-                  Wrap(alignment: WrapAlignment.end, children: buttons),
+                  const SizedBox(width: 10),
+                  Expanded(child: body),
                 ],
               ),
-            )
-          : Row(
-              children: [
-                Icon(
-                  Icons.lightbulb_outline_rounded,
-                  color: cs.onPrimaryContainer,
-                ),
-                const SizedBox(width: 10),
-                Expanded(child: body),
-                ...buttons,
-              ],
             ),
+            Wrap(alignment: WrapAlignment.end, children: buttons),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -867,6 +867,177 @@ class NotoSkin {
       ),
       preview: [Color(0xFFEFEBDD), Color(0xFF3E6B39), Color(0xFF2C382C)],
     ),
+    NotoSkin(
+      name: 'Gatinhos',
+      description: 'Sala quentinha com gatos por todo lado',
+      radius: 1.4,
+      border: 1,
+      font: 'Baloo2',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFFFEFE4),
+        raised: Color(0xFFFFFBF7),
+        text: Color(0xFF4A2C27),
+        muted: Color(0xFF7A584E),
+        line: Color(0xFFE9C7B2),
+        accent: Color(0xFFB84A6B),
+      ),
+      preview: [Color(0xFFFFEFE4), Color(0xFFB84A6B), Color(0xFF4A2C27)],
+    ),
+    NotoSkin(
+      name: 'Sorveteria',
+      description: 'Casquinhas, granulado e cobertura escorrendo',
+      radius: 1.5,
+      border: 1,
+      font: 'Quicksand',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFFFF4D2),
+        raised: Color(0xFFFFFDF5),
+        text: Color(0xFF4A2A3B),
+        muted: Color(0xFF785666),
+        line: Color(0xFFEAD29B),
+        accent: Color(0xFFB83A74),
+      ),
+      preview: [Color(0xFFFFF4D2), Color(0xFFB83A74), Color(0xFF4A2A3B)],
+    ),
+    NotoSkin(
+      name: 'Laboratório',
+      description: 'Vidrinhos borbulhando e fumaça colorida',
+      radius: 0.7,
+      border: 1,
+      font: 'Inconsolata',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF162F3C),
+        raised: Color(0xFF20414F),
+        text: Color(0xFFEDFBF7),
+        muted: Color(0xFFA6C6CC),
+        line: Color(0xFF33606F),
+        accent: Color(0xFFB4F04C),
+      ),
+      preview: [Color(0xFF162F3C), Color(0xFFB4F04C), Color(0xFFEDFBF7)],
+    ),
+    NotoSkin(
+      name: 'Arco-íris',
+      description: 'Reino nas nuvens, castelo e arco-íris',
+      radius: 1.6,
+      border: 1,
+      font: 'Comfortaa',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFE7EDFF),
+        raised: Color(0xFFFFFFFF),
+        text: Color(0xFF2E2C5E),
+        muted: Color(0xFF5C5A8C),
+        line: Color(0xFFC3CBF0),
+        accent: Color(0xFF6F45C4),
+      ),
+      preview: [Color(0xFFE7EDFF), Color(0xFF6F45C4), Color(0xFF2E2C5E)],
+    ),
+    NotoSkin(
+      name: 'Cinema',
+      description: 'Sessão da noite, telão e pipoca',
+      radius: 0.4,
+      border: 1,
+      font: 'Playfair',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF18161E),
+        raised: Color(0xFF25222D),
+        text: Color(0xFFF8F2E9),
+        muted: Color(0xFFBBB3C1),
+        line: Color(0xFF474151),
+        accent: Color(0xFFFF6A5E),
+      ),
+      preview: [Color(0xFF18161E), Color(0xFFFF6A5E), Color(0xFFF8F2E9)],
+    ),
+    NotoSkin(
+      name: 'Fazenda',
+      description: 'Celeiro, moinho e ovelhas no pasto',
+      radius: 1,
+      border: 1,
+      font: 'ZillaSlab',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFE0F0C8),
+        raised: Color(0xFFF8FCEE),
+        text: Color(0xFF26381C),
+        muted: Color(0xFF4E623F),
+        line: Color(0xFFB5D193),
+        accent: Color(0xFFAF342B),
+      ),
+      preview: [Color(0xFFE0F0C8), Color(0xFFAF342B), Color(0xFF26381C)],
+    ),
+    NotoSkin(
+      name: 'Abissal',
+      description: 'Fundo do mar escuro com bichos que brilham',
+      radius: 1.3,
+      border: 1,
+      glow: true,
+      font: 'Outfit',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF071728),
+        raised: Color(0xFF11273F),
+        text: Color(0xFFE6F6FF),
+        muted: Color(0xFF9ABAD0),
+        line: Color(0xFF274C69),
+        accent: Color(0xFF5CF2E3),
+      ),
+      preview: [Color(0xFF071728), Color(0xFF5CF2E3), Color(0xFFE6F6FF)],
+    ),
+    NotoSkin(
+      name: 'Acampamento',
+      description: 'Barraca, fogueira e céu estrelado',
+      radius: 0.9,
+      border: 1,
+      font: 'Rubik',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF292A40),
+        raised: Color(0xFF383A55),
+        text: Color(0xFFFFF2DD),
+        muted: Color(0xFFC6BDCF),
+        line: Color(0xFF575873),
+        accent: Color(0xFFFF9A3D),
+      ),
+      preview: [Color(0xFF292A40), Color(0xFFFF9A3D), Color(0xFFFFF2DD)],
+    ),
+    NotoSkin(
+      name: 'Estádio',
+      description: 'Gramado, arquibancada e refletores',
+      radius: 0.5,
+      border: 1,
+      font: 'Barlow',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF12402A),
+        raised: Color(0xFF1B5238),
+        text: Color(0xFFF4FFF2),
+        muted: Color(0xFFB7D6C0),
+        line: Color(0xFF337352),
+        accent: Color(0xFFFFE14A),
+      ),
+      preview: [Color(0xFF12402A), Color(0xFFFFE14A), Color(0xFFF4FFF2)],
+    ),
+    NotoSkin(
+      name: 'Padaria',
+      description: 'Pão quentinho, forno e massa crescendo',
+      radius: 1.3,
+      border: 1,
+      font: 'Nunito',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFF8E6CC),
+        raised: Color(0xFFFFF9EE),
+        text: Color(0xFF47291A),
+        muted: Color(0xFF745541),
+        line: Color(0xFFE0C199),
+        accent: Color(0xFFA84A16),
+      ),
+      preview: [Color(0xFFF8E6CC), Color(0xFFA84A16), Color(0xFF47291A)],
+    ),
   ];
 
   static int safeIndex(int index) =>
@@ -980,6 +1151,26 @@ class NotoSkin {
         return const SkinBackground(SkinScene.train, 16.0);
       case 'Zen':
         return const SkinBackground(SkinScene.zen, 18.0);
+      case 'Gatinhos':
+        return const SkinBackground(SkinScene.cats, 14.0);
+      case 'Sorveteria':
+        return const SkinBackground(SkinScene.iceCream, 16.0);
+      case 'Laboratório':
+        return const SkinBackground(SkinScene.lab, 14.0);
+      case 'Arco-íris':
+        return const SkinBackground(SkinScene.rainbow, 18.0);
+      case 'Cinema':
+        return const SkinBackground(SkinScene.cinema, 12.0);
+      case 'Fazenda':
+        return const SkinBackground(SkinScene.farm, 16.0);
+      case 'Abissal':
+        return const SkinBackground(SkinScene.abyss, 16.0);
+      case 'Acampamento':
+        return const SkinBackground(SkinScene.camp, 14.0);
+      case 'Estádio':
+        return const SkinBackground(SkinScene.stadium, 14.0);
+      case 'Padaria':
+        return const SkinBackground(SkinScene.bakery, 14.0);
       // Sem cena: fundo liso, só a cor do tema.
       case 'Neutra':
         return const SkinBackground(SkinScene.none, 10.0);
@@ -1051,6 +1242,16 @@ enum SkinScene {
   library,
   train,
   zen,
+  cats,
+  iceCream,
+  lab,
+  rainbow,
+  cinema,
+  farm,
+  abyss,
+  camp,
+  stadium,
+  bakery,
 }
 
 class SkinPalette {
