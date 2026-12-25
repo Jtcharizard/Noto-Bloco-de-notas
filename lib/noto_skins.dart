@@ -885,6 +885,8 @@ class SkinPreview extends StatelessWidget {
         children: [
           Text(
             'Aa',
+            // Amostra de tamanho fixo: não cresce com a letra do sistema.
+            textScaler: TextScaler.noScaling,
             style: TextStyle(
               fontFamily: skin.font,
               color: ink,

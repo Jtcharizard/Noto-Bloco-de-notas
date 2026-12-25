@@ -23,6 +23,7 @@ import 'noto_settings.dart';
 import 'noto_smart.dart';
 import 'noto_store.dart';
 import 'noto_theme.dart';
+import 'noto_tiles.dart';
 import 'noto_dictation.dart';
 import 'noto_tasks.dart';
 import 'noto_vault.dart';
@@ -103,28 +104,30 @@ class _HomeShellState extends State<HomeShell> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text(
-                title,
-                style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+              child: Column(
+                children: [
+                  NotoSheetTitle(title),
+                  NotoListTile(
+                    leading: const Icon(Icons.add_rounded),
+                    title: Text(createLabel),
+                    onTap: () => Navigator.pop(ctx, '\u0000novo'),
+                  ),
+                ],
               ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.add_rounded),
-              title: Text(createLabel),
-              onTap: () => Navigator.pop(ctx, '\u0000novo'),
             ),
             Flexible(
               child: ListView(
                 shrinkWrap: true,
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.viewPaddingOf(ctx).bottom + 12,
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  0,
+                  16,
+                  MediaQuery.viewPaddingOf(ctx).bottom + 12,
                 ),
                 children: [
                   for (final item in items)
-                    ListTile(
+                    NotoListTile(
                       leading: Icon(icon),
                       title: Text(item),
                       onTap: () => Navigator.pop(ctx, item),
@@ -264,15 +267,9 @@ class _HomeShellState extends State<HomeShell> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                chosen.length == 1
+              NotoSheetTitle(chosen.length == 1
                     ? 'Mais para 1 nota'
-                    : 'Mais para ${chosen.length} notas',
-                style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 12),
+                    : 'Mais para ${chosen.length} notas'),
               GridView.count(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -607,7 +604,9 @@ class _HomeShellState extends State<HomeShell> {
     Widget item(String label, Widget icon, VoidCallback onTap) => Expanded(
       child: Tooltip(
         message: label,
-        child: InkWell(
+        child: NotoTapScale(
+          scale: .92,
+          child: InkWell(
           onTap: onTap,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -625,6 +624,7 @@ class _HomeShellState extends State<HomeShell> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );
@@ -1085,21 +1085,16 @@ class _HomeShellState extends State<HomeShell> {
         builder: (context, setModalState) => SafeArea(
           child: Padding(
             padding: EdgeInsets.fromLTRB(
+              16,
               20,
-              12,
-              20,
+              16,
               MediaQuery.viewPaddingOf(sheetContext).bottom + 20,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Fonte da nota nova',
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 4),
+                const NotoSheetTitle('Fonte da nota nova'),
                 const Text(
                   'A nota já nasce com a fonte padrão. Dá para trocar '
                   'só desta vez.',
@@ -1122,8 +1117,7 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
+                NotoListTile(
                   leading: const Icon(Icons.font_download_outlined),
                   title: Text(NotoAppearance.fonts[chosen].name),
                   subtitle: chosen == store.defaultNoteFont
@@ -1199,24 +1193,12 @@ class _HomeShellState extends State<HomeShell> {
     final choice = shortcut ?? await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          14,
-          20,
-          MediaQuery.viewPaddingOf(sheetContext).bottom + 24,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Nova nota',
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 10),
+      builder: (sheetContext) => NotoSheetBody(
+        title: 'Nova nota',
+        children: [
+            
             _CreateRow(
+              icon: Icons.note_add_outlined,
               title: 'Em branco',
               subtitle: folder != null
                   ? 'Vai para a pasta $folder'
@@ -1226,13 +1208,15 @@ class _HomeShellState extends State<HomeShell> {
               onTap: () => Navigator.pop(sheetContext, 'blank'),
             ),
             _CreateRow(
+              icon: Icons.checklist_rounded,
               title: 'Lista de tarefas',
               subtitle: 'Com caixas para marcar',
               onTap: () => Navigator.pop(sheetContext, 'checklist'),
             ),
             if (canPaste)
               _CreateRow(
-                title: 'Colar o que copiei',
+                icon: Icons.content_paste_rounded,
+              title: 'Colar o que copiei',
                 subtitle: 'Cria a nota com o texto copiado',
                 onTap: () => Navigator.pop(sheetContext, 'paste'),
               ),
@@ -1240,6 +1224,7 @@ class _HomeShellState extends State<HomeShell> {
             // mesmo sem nenhum modelo salvo (antes ela sumia e os modelos
             // prontos ficavam inalcançáveis).
             _CreateRow(
+              icon: Icons.dashboard_customize_outlined,
               title: 'Usar um modelo',
               subtitle: widget.store.templates.isEmpty
                   ? '${starterTemplates.length} modelos prontos'
@@ -1247,7 +1232,6 @@ class _HomeShellState extends State<HomeShell> {
               onTap: () => Navigator.pop(sheetContext, 'template'),
             ),
           ],
-        ),
       ),
     );
     if (!mounted || choice == null) return;
@@ -1315,23 +1299,19 @@ class _HomeShellState extends State<HomeShell> {
           ),
           child: ListView(
             shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(12, 14, 12, 24),
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                child: Text(
-                  'Meus modelos',
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
+                child: const NotoSheetTitle('Meus modelos'),
               ),
               if (widget.store.templates.isEmpty)
                 const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
                   child: Text('Nenhum modelo seu ainda.'),
                 ),
               for (final template in widget.store.templates)
-                ListTile(
+                NotoListTile(
                   leading: Text(
                     template.emoji.isEmpty ? '📄' : template.emoji,
                     style: const TextStyle(fontSize: 20),
@@ -1351,7 +1331,7 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                 ),
               const Padding(
-                padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
+                padding: EdgeInsets.fromLTRB(4, 6, 4, 0),
                 child: Text(
                   'Para criar um modelo seu, abra uma nota e use o menu ⋮ > '
                   'Salvar como modelo.',
@@ -1359,7 +1339,7 @@ class _HomeShellState extends State<HomeShell> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 20, 8, 6),
+                padding: const EdgeInsets.fromLTRB(4, 20, 4, 6),
                 child: Text(
                   'Prontos para usar',
                   style: Theme.of(context).textTheme.titleMedium
@@ -1367,7 +1347,7 @@ class _HomeShellState extends State<HomeShell> {
                 ),
               ),
               for (final template in starterTemplates)
-                ListTile(
+                NotoListTile(
                   leading: Text(
                     template.emoji,
                     style: const TextStyle(fontSize: 20),
@@ -1624,17 +1604,13 @@ class _HomeShellState extends State<HomeShell> {
           ),
           child: ListView(
             shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
             children: [
               Row(
                 children: [
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      folders ? 'Pastas' : 'Tags',
-                      style: Theme.of(sheetContext).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
+                    child: NotoSheetTitle(folders ? 'Pastas' : 'Tags'),
                   ),
                   FilledButton.tonalIcon(
                     onPressed: () => Navigator.pop(sheetContext, 'new'),
@@ -1653,7 +1629,7 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                 ),
               for (final item in items)
-                ListTile(
+                NotoListTile(
                   leading: folders &&
                           (widget.store.folderEmojis[item] ?? '').isNotEmpty
                       ? SizedBox(
@@ -1680,25 +1656,13 @@ class _HomeShellState extends State<HomeShell> {
                               Navigator.pop(sheetContext, '$value:$item'),
                           itemBuilder: (_) => [
                             if (folders)
-                              const PopupMenuItem(
-                                value: 'emoji',
-                                child: Text('Escolher emoji'),
-                              ),
+                              notoMenuItem(value: 'emoji', icon: Icons.emoji_emotions_outlined, label: 'Escolher emoji'),
                             if (!(folders && item == 'Geral'))
-                              const PopupMenuItem(
-                                value: 'rename',
-                                child: Text('Renomear'),
-                              ),
+                              notoMenuItem(value: 'rename', icon: Icons.drive_file_rename_outline_rounded, label: 'Renomear'),
                             if (folders)
-                              const PopupMenuItem(
-                                value: 'export',
-                                child: Text('Exportar a pasta'),
-                              ),
+                              notoMenuItem(value: 'export', icon: Icons.ios_share_rounded, label: 'Exportar a pasta'),
                             if (!(folders && item == 'Geral'))
-                              const PopupMenuItem(
-                                value: 'delete',
-                                child: Text('Apagar'),
-                              ),
+                              notoMenuItem(value: 'delete', icon: Icons.delete_outline_rounded, label: 'Apagar', danger: true),
                           ],
                         ),
                 ),
@@ -1768,20 +1732,16 @@ class _HomeShellState extends State<HomeShell> {
           ),
           child: ListView(
             padding: EdgeInsets.fromLTRB(
-              20,
               16,
               20,
+              16,
               MediaQuery.viewPaddingOf(sheetContext).bottom + 28,
             ),
             children: [
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Busca avançada',
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
+                    child: const NotoSheetTitle('Busca avançada'),
                   ),
                   TextButton(
                     onPressed: () => setModalState(() {
@@ -1800,16 +1760,14 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                 ],
               ),
-              RadioListTile<_NoteScope>(
-                contentPadding: EdgeInsets.zero,
+              NotoRadioTile<_NoteScope>(
                 value: _NoteScope.all,
                 groupValue: draftScope,
                 title: const Text('Todas'),
                 onChanged: (value) =>
                     setModalState(() => draftScope = value ?? _NoteScope.all),
               ),
-              RadioListTile<_NoteScope>(
-                contentPadding: EdgeInsets.zero,
+              NotoRadioTile<_NoteScope>(
                 value: _NoteScope.favorites,
                 groupValue: draftScope,
                 title: const Text('Favoritas'),
@@ -1817,8 +1775,7 @@ class _HomeShellState extends State<HomeShell> {
                   () => draftScope = value ?? _NoteScope.favorites,
                 ),
               ),
-              RadioListTile<_NoteScope>(
-                contentPadding: EdgeInsets.zero,
+              NotoRadioTile<_NoteScope>(
                 value: _NoteScope.pinned,
                 groupValue: draftScope,
                 title: const Text('Fixadas'),
@@ -1871,6 +1828,7 @@ class _HomeShellState extends State<HomeShell> {
               ],
               const SizedBox(height: 14),
               DropdownButtonFormField<int>(
+                isExpanded: true,
                 initialValue: draftPriority,
                 decoration: const InputDecoration(labelText: 'Prioridade'),
                 items: const [
@@ -1885,35 +1843,34 @@ class _HomeShellState extends State<HomeShell> {
                 onChanged: (value) =>
                     setModalState(() => draftPriority = value ?? 0),
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              NotoSwitchTile(
+                secondary: const Icon(Icons.notifications_none_rounded),
                 title: const Text('Só com lembrete'),
                 value: draftReminder,
                 onChanged: (value) =>
                     setModalState(() => draftReminder = value),
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              NotoSwitchTile(
+                secondary: const Icon(Icons.checklist_rounded),
                 title: const Text('Só listas de tarefas'),
                 value: draftChecklist,
                 onChanged: (value) =>
                     setModalState(() => draftChecklist = value),
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              NotoSwitchTile(
+                secondary: const Icon(Icons.event_outlined),
                 title: const Text('Só com prazo'),
                 value: draftDue,
                 onChanged: (value) => setModalState(() => draftDue = value),
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              NotoSwitchTile(
+                secondary: const Icon(Icons.running_with_errors_rounded),
                 title: const Text('Só atrasadas'),
                 subtitle: const Text('Prazo já passou'),
                 value: draftOverdue,
                 onChanged: (value) => setModalState(() => draftOverdue = value),
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
+              NotoListTile(
                 leading: const Icon(Icons.date_range_outlined),
                 title: const Text('Editadas entre'),
                 subtitle: Text(
@@ -1988,50 +1945,46 @@ class _HomeShellState extends State<HomeShell> {
               badge: badge,
               onTap: () => Navigator.pop(ctx, id),
             );
-        return SingleChildScrollView(
-          child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            0,
-            16,
-            MediaQuery.viewPaddingOf(ctx).bottom + 16,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Menu',
-                style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w900,
+        return NotoSheetMotion(
+          child: SingleChildScrollView(
+            child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              0,
+              16,
+              MediaQuery.viewPaddingOf(ctx).bottom + 16,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const NotoSheetTitle('Menu'),
+                GridView.count(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 1.08,
+                  children: [
+                    tile('sort', Icons.sort_rounded, 'Ordenar'),
+                    tile('today', Icons.today_rounded, 'Hoje'),
+                    tile('reminders', Icons.notifications_active_outlined,
+                        'Lembretes', reminders > 0 ? '$reminders' : null),
+                    tile('calendar', Icons.calendar_month_outlined, 'Calendário'),
+                    tile('folders', Icons.folder_outlined, 'Pastas'),
+                    tile('tags', Icons.label_outline_rounded, 'Tags'),
+                    tile('archive', Icons.archive_outlined, 'Arquivadas',
+                        archived > 0 ? '$archived' : null),
+                    tile('trash', Icons.delete_outline_rounded, 'Lixeira',
+                        trash > 0 ? '$trash' : null),
+                    tile('templates', Icons.dashboard_customize_outlined, 'Modelos'),
+                    tile('backup', Icons.cloud_upload_outlined, 'Backup'),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 12),
-              GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 3,
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 1.15,
-                children: [
-                  tile('sort', Icons.sort_rounded, 'Ordenar'),
-                  tile('today', Icons.today_rounded, 'Hoje'),
-                  tile('reminders', Icons.notifications_active_outlined,
-                      'Lembretes', reminders > 0 ? '$reminders' : null),
-                  tile('calendar', Icons.calendar_month_outlined, 'Calendário'),
-                  tile('folders', Icons.folder_outlined, 'Pastas'),
-                  tile('tags', Icons.label_outline_rounded, 'Tags'),
-                  tile('archive', Icons.archive_outlined, 'Arquivadas',
-                      archived > 0 ? '$archived' : null),
-                  tile('trash', Icons.delete_outline_rounded, 'Lixeira',
-                      trash > 0 ? '$trash' : null),
-                  tile('templates', Icons.dashboard_customize_outlined, 'Modelos'),
-                  tile('backup', Icons.cloud_upload_outlined, 'Backup'),
-                ],
-              ),
-            ],
-          ),
+              ],
+            ),
+            ),
           ),
         );
       },
@@ -2799,53 +2752,68 @@ class _HubTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Material(
-      color: cs.surfaceContainerHigh,
-      borderRadius: skinRadius(20),
-      child: InkWell(
-        borderRadius: skinRadius(20),
-        onTap: onTap,
-        child: Stack(
-          children: [
-            Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 28, color: cs.primary),
-                  const SizedBox(height: 8),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
+    final radius = skinRadius(14);
+    return NotoTapScale(
+      child: Material(
+        // Botão de verdade: véu do texto sobre a superfície, borda visível
+        // e sombra leve, em qualquer skin.
+        color: notoButtonFill(cs),
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: notoButtonLine(cs), width: 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
+            children: [
+              Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    NotoIconBox(size: 42, child: Icon(icon)),
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: FittedBox(
+                        // Fonte larga (a pixelada) encolhe em vez de cortar.
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            if (badge != null)
-              Positioned(
-                top: 8,
-                right: 8,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: cs.primary,
-                    borderRadius: skinRadius(10),
-                  ),
-                  child: Text(
-                    badge!,
-                    style: TextStyle(
-                      color: cs.onPrimary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
+              if (badge != null)
+                Positioned(
+                  top: 7,
+                  right: 7,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: cs.primary,
+                      borderRadius: skinRadius(10),
+                    ),
+                    child: Text(
+                      badge!,
+                      style: TextStyle(
+                        color: cs.onPrimary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -3536,51 +3504,22 @@ class _EmptyNotes extends StatelessWidget {
 
 class _CreateRow extends StatelessWidget {
   const _CreateRow({
+    required this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
   });
+  final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => NotoTile(
+    icon: icon,
+    title: title,
+    subtitle: subtitle,
     onTap: onTap,
-    child: Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 13),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: Theme.of(context).colorScheme.outlineVariant,
-          ),
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 2),
-                Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
-              ],
-            ),
-          ),
-          Icon(
-            Icons.arrow_forward_rounded,
-            size: 18,
-            color: Theme.of(context).colorScheme.onSurface
-                .withValues(alpha: .36),
-          ),
-        ],
-      ),
-    ),
   );
 }
 

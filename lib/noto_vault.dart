@@ -11,6 +11,7 @@ import 'noto_extras.dart';
 import 'noto_features.dart';
 import 'noto_models.dart';
 import 'noto_store.dart';
+import 'noto_tiles.dart';
 
 const _forgot = '__esqueci__';
 
@@ -414,9 +415,9 @@ class _VaultSetupSheetState extends State<_VaultSetupSheet> {
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(
-      20,
       16,
       20,
+      16,
       MediaQuery.viewInsetsOf(context).bottom + 24,
     ),
     child: SingleChildScrollView(
@@ -424,13 +425,7 @@ class _VaultSetupSheetState extends State<_VaultSetupSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Criar o cofre',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 8),
+          const NotoSheetTitle('Criar o cofre'),
           const Text(
             'Notas no cofre somem da tela inicial, da busca, do calendário e '
             'do widget. Para abrir o cofre, segure a saudação no topo da tela '
@@ -673,15 +668,9 @@ Future<void> showVaultGuide(BuildContext context) => showModalBottomSheet<void>(
       ),
       child: ListView(
         shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
         children: [
-          Text(
-            'Como funciona o cofre',
-            style: Theme.of(sheetContext).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 18),
+          const NotoSheetTitle('Como funciona o cofre'),
           item(
             Icons.touch_app_outlined,
             'Para abrir',
@@ -885,11 +874,10 @@ class _VaultPageState extends State<VaultPage> {
               : ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
                   itemCount: items.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, __) => const SizedBox.shrink(),
                   itemBuilder: (_, index) {
                     final note = items[index];
-                    return Card(
-                      child: ListTile(
+                    return NotoListTile(
                         leading: const Icon(Icons.lock_outline_rounded),
                         title: Text(displayTitle(note)),
                         subtitle: Text(
@@ -928,8 +916,7 @@ class _VaultPageState extends State<VaultPage> {
                             if (value == 'trash') store.delete(note);
                           },
                         ),
-                      ),
-                    );
+                      );
                   },
                 ),
           floatingActionButton: FloatingActionButton(

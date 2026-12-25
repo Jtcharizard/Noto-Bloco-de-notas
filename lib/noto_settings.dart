@@ -9,8 +9,10 @@ import 'noto_extras.dart';
 import 'noto_features.dart';
 import 'noto_models.dart';
 import 'noto_library.dart';
+import 'noto_mascot.dart';
 import 'noto_store.dart';
 import 'noto_theme.dart';
+import 'noto_tiles.dart';
 import 'noto_tutorial.dart';
 
 /// Uma saudação sorteada: o começo, o fim e a frase de baixo.
@@ -86,7 +88,8 @@ class NotoGreeting {
       'Que tal fechar o dia com tudo anotado?',
     ),
     NotoGreeting('E aí, ', '!', 'Fim do dia é hora de revisar e guardar.'),
-    NotoGreeting('Boa noite, ', '!', 'Amanhã começa com a lista de hoje pronta.'),
+    NotoGreeting(
+        'Boa noite, ', '!', 'Amanhã começa com a lista de hoje pronta.'),
     NotoGreeting('Oi, ', '!', 'Última nota do dia?'),
     NotoGreeting('Boa noite, ', '.', 'Descansa — as notas guardam o resto.'),
     NotoGreeting(
@@ -134,10 +137,10 @@ class NotoGreeting {
     final pool = hour >= 5 && hour < 12
         ? morning
         : hour >= 12 && hour < 18
-        ? afternoon
-        : hour >= 18
-        ? evening
-        : night;
+            ? afternoon
+            : hour >= 18
+                ? evening
+                : night;
     return pool[Random().nextInt(pool.length)];
   }
 }
@@ -167,24 +170,20 @@ Future<int?> pickSortOrderSheet(BuildContext context, int current) =>
     showModalBottomSheet<int>(
       context: context,
       useSafeArea: true,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const _SheetHeader('Ordenar notas por'),
-            for (final option in sortOrderOptions)
-              RadioListTile<int>(
-                value: option.$1,
-                groupValue: current,
-                title: Text(option.$2),
-                onChanged: (value) => Navigator.pop(sheetContext, value),
-              ),
-            const SizedBox(height: 12),
-          ],
-        ),
+      isScrollControlled: true,
+      builder: (sheetContext) => NotoSheetBody(
+        title: 'Ordenar notas por',
+        children: [
+          for (final option in sortOrderOptions)
+            NotoRadioTile<int>(
+              value: option.$1,
+              groupValue: current,
+              title: Text(option.$2),
+              onChanged: (value) => Navigator.pop(sheetContext, value),
+            ),
+        ],
       ),
     );
-
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({
@@ -213,8 +212,8 @@ class SettingsPage extends StatelessWidget {
     final when = store.autoBackup == 0
         ? 'Desligado'
         : store.autoBackup == 1
-        ? 'Todo dia'
-        : 'Toda semana';
+            ? 'Todo dia'
+            : 'Toda semana';
     final last = store.lastAutoBackupAt == null
         ? 'Último backup automático: nunca'
         : 'Último backup automático: '
@@ -226,32 +225,34 @@ class SettingsPage extends StatelessWidget {
     final selected = await showModalBottomSheet<int>(
       context: context,
       useSafeArea: true,
-      builder: (sheetContext) => Column(
-        mainAxisSize: MainAxisSize.min,
+      isScrollControlled: true,
+      builder: (sheetContext) => NotoSheetBody(
+        title: 'Backup automático',
         children: [
-          const _SheetHeader('Backup automático'),
-          RadioListTile<int>(
+          NotoRadioTile<int>(
             value: 0,
             groupValue: store.autoBackup,
             title: const Text('Desligado'),
             onChanged: (value) => Navigator.pop(sheetContext, value),
           ),
-          RadioListTile<int>(
+          NotoRadioTile<int>(
             value: 1,
             groupValue: store.autoBackup,
             title: const Text('Todo dia'),
-            subtitle: const Text('Faz sozinho ao abrir o app, se já passou 1 dia'),
+            subtitle:
+                const Text('Faz sozinho ao abrir o app, se já passou 1 dia'),
             onChanged: (value) => Navigator.pop(sheetContext, value),
           ),
-          RadioListTile<int>(
+          NotoRadioTile<int>(
             value: 2,
             groupValue: store.autoBackup,
             title: const Text('Toda semana'),
-            subtitle: const Text('Faz sozinho ao abrir o app, se já passou 1 semana'),
+            subtitle:
+                const Text('Faz sozinho ao abrir o app, se já passou 1 semana'),
             onChanged: (value) => Navigator.pop(sheetContext, value),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
             child: Text(
               store.lastAutoBackupAt == null
                   ? 'Último backup automático: nunca'
@@ -275,32 +276,21 @@ class SettingsPage extends StatelessWidget {
     final selected = await showModalBottomSheet<int>(
       context: context,
       useSafeArea: true,
-      builder: (sheetContext) => Padding(
-        padding: const EdgeInsets.only(bottom: 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+      isScrollControlled: true,
+      builder: (sheetContext) => NotoSheetBody(
+          title: 'Cor de destaque',
           children: [
-            const _SheetHeader('Cor de destaque'),
-            ListTile(
-              leading: Icon(
-                Icons.palette_outlined,
-                color: Theme.of(context).colorScheme.primary,
-              ),
+            NotoListTile(
+              leading: const Icon(Icons.palette_outlined),
               title: const Text('Cor da skin'),
               subtitle: const Text(
                 'Volta a usar a cor de destaque da skin atual',
               ),
-              trailing: !store.accentCustom
-                  ? Icon(
-                      Icons.check_rounded,
-                      color: Theme.of(context).colorScheme.primary,
-                    )
-                  : null,
+              selected: !store.accentCustom,
               onTap: () => Navigator.pop(sheetContext, -1),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
               child: Wrap(
                 spacing: 12,
                 runSpacing: 12,
@@ -341,7 +331,6 @@ class SettingsPage extends StatelessWidget {
               ),
             ),
           ],
-        ),
       ),
     );
     if (selected != null) {
@@ -361,14 +350,12 @@ class SettingsPage extends StatelessWidget {
     final selected = await showModalBottomSheet<double>(
       context: context,
       useSafeArea: true,
+      isScrollControlled: true,
       builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setModalState) => Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const _SheetHeader('Tamanho do texto'),
+        builder: (context, setModalState) => NotoSheetBody(
+ title: 'Tamanho do texto',
+ children: [
+              
               Text('O texto fica assim.', style: TextStyle(fontSize: value)),
               Slider(
                 value: value,
@@ -386,8 +373,7 @@ class SettingsPage extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
+),
       ),
     );
     if (selected != null) {
@@ -396,11 +382,10 @@ class SettingsPage extends StatelessWidget {
     }
   }
 
-  List<Note> get _activeNotes =>
-      store.notes
-          .where((n) => n.deletedAt == null && !n.archived && !n.locked)
-          .toList()
-        ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+  List<Note> get _activeNotes => store.notes
+      .where((n) => n.deletedAt == null && !n.archived && !n.locked)
+      .toList()
+    ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
   String _widgetNoteLabel() {
     for (final note in _activeNotes) {
@@ -423,16 +408,17 @@ class SettingsPage extends StatelessWidget {
         ),
         child: ListView(
           shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
           children: [
-            const _SheetHeader('Nota do widget'),
-            RadioListTile<String>(
+            const NotoSheetTitle('Nota do widget'),
+            NotoRadioTile<String>(
               value: '',
               groupValue: store.widgetNoteId ?? '',
               title: const Text('Sempre a mais recente'),
               onChanged: (value) => Navigator.pop(sheetContext, value),
             ),
             for (final note in notes)
-              RadioListTile<String>(
+              NotoRadioTile<String>(
                 value: note.id,
                 groupValue: store.widgetNoteId ?? '',
                 title: Text(
@@ -442,7 +428,6 @@ class SettingsPage extends StatelessWidget {
                 ),
                 onChanged: (value) => Navigator.pop(sheetContext, value),
               ),
-            const SizedBox(height: 12),
           ],
         ),
       ),
@@ -497,7 +482,8 @@ class SettingsPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          height: 104,
+          // Cresce com a letra: o nome da skin não corta embaixo.
+          height: 86 + MediaQuery.textScalerOf(context).scale(12) * 1.6,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.only(right: 8, bottom: 4, top: 2),
@@ -520,9 +506,8 @@ class SettingsPage extends StatelessWidget {
                       NotoSkin.all[i].name,
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: i == current
-                            ? FontWeight.w800
-                            : FontWeight.w500,
+                        fontWeight:
+                            i == current ? FontWeight.w800 : FontWeight.w500,
                       ),
                     ),
                   ],
@@ -535,8 +520,8 @@ class SettingsPage extends StatelessWidget {
         Text(
           'Ativa: ${skin.name} — ${skin.description}.',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
+                fontWeight: FontWeight.w700,
+              ),
         ),
         const SizedBox(height: 2),
         Text(
@@ -544,8 +529,11 @@ class SettingsPage extends StatelessWidget {
               ? 'Essa skin tem cores próprias para fundo, texto e bordas. A cor de destaque que você escolher vale sempre; para voltar à cor da skin, toque em "Cor da skin" na escolha de cor.'
               : 'Tema, cor de destaque e fonte dos ajustes abaixo valem com essa skin.',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .6),
-          ),
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: .6),
+              ),
         ),
       ],
     );
@@ -562,11 +550,15 @@ class SettingsPage extends StatelessWidget {
             height: MediaQuery.sizeOf(sheetContext).height * .75,
             child: Column(
               children: [
-                _SheetHeader(title),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+                  child: NotoSheetTitle(title),
+                ),
                 Expanded(
                   child: ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                     itemCount: NotoSkin.all.length,
-                    itemBuilder: (_, i) => ListTile(
+                    itemBuilder: (_, i) => NotoListTile(
                       leading: SizedBox(
                         width: 40,
                         height: 40,
@@ -579,9 +571,7 @@ class SettingsPage extends StatelessWidget {
                       ),
                       title: Text(NotoSkin.all[i].name),
                       subtitle: Text(NotoSkin.all[i].description),
-                      trailing: i == current
-                          ? const Icon(Icons.check_rounded)
-                          : null,
+                      selected: i == current,
                       onTap: () => Navigator.pop(sheetContext, i),
                     ),
                   ),
@@ -597,38 +587,34 @@ class SettingsPage extends StatelessWidget {
     String title,
     List<(int, String)> options,
     int current,
-  ) => showModalBottomSheet<int>(
-    context: context,
-    useSafeArea: true,
-    builder: (sheetContext) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _SheetHeader(title),
-          for (final option in options)
-            RadioListTile<int>(
-              value: option.$1,
-              groupValue: current,
-              title: Text(option.$2),
-              onChanged: (value) => Navigator.pop(sheetContext, value),
-            ),
-          const SizedBox(height: 12),
-        ],
-      ),
-    ),
-  );
+  ) =>
+      showModalBottomSheet<int>(
+        context: context,
+        useSafeArea: true,
+      isScrollControlled: true,
+        builder: (sheetContext) => NotoSheetBody(
+          title: title,
+          children: [
+            for (final option in options)
+              NotoRadioTile<int>(
+                value: option.$1,
+                groupValue: current,
+                title: Text(option.$2),
+                onChanged: (value) => Navigator.pop(sheetContext, value),
+              ),
+          ],
+        ),
+      );
 
   Future<void> _pickNewNoteColor(BuildContext context) async {
     final picked = await showModalBottomSheet<int>(
       context: context,
       useSafeArea: true,
-      builder: (sheetContext) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const _SheetHeader('Cor das notas novas'),
+      isScrollControlled: true,
+      builder: (sheetContext) => NotoSheetBody(
+ title: 'Cor das notas novas',
+ children: [
+            
             Wrap(
               spacing: 10,
               runSpacing: 10,
@@ -640,20 +626,28 @@ class SettingsPage extends StatelessWidget {
                     child: CircleAvatar(
                       radius: 20,
                       backgroundColor: i == 0
-                          ? Theme.of(sheetContext).colorScheme.surfaceContainerHighest
+                          ? Theme.of(sheetContext)
+                              .colorScheme
+                              .surfaceContainerHighest
                           : NotoAppearance.noteColors[i],
                       child: store.newNoteColor == i
-                          ? const Icon(Icons.check_rounded, color: Colors.black87)
+                          ? Icon(
+                              Icons.check_rounded,
+                              color: i == 0
+                                  ? Theme.of(sheetContext)
+                                      .colorScheme
+                                      .onSurface
+                                  : Colors.black87,
+                            )
                           : i == 0
-                          ? const Icon(Icons.block_rounded, size: 18)
-                          : null,
+                              ? const Icon(Icons.block_rounded, size: 18)
+                              : null,
                     ),
                   ),
               ],
             ),
           ],
-        ),
-      ),
+),
     );
     if (picked == null) return;
     store.newNoteColor = picked;
@@ -768,10 +762,13 @@ class SettingsPage extends StatelessWidget {
   }
 
   Future<void> _clearAllHistory(BuildContext context) async {
-    final count = store.histories.values.fold<int>(0, (n, list) => n + list.length);
+    final count =
+        store.histories.values.fold<int>(0, (n, list) => n + list.length);
     if (count == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(duration: const Duration(seconds: 2), content: Text('Não há versões antigas guardadas.')),
+        const SnackBar(
+            duration: const Duration(seconds: 2),
+            content: Text('Não há versões antigas guardadas.')),
       );
       return;
     }
@@ -800,7 +797,9 @@ class SettingsPage extends StatelessWidget {
     await store.save();
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(duration: const Duration(seconds: 2), content: Text('Histórico limpo.')),
+        const SnackBar(
+            duration: const Duration(seconds: 2),
+            content: Text('Histórico limpo.')),
       );
     }
   }
@@ -826,9 +825,8 @@ class SettingsPage extends StatelessWidget {
     }
     final topFolder = folders.entries.isEmpty
         ? null
-        : (folders.entries.toList()
-                ..sort((a, b) => b.value.compareTo(a.value)))
-              .first;
+        : (folders.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
+            .first;
     final dataSize = utf8
         .encode(jsonEncode(store.notes.map((n) => n.toJson()).toList()))
         .length;
@@ -859,27 +857,20 @@ class SettingsPage extends StatelessWidget {
     await showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
-      builder: (_) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const _SheetHeader('Estatísticas'),
-              for (final row in rows)
-                ListTile(
-                  title: Text(row.$1),
-                  trailing: Text(
-                    row.$2,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
+      isScrollControlled: true,
+      builder: (_) => NotoSheetBody(
+        title: 'Estatísticas',
+        children: [
+          for (final row in rows)
+            NotoListTile(
+              dense: true,
+              title: Text(row.$1),
+              trailing: Text(
+                row.$2,
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -894,8 +885,7 @@ class SettingsPage extends StatelessWidget {
         : 'Último: ${DateFormat('dd/MM/yyyy').format(store.lastBackupAt!)}';
     // Preto puro vale em qualquer skin escura (a paleta da skin decide
     // o claro/escuro); skin clara continua clara.
-    final resolvedDark =
-        NotoSkin.current.palette?.dark ??
+    final resolvedDark = NotoSkin.current.palette?.dark ??
         MediaQuery.platformBrightnessOf(context) == Brightness.dark;
     return [
       const SectionTitle('Acesso rápido'),
@@ -904,20 +894,20 @@ class SettingsPage extends StatelessWidget {
         iconColor: store.accentCustom
             ? NotoAppearance.accents[store.accent].color
             : (NotoSkin.current.palette?.accent ??
-                  NotoAppearance.accents[store.accent].color),
+                NotoAppearance.accents[store.accent].color),
         title: 'Cor de destaque',
         subtitle: store.accentCustom
             ? NotoAppearance.accents[store.accent].name
             : 'Cor da skin',
         onTap: () => _pickAccent(context),
       ),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
+      NotoSwitchTile(
+        secondary: const Icon(Icons.contrast_rounded),
         title: const Text('Preto puro no tema escuro'),
         subtitle: Text(
           resolvedDark
-              ? 'Fundo totalmente preto, bom para telas OLED. A skin Neutra é a mais limpa para isso.'
-              : 'Vale nas skins escuras. A skin Neutra já é escura e sem animação.',
+              ? 'Fundo totalmente preto, bom para telas OLED'
+              : 'Só funciona nas skins escuras',
         ),
         value: store.pureBlack,
         onChanged: resolvedDark
@@ -957,12 +947,10 @@ class SettingsPage extends StatelessWidget {
         icon: Icons.face_rounded,
         title: 'Seu avatar',
         subtitle: avatarAsset(store.userAvatar) != null
-            ? notoAvatars
-                  .firstWhere((a) => 'av:${a.$1}' == store.userAvatar)
-                  .$2
+            ? notoAvatars.firstWhere((a) => 'av:${a.$1}' == store.userAvatar).$2
             : store.userAvatar.trim().isEmpty
-            ? 'Inicial do nome · toque para escolher'
-            : store.userAvatar.trim(),
+                ? 'Inicial do nome · toque para escolher'
+                : store.userAvatar.trim(),
         onTap: () async {
           final picked = await pickAvatar(context, current: store.userAvatar);
           if (picked == null) return;
@@ -989,8 +977,7 @@ class SettingsPage extends StatelessWidget {
       const SectionTitle('Aparência'),
       _skinRow(context),
       const SizedBox(height: 8),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
+      NotoSwitchTile(
         secondary: const Icon(Icons.schedule_rounded),
         title: const Text('Temas por horário'),
         subtitle: const Text(
@@ -1019,8 +1006,7 @@ class SettingsPage extends StatelessWidget {
             ][period],
             title: dayPeriodNames[period],
             subtitle: NotoSkin
-                .all[NotoSkin.safeIndex(store.scheduledSkins[period])]
-                .name,
+                .all[NotoSkin.safeIndex(store.scheduledSkins[period])].name,
             onTap: () async {
               final picked = await _chooseSkin(
                 context,
@@ -1103,8 +1089,8 @@ class SettingsPage extends StatelessWidget {
           }
         },
       ),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
+      NotoSwitchTile(
+        secondary: const Icon(Icons.auto_awesome_motion_outlined),
         title: const Text('Fundo reagindo à escrita'),
         subtitle: const Text(
           'A cena da skin acende no cursor a cada letra, acelera conforme '
@@ -1116,8 +1102,8 @@ class SettingsPage extends StatelessWidget {
           store.save();
         },
       ),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
+      NotoSwitchTile(
+        secondary: const Icon(Icons.draw_outlined),
         title: const Text('Marca ao escrever'),
         subtitle: const Text(
           'Uma marca a cada letra, no estilo da skin (onda, pixel, neon, tinta…)',
@@ -1128,6 +1114,51 @@ class SettingsPage extends StatelessWidget {
           store.save();
         },
       ),
+      NotoSwitchTile(
+        secondary: const Icon(Icons.pets_rounded),
+        title: const Text('Pet do tema'),
+        subtitle: const Text(
+          'Cada tema tem o seu bichinho no canto da nota. Ele brinca enquanto '
+          'você digita e dorme quando você para',
+        ),
+        value: store.mascotEnabled,
+        onChanged: (value) {
+          store.mascotEnabled = value;
+          store.save();
+        },
+      ),
+      if (store.mascotEnabled)
+        NotoTile(
+          icon: Icons.auto_awesome_rounded,
+          title: 'Estilo do pet',
+          subtitle: mascotStyleNames[store.mascotStyle.clamp(0, 1).toInt()],
+          onTap: () async {
+            final value = await showNotoOptionSheet<int>(
+              context,
+              title: 'Estilo do pet',
+              subtitle: 'Duas versões para escolher a que você mais gosta',
+              current: store.mascotStyle,
+              options: const [
+                NotoSheetOption(
+                  value: 0,
+                  icon: Icons.face_rounded,
+                  label: 'Redondinho',
+                  subtitle: 'Traço liso, com contorno macio',
+                ),
+                NotoSheetOption(
+                  value: 1,
+                  icon: Icons.grid_view_rounded,
+                  label: 'Pixelado',
+                  subtitle: 'O mesmo bichinho em pixels, como num jogo antigo',
+                ),
+              ],
+            );
+            if (value != null) {
+              store.mascotStyle = value;
+              await store.save();
+            }
+          },
+        ),
       const SizedBox(height: 24),
     ];
   }
@@ -1140,8 +1171,8 @@ class SettingsPage extends StatelessWidget {
   List<Widget> _greetingItems(BuildContext context) {
     return [
       const SectionTitle('Saudação e topo'),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
+      NotoSwitchTile(
+        secondary: const Icon(Icons.emoji_people_rounded),
         title: const Text('Saudação no topo'),
         subtitle: const Text('Avatar e "Bom dia" no topo da tela inicial'),
         value: store.showGreeting,
@@ -1176,13 +1207,12 @@ class SettingsPage extends StatelessWidget {
       NotoTile(
         icon: Icons.badge_outlined,
         title: 'Nome no topo da tela inicial',
-        subtitle: store.homeTitle.trim().isEmpty
-            ? 'Noto'
-            : store.homeTitle.trim(),
+        subtitle:
+            store.homeTitle.trim().isEmpty ? 'Noto' : store.homeTitle.trim(),
         onTap: () => _editHomeTitle(context),
       ),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
+      NotoSwitchTile(
+        secondary: const Icon(Icons.today_outlined),
         title: const Text('Resumo de hoje'),
         subtitle: const Text('Tarefas, lembretes e notas editadas hoje'),
         value: store.homeShowToday,
@@ -1218,8 +1248,8 @@ class SettingsPage extends StatelessWidget {
           }
         },
       ),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
+      NotoSwitchTile(
+        secondary: const Icon(Icons.blur_on_rounded),
         title: const Text('Cards de vidro'),
         subtitle: const Text(
           'Translúcidos, deixando o fundo do app aparecer (com um fundo escolhido)',
@@ -1301,14 +1331,13 @@ class SettingsPage extends StatelessWidget {
           }
         },
       ),
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+      NotoPanel(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
               'Mostrar nos cards',
-              style: TextStyle(fontWeight: FontWeight.w700),
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -1343,8 +1372,8 @@ class SettingsPage extends StatelessWidget {
           ],
         ),
       ),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
+      NotoSwitchTile(
+        secondary: const Icon(Icons.density_small_rounded),
         title: const Text('Cards compactos'),
         subtitle: const Text('Mais notas na tela de uma vez'),
         value: store.compactCards,
@@ -1444,18 +1473,19 @@ class SettingsPage extends StatelessWidget {
   List<Widget> _tasksItems(BuildContext context) {
     return [
       const SectionTitle('Listas de tarefas'),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
+      NotoSwitchTile(
+        secondary: const Icon(Icons.radio_button_checked_rounded),
         title: const Text('Caixas redondas'),
-        subtitle: const Text('Bolinhas no lugar dos quadrados, como no Lembretes do iPhone'),
+        subtitle: const Text(
+            'Bolinhas no lugar dos quadrados, como no Lembretes do iPhone'),
         value: store.roundChecks,
         onChanged: (value) {
           store.roundChecks = value;
           store.save();
         },
       ),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
+      NotoSwitchTile(
+        secondary: const Icon(Icons.celebration_outlined),
         title: const Text('Comemorar ao terminar a lista'),
         subtitle: const Text('Um confete quando a última tarefa é marcada'),
         value: store.celebrate,
@@ -1475,12 +1505,15 @@ class SettingsPage extends StatelessWidget {
       NotoTile(
         icon: Icons.widgets_outlined,
         title: 'Estilo dos widgets',
-        subtitle: widgetStyles[store.widgetStyle.clamp(0, widgetStyles.length - 1)],
+        subtitle:
+            widgetStyles[store.widgetStyle.clamp(0, widgetStyles.length - 1)],
         onTap: () async {
           final value = await _choose(
             context,
             'Estilo dos widgets',
-            [for (var i = 0; i < widgetStyles.length; i++) (i, widgetStyles[i])],
+            [
+              for (var i = 0; i < widgetStyles.length; i++) (i, widgetStyles[i])
+            ],
             store.widgetStyle,
           );
           if (value != null) {
@@ -1502,8 +1535,7 @@ class SettingsPage extends StatelessWidget {
   }
 
   List<Widget> _dataItems(BuildContext context) {
-    final trash =
-        store.notes.where((n) => n.deletedAt != null).length;
+    final trash = store.notes.where((n) => n.deletedAt != null).length;
     return [
       const SectionTitle('Backup'),
       NotoTile(
@@ -1530,7 +1562,8 @@ class SettingsPage extends StatelessWidget {
       NotoTile(
         icon: Icons.file_open_outlined,
         title: 'Importar notas',
-        subtitle: 'Arquivos .txt e .md, ou os .json do Google Keep (Google Takeout)',
+        subtitle:
+            'Arquivos .txt e .md, ou os .json do Google Keep (Google Takeout)',
         onTap: () => importTextFiles(context, store),
       ),
       NotoTile(
@@ -1554,8 +1587,8 @@ class SettingsPage extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.primary.withValues(
-                    alpha: .14,
-                  ),
+                        alpha: .14,
+                      ),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -1592,8 +1625,7 @@ class SettingsPage extends StatelessWidget {
   List<Widget> _accessibilityItems(BuildContext context) {
     return [
       const SectionTitle('Acessibilidade'),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
+      NotoSwitchTile(
         secondary: const Icon(Icons.format_size_rounded),
         title: const Text('Letras maiores'),
         subtitle: const Text(
@@ -1636,46 +1668,28 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: store,
-    builder: (_, __) => Scaffold(
-      appBar: AppBar(title: const Text('Ajustes')),
-      // Uma só página rolável, na ordem do protótipo: o que usa sempre
-      // no Acesso rápido, depois o resto agrupado por assunto.
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-        children: [
-          ..._quickAccessItems(context),
-          ..._profileItems(context),
-          ..._appearanceItems(context),
-          ..._notesItems(context),
-          ..._editorItems(context),
-          ..._cardsItems(context),
-          ..._greetingItems(context),
-          ..._widgetsItems(context),
-          ..._tasksItems(context),
-          ..._dataItems(context),
-          ..._accessibilityItems(context),
-          ..._helpItems(context),
-        ],
-      ),
-    ),
-  );
-}
-
-class _SheetHeader extends StatelessWidget {
-  const _SheetHeader(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-        child: Text(
-          title,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-                letterSpacing: -.3,
-              ),
+        animation: store,
+        builder: (_, __) => Scaffold(
+          appBar: AppBar(title: const Text('Ajustes')),
+          // Uma só página rolável, na ordem do protótipo: o que usa sempre
+          // no Acesso rápido, depois o resto agrupado por assunto.
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+            children: [
+              ..._quickAccessItems(context),
+              ..._profileItems(context),
+              ..._appearanceItems(context),
+              ..._notesItems(context),
+              ..._editorItems(context),
+              ..._cardsItems(context),
+              ..._greetingItems(context),
+              ..._widgetsItems(context),
+              ..._tasksItems(context),
+              ..._dataItems(context),
+              ..._accessibilityItems(context),
+              ..._helpItems(context),
+            ],
+          ),
         ),
       );
 }
@@ -1700,27 +1714,26 @@ class _WallpaperTuningState extends State<_WallpaperTuning> {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Escurecer fundo · ${(darkness * 100).round()}%'),
-        Slider(
-          value: darkness,
-          max: .8,
-          onChanged: (value) => setState(() => darkness = value),
-          onChangeEnd: (_) => _apply(),
+  Widget build(BuildContext context) => NotoPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Escurecer fundo · ${(darkness * 100).round()}%'),
+            Slider(
+              value: darkness,
+              max: .8,
+              onChanged: (value) => setState(() => darkness = value),
+              onChangeEnd: (_) => _apply(),
+            ),
+            Text('Desfocar fundo · ${blur.round()}'),
+            Slider(
+              value: blur,
+              max: 16,
+              divisions: 16,
+              onChanged: (value) => setState(() => blur = value),
+              onChangeEnd: (_) => _apply(),
+            ),
+          ],
         ),
-        Text('Desfocar fundo · ${blur.round()}'),
-        Slider(
-          value: blur,
-          max: 16,
-          divisions: 16,
-          onChanged: (value) => setState(() => blur = value),
-          onChangeEnd: (_) => _apply(),
-        ),
-      ],
-    ),
-  );
+      );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'noto_skins.dart';
+import 'noto_tiles.dart';
 import 'noto_formatting.dart';
 import 'noto_vivo.dart';
 
@@ -514,36 +515,17 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
                   },
                   itemBuilder: (_) => [
                     if (canIndent)
-                      const PopupMenuItem(
-                        value: 'indent',
-                        child: ListTile(
-                          leading: Icon(Icons.format_indent_increase_rounded),
-                          title: Text('Virar subtarefa'),
-                        ),
-                      ),
+                      notoMenuItem(value: 'indent', icon: Icons.format_indent_increase_rounded,
+                          label: 'Virar subtarefa',),
                     if (line.indent > 0)
-                      const PopupMenuItem(
-                        value: 'outdent',
-                        child: ListTile(
-                          leading: Icon(Icons.format_indent_decrease_rounded),
-                          title: Text('Tirar recuo'),
-                        ),
-                      ),
-                    PopupMenuItem(
-                      value: 'convert',
-                      child: ListTile(
-                        leading: Icon(
-                          line.task
-                              ? Icons.notes_rounded
-                              : Icons.check_box_outlined,
-                        ),
-                        title: Text(
-                          line.task
-                              ? 'Transformar em texto'
-                              : 'Transformar em tarefa',
-                        ),
-                      ),
-                    ),
+                      notoMenuItem(value: 'outdent', icon: Icons.format_indent_decrease_rounded,
+                          label: 'Tirar recuo',),
+                    notoMenuItem(value: 'convert', icon: line.task
+                            ? Icons.notes_rounded
+                            : Icons.check_box_outlined,
+                        label: line.task
+                            ? 'Transformar em texto'
+                            : 'Transformar em tarefa',),
                   ],
                 ),
                 ],

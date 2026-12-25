@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import 'noto_models.dart';
+import 'noto_tiles.dart';
 
 Map<String, dynamic> copyEditor(Map<String, dynamic> value) =>
     Map<String, dynamic>.from(jsonDecode(jsonEncode(value)) as Map);
@@ -394,28 +395,17 @@ class _VisualNoteTableState extends State<VisualNoteTable> {
                   tooltip: 'Linhas e colunas',
                   onSelected: action,
                   itemBuilder: (_) => [
-                    const PopupMenuItem(
-                      value: 'row',
-                      child: Text('Adicionar linha abaixo'),
-                    ),
-                    const PopupMenuItem(
-                      value: 'column',
-                      child: Text('Adicionar coluna à direita'),
-                    ),
-                    PopupMenuItem(
-                      value: 'removeRow',
-                      enabled: t.cells.length > 1,
-                      child: const Text('Remover linha selecionada'),
-                    ),
-                    PopupMenuItem(
-                      value: 'removeColumn',
-                      enabled: t.cells.first.length > 1,
-                      child: const Text('Remover coluna selecionada'),
-                    ),
-                    const PopupMenuItem(
-                      value: 'delete',
-                      child: Text('Apagar tabela'),
-                    ),
+                    notoMenuItem(value: 'row', icon: Icons.playlist_add_rounded,
+                        label: 'Adicionar linha abaixo',),
+                    notoMenuItem(value: 'column', icon: Icons.view_column_outlined,
+                        label: 'Adicionar coluna à direita',),
+                    notoMenuItem(value: 'removeRow', enabled: t.cells.length > 1, icon: Icons.playlist_remove_rounded,
+                        label: 'Remover linha selecionada',),
+                    notoMenuItem(value: 'removeColumn', enabled: t.cells.first.length > 1, icon: Icons.view_column_outlined,
+                        label: 'Remover coluna selecionada',),
+                    notoMenuItem(value: 'delete', icon: Icons.delete_outline_rounded,
+                        label: 'Apagar tabela',
+                        danger: true,),
                   ],
                 ),
               ],

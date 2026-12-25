@@ -16,6 +16,7 @@ import 'noto_rich_editor.dart';
 import 'noto_smart.dart';
 import 'noto_store.dart';
 import 'noto_update.dart';
+import 'noto_tiles.dart';
 
 class FontPickerSheet extends StatefulWidget {
   const FontPickerSheet({super.key, required this.selected});
@@ -44,19 +45,14 @@ class _FontPickerSheetState extends State<FontPickerSheet> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  NotoSheetTitle(
                     'Fontes',
-                    style: Theme.of(context).textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w900),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${NotoAppearance.fonts.length} estilos para escolher',
-                    style: Theme.of(context).textTheme.bodyMedium,
+                    subtitle:
+                        '${NotoAppearance.fonts.length} estilos para escolher',
                   ),
                   const SizedBox(height: 14),
                   TextField(
@@ -78,21 +74,14 @@ class _FontPickerSheetState extends State<FontPickerSheet> {
             ),
             Expanded(
               child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                 itemCount: visible.length,
                 itemBuilder: (_, position) {
                   final index = visible[position];
                   final font = NotoAppearance.fonts[index];
                   final selected = widget.selected == index;
-                  return ListTile(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: skinRadius(16),
-                    ),
+                  return NotoListTile(
                     selected: selected,
-                    selectedTileColor: Theme.of(context)
-                        .colorScheme
-                        .primaryContainer
-                        .withValues(alpha: .55),
                     title: Text(
                       font.name,
                       style: TextStyle(
@@ -105,9 +94,6 @@ class _FontPickerSheetState extends State<FontPickerSheet> {
                       preview.trim().isEmpty ? font.subtitle : preview,
                       style: TextStyle(fontFamily: font.family),
                     ),
-                    trailing: selected
-                        ? const Icon(Icons.check_circle_rounded)
-                        : null,
                     onTap: () => Navigator.pop(context, index),
                   );
                 },
@@ -174,16 +160,11 @@ class WallpaperSheet extends StatelessWidget {
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * .72,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                note == null ? 'Fundo do aplicativo' : 'Fundo da nota',
-                style: Theme.of(context).textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 12),
+              NotoSheetTitle(note == null ? 'Fundo do aplicativo' : 'Fundo da nota'),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.tonalIcon(
@@ -197,8 +178,7 @@ class WallpaperSheet extends StatelessWidget {
               // escolhendo "Sem foto" na grade, o que ninguém descobria.
               if (hasCustom) ...[
                 const SizedBox(height: 12),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
+                NotoListTile(
                   leading: ClipRRect(
                     borderRadius: skinRadius(12),
                     child: Image.file(
@@ -327,11 +307,10 @@ class ArchivePage extends StatelessWidget {
             : ListView.separated(
                 padding: const EdgeInsets.all(16),
                 itemCount: items.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                separatorBuilder: (_, __) => const SizedBox.shrink(),
                 itemBuilder: (_, index) {
                   final note = items[index];
-                  return Card(
-                    child: ListTile(
+                  return NotoListTile(
                       leading: const Icon(Icons.archive_outlined),
                       title: Text(
                         displayTitle(note),
@@ -353,19 +332,12 @@ class ArchivePage extends StatelessWidget {
                           if (value == 'unarchive') store.unarchive(note);
                           if (value == 'trash') store.delete(note);
                         },
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(
-                            value: 'unarchive',
-                            child: Text('Desarquivar'),
-                          ),
-                          PopupMenuItem(
-                            value: 'trash',
-                            child: Text('Mover para a lixeira'),
-                          ),
+                        itemBuilder: (_) => [
+                          notoMenuItem(value: 'unarchive', icon: Icons.unarchive_outlined, label: 'Desarquivar'),
+                          notoMenuItem(value: 'trash', icon: Icons.delete_outline_rounded, label: 'Mover para a lixeira', danger: true),
                         ],
                       ),
-                    ),
-                  );
+                    );
                 },
               ),
       );
@@ -452,11 +424,10 @@ class TrashPage extends StatelessWidget {
             : ListView.separated(
                 padding: const EdgeInsets.all(16),
                 itemCount: items.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                separatorBuilder: (_, __) => const SizedBox.shrink(),
                 itemBuilder: (_, index) {
                   final note = items[index];
-                  return Card(
-                    child: ListTile(
+                  return NotoListTile(
                       title: Text(
                         note.locked
                             ? 'Nota do cofre'
@@ -494,22 +465,12 @@ class TrashPage extends StatelessWidget {
                           }
 
                         },
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(
-                            value: 'restore',
-                            child: Text('Restaurar'),
-                          ),
-                          PopupMenuItem(
-                            value: 'delete',
-                            child: Text(
-                              'Apagar de vez',
-                              style: TextStyle(color: Colors.red),
-                            ),
-                          ),
+                        itemBuilder: (_) => [
+                          notoMenuItem(value: 'restore', icon: Icons.restore_rounded, label: 'Restaurar'),
+                          notoMenuItem(value: 'delete', icon: Icons.delete_forever_outlined, label: 'Apagar de vez', danger: true),
                         ],
                       ),
-                    ),
-                  );
+                    );
                 },
               ),
       );
@@ -589,6 +550,8 @@ Future<Map<String, dynamic>> buildBackupData(AppStore store) async {
       'celebrate': store.celebrate,
       'livingBackground': store.livingBackground,
       'writingFx': store.writingFx,
+      'mascotEnabled': store.mascotEnabled,
+      'mascotStyle': store.mascotStyle,
       'folderEmojis': store.folderEmojis,
       'plusAction': store.plusAction,
       'newNoteColor': store.newNoteColor,
@@ -855,6 +818,11 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
     store.celebrate = pick('celebrate', store.celebrate);
     store.livingBackground = pick('livingBackground', store.livingBackground);
     store.writingFx = pick('writingFx', store.writingFx);
+    store.mascotEnabled = pick('mascotEnabled', store.mascotEnabled);
+    store.mascotStyle = pick<num>('mascotStyle', store.mascotStyle)
+        .toInt()
+        .clamp(0, 1)
+        .toInt();
     final emojis = settings['folderEmojis'];
     if (emojis is Map) {
       store.folderEmojis

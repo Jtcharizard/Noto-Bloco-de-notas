@@ -112,7 +112,25 @@ class _NotoAppState extends State<NotoApp> with WidgetsBindingObserver {
             : MediaQuery.of(context),
         child: Stack(
         children: [
-          NotoSafeFrame(child: child ?? const SizedBox()),
+          // A barra de navegação do Android acompanha a cor da skin.
+          Builder(
+            builder: (context) {
+              final theme = Theme.of(context);
+              final light = theme.brightness == Brightness.dark
+                  ? Brightness.light
+                  : Brightness.dark;
+              return AnnotatedRegion<SystemUiOverlayStyle>(
+                value: SystemUiOverlayStyle(
+                  statusBarColor: Colors.transparent,
+                  statusBarIconBrightness: light,
+                  statusBarBrightness: theme.brightness,
+                  systemNavigationBarColor: theme.colorScheme.surface,
+                  systemNavigationBarIconBrightness: light,
+                ),
+                child: NotoSafeFrame(child: child ?? const SizedBox()),
+              );
+            },
+          ),
           if (store.vaultLockRequested && store.vaultScreensOpen > 0)
             Positioned.fill(
               // Overlay próprio: o campo de senha precisa de um para funcionar
