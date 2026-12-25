@@ -205,7 +205,7 @@ void main() {
       }
     });
 
-    test('escolher uma forma antiga e voltar', () {
+    test('escolher uma forma antiga e voltar', () async {
       final store = AppStore()..loaded = true;
       final skin = NotoSkin.all[0];
       store.addPetPoints(skin.name, 1200);
@@ -217,6 +217,8 @@ void main() {
       expect(store.petStageOf(skin), 3);
       store.addPetPoints(skin.name, -99999);
       expect(store.petPointsOf(skin), 0);
+      // Espera o que ficou salvando: não pode cair no teste seguinte.
+      await store.save();
     });
 
     test('quem já escrevia não começa do zero', () async {
