@@ -172,6 +172,81 @@ Future<void> shareNoteAsImage(
   );
 }
 
+/// Entrada animada das folhas de menu (4.11): o conteúdo sobe alguns
+/// pixels e aparece suave, em vez de surgir seco. Respeita o "movimento
+/// reduzido" do sistema (aí aparece direto, sem animação).
+class NotoSheetMotion extends StatelessWidget {
+  const NotoSheetMotion({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (reduce) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, (1 - t) * 18),
+          child: child,
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Dá um "apertão" macio em qualquer item de menu: encolhe um pouco ao
+/// tocar e volta ao soltar. Usa Listener (não rouba o toque de quem está
+/// dentro), então funciona junto com InkWell, botões e ícones.
+class NotoTapScale extends StatefulWidget {
+  const NotoTapScale({
+    super.key,
+    required this.child,
+    this.scale = .95,
+    this.enabled = true,
+  });
+
+  final Widget child;
+  final double scale;
+  final bool enabled;
+
+  @override
+  State<NotoTapScale> createState() => _NotoTapScaleState();
+}
+
+class _NotoTapScaleState extends State<NotoTapScale> {
+  bool _down = false;
+
+  void _set(bool value) {
+    if (_down == value || !mounted) return;
+    setState(() => _down = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.enabled) return widget.child;
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return Listener(
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: AnimatedScale(
+        scale: _down ? widget.scale : 1,
+        duration: reduce
+            ? Duration.zero
+            : const Duration(milliseconds: 90),
+        curve: Curves.easeOut,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
 /// Uma opção do seletor em folha inferior: o mesmo visual em todo o app
 /// (linhas com ícone e um check na escolhida), em vez da lista nativa do
 /// sistema, que não segue o estilo do Noto.
@@ -217,85 +292,142 @@ Future<T?> showNotoOptionSheet<T>(
       Widget row(NotoSheetOption<T> option) {
         final color = option.danger ? cs.error : cs.onSurface;
         final picked = current != null && option.value == current;
-        return InkWell(
-          borderRadius: skinRadius(14),
-          onTap: () => Navigator.pop(sheetContext, option.value),
+        final iconColor = option.danger ? cs.error : cs.primary;
+        return NotoTapScale(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-            child: Row(
-              children: [
-                if (option.icon != null) ...[
-                  Icon(option.icon, color: option.danger ? cs.error : cs.primary),
-                  const SizedBox(width: 12),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Material(
+              color: picked
+                  ? cs.primary.withValues(alpha: .10)
+                  : cs.surfaceContainerHighest.withValues(alpha: .55),
+              shape: RoundedRectangleBorder(
+                borderRadius: skinRadius(14),
+                side: BorderSide(
+                  color: picked ? cs.primary.withValues(alpha: .55) : Colors.transparent,
+                  width: 1.3,
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                borderRadius: skinRadius(14),
+                onTap: () => Navigator.pop(sheetContext, option.value),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  child: Row(
                     children: [
-                      Text(
-                        option.label,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: picked ? FontWeight.w700 : FontWeight.w500,
-                          color: color,
+                      if (option.icon != null) ...[
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: iconColor.withValues(alpha: .12),
+                            borderRadius: skinRadius(11),
+                          ),
+                          child: Icon(option.icon, size: 20, color: iconColor),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              option.label,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight:
+                                    picked ? FontWeight.w800 : FontWeight.w600,
+                                color: color,
+                              ),
+                            ),
+                            if (option.subtitle != null) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                option.subtitle!,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: cs.onSurface.withValues(alpha: .62),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
-                      if (option.subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          option.subtitle!,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: cs.onSurface.withValues(alpha: .6),
+                      if (picked)
+                        Container(
+                          width: 26,
+                          height: 26,
+                          decoration: BoxDecoration(
+                            color: cs.primary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.check_rounded,
+                            size: 17,
+                            color: cs.onPrimary,
                           ),
                         ),
-                      ],
                     ],
                   ),
                 ),
-                if (picked)
-                  Icon(Icons.check_rounded, color: cs.primary),
-              ],
+              ),
             ),
           ),
         );
       }
 
       return SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(14, 6, 14, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 4, 10, 2),
-                child: Text(
-                  title,
-                  style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
+        child: NotoSheetMotion(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(14, 2, 14, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 2),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 4,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: cs.primary,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              if (subtitle != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-                  child: Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: cs.onSurface.withValues(alpha: .65),
+                if (subtitle != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 10, 8),
+                    child: Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: cs.onSurface.withValues(alpha: .65),
+                      ),
                     ),
                   ),
-                ),
-              const SizedBox(height: 4),
-              for (final option in normal) row(option),
-              if (dangerous.isNotEmpty) ...[
-                const Divider(height: 20),
-                for (final option in dangerous) row(option),
+                const SizedBox(height: 6),
+                for (final option in normal) row(option),
+                if (dangerous.isNotEmpty) ...[
+                  const Divider(height: 20),
+                  for (final option in dangerous) row(option),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       );
