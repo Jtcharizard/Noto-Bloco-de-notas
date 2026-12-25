@@ -152,6 +152,21 @@ enum WritingFxShape {
 
   /// Aviãozinho de papel, para o Origami.
   paperPlane,
+
+  /// Três riscos de garra, para o Jurássico.
+  claw,
+
+  /// Engrenagem girando, para a Relojoaria.
+  gear,
+
+  /// Livro que se abre, para a Biblioteca.
+  book,
+
+  /// Trilho com fumaça, para o Trem.
+  rails,
+
+  /// Pedrinhas empilhadas, para o Zen.
+  stones,
 }
 
 class WritingFxStyle {
@@ -468,6 +483,36 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
         accent,
         second: const Color(0xFF7C96CB),
       );
+    case 'Jurássico':
+      return WritingFxStyle(
+        WritingFxShape.claw,
+        accent,
+        second: const Color(0xFF8FD16A),
+      );
+    case 'Relojoaria':
+      return WritingFxStyle(
+        WritingFxShape.gear,
+        accent,
+        second: const Color(0xFFB9C3C8),
+      );
+    case 'Biblioteca':
+      return WritingFxStyle(
+        WritingFxShape.book,
+        accent,
+        second: const Color(0xFFFBEEDC),
+      );
+    case 'Trem':
+      return WritingFxStyle(
+        WritingFxShape.rails,
+        accent,
+        second: const Color(0xFF4C6673),
+      );
+    case 'Zen':
+      return WritingFxStyle(
+        WritingFxShape.stones,
+        accent,
+        second: const Color(0xFF7D8580),
+      );
     case 'Pôr do Sol':
       return WritingFxStyle(
         WritingFxShape.sunset,
@@ -757,6 +802,16 @@ class _WritingFxPainter extends CustomPainter {
         _route(canvas, s, grow, alpha);
       case WritingFxShape.paperPlane:
         _paperPlane(canvas, s, grow, alpha);
+      case WritingFxShape.claw:
+        _claw(canvas, s, grow, alpha);
+      case WritingFxShape.gear:
+        _gear(canvas, s, grow, alpha);
+      case WritingFxShape.book:
+        _book(canvas, s, grow, alpha);
+      case WritingFxShape.rails:
+        _rails(canvas, s, grow, alpha);
+      case WritingFxShape.stones:
+        _stones(canvas, s, grow, alpha);
     }
     canvas.restore();
   }
@@ -1788,6 +1843,96 @@ class _WritingFxPainter extends CustomPainter {
         ..close(),
       _solid(style.second!, alpha),
     );
+  }
+
+  /// Garra: três riscos, um atrás do outro.
+  void _claw(Canvas canvas, double s, double grow, double alpha) {
+    for (var i = 0; i < 3; i++) {
+      final k = ((grow - i * .18) / .5).clamp(0.0, 1.0);
+      if (k <= 0) continue;
+      final x = (5 + i * 5) * s, y = (i == 1 ? -1 : 1) * s;
+      final ex = x - 4 * s * k, ey = y + 12 * s * k;
+      canvas.drawPath(
+        Path()
+          ..moveTo(x, y)
+          ..quadraticBezierTo(x + 1.2 * s, y + 6 * s * k, ex, ey)
+          ..quadraticBezierTo(x - 2.4 * s, y + 6 * s * k, x, y),
+        _solid(i == 1 ? style.main : style.second!, alpha),
+      );
+    }
+  }
+
+  /// Engrenagem: cresce girando, com uma menor encaixada.
+  void _gear(Canvas canvas, double s, double grow, double alpha) {
+    void wheel(Offset o, double r, int teeth, double turn, Color color) {
+      canvas.drawCircle(o, r * .62, _paint(color, r * .4, alpha));
+      for (var i = 0; i < teeth; i++) {
+        final d = Offset.fromDirection(turn + i / teeth * math.pi * 2);
+        canvas.drawLine(o + d * r * .7, o + d * r * 1.05,
+            _paint(color, r * .3, alpha));
+      }
+    }
+
+    final turn = t * math.pi * 1.5;
+    wheel(Offset(6 * s, 6 * s), 5.4 * s * grow, 8, turn, style.main);
+    wheel(Offset(15 * s, 10 * s), 3.4 * s * grow, 6, -turn * 1.33,
+        style.second!);
+  }
+
+  /// Livro: as páginas se abrem para os lados.
+  void _book(Canvas canvas, double s, double grow, double alpha) {
+    final x = 10 * s, w = 9 * s * grow;
+    for (final side in [-1.0, 1.0]) {
+      Path page(double drop) => Path()
+        ..moveTo(x, 3 * s + drop)
+        ..quadraticBezierTo(x + side * w * .5, 0 + drop, x + side * w, 2 * s + drop)
+        ..lineTo(x + side * w, 10 * s + drop)
+        ..quadraticBezierTo(x + side * w * .5, 8 * s + drop, x, 11 * s + drop)
+        ..close();
+      canvas.drawPath(page(1.6 * s), _solid(style.main, alpha));
+      canvas.drawPath(page(0), _solid(style.second!, alpha));
+      for (var i = 0; i < 2; i++) {
+        canvas.drawLine(
+          Offset(x + side * w * .25, (4 + i * 2.4) * s),
+          Offset(x + side * w * .8, (3.8 + i * 2.4) * s),
+          _paint(style.main, .8 * s, alpha),
+        );
+      }
+    }
+  }
+
+  /// Trilho: os dormentes aparecem e sobe uma fumacinha.
+  void _rails(Canvas canvas, double s, double grow, double alpha) {
+    final end = 22 * s * grow;
+    for (var x = 1.5 * s; x < end; x += 4 * s) {
+      canvas.drawLine(Offset(x, 8 * s), Offset(x, 13 * s),
+          _paint(style.second!, 1.5 * s, alpha));
+    }
+    for (final y in [9.2, 11.8]) {
+      canvas.drawLine(Offset(0, y * s), Offset(end, y * s),
+          _paint(style.main, 1.1 * s, alpha));
+    }
+    for (var i = 0; i < 3; i++) {
+      canvas.drawCircle(Offset(end - i * 4 * s, (5 - i * 2.2 * grow) * s),
+          (1.4 + i * .7) * s, _solid(style.second!, alpha * (.7 - i * .18)));
+    }
+  }
+
+  /// Pedrinhas: uma pousa em cima da outra.
+  void _stones(Canvas canvas, double s, double grow, double alpha) {
+    for (var i = 0; i < 3; i++) {
+      final k = ((grow - i * .26) / .4).clamp(0.0, 1.0);
+      if (k <= 0) continue;
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset((9 + (i == 1 ? .8 : 0)) * s,
+              (11 - i * 3.9 - (1 - k) * 8) * s),
+          width: (13 - i * 3.6) * s,
+          height: 4.4 * s,
+        ),
+        _solid(i == 1 ? style.main : style.second!, alpha * k),
+      );
+    }
   }
 
   /// Cacto: tronco subindo com dois braços e a areia embaixo.

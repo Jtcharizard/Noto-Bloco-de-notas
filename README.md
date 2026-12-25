@@ -30,7 +30,7 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Visualização em grade ou lista
 - Checklists marcáveis, reordenáveis e com indicador de progresso
 - Lembretes com notificações
-- **42 temas**, cada um com pet animado, cena, transição de tela e abertura próprios
+- **47 temas**, cada um com pet animado, cena, transição de tela e abertura próprios
 - Wallpaper individual para cada nota
 - **20 wallpapers originais** incluídos no app
 - Upload de imagens da galeria para a tela inicial ou para uma nota específica
@@ -46,7 +46,7 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 
 ## Novidades da v4.14.0
 
-- **5 temas novos:** Cogumelos (ouriço), Savana (leãozinho), Vinil (coala), Mapa do Tesouro (papagaio) e Origami (tsuru), cada um com cena, pet, marca ao escrever, transição e abertura próprias.
+- **10 temas novos:** Cogumelos (ouriço), Savana (leãozinho), Vinil (coala), Mapa do Tesouro (papagaio), Origami (tsuru), Jurássico (dinossaurinho), Relojoaria (hamster), Biblioteca (toupeira), Trem (texugo) e Zen (tartaruga), cada um com cena, pet, marca ao escrever, transição e abertura próprias.
 - **Outono de verdade:** na transição, as folhas chegam no vento, lotam a tela e voam embora mostrando a tela nova.
 
 ## Novidades da v4.13.0
@@ -106,6 +106,11 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 | Vinil | Os sulcos do disco se preenchem, de dentro para fora |
 | Mapa do Tesouro | O pergaminho se desenrola do meio |
 | Origami | O papel se desdobra em triângulos |
+| Jurássico | Três garras rasgam a tela |
+| Relojoaria | O ponteiro dá a volta e troca a tela |
+| Biblioteca | Os livros enchem as prateleiras, de pé, um a um |
+| Trem | Três trens cruzam a tela e trazem a página nova atrás |
+| Zen | Uma pincelada fecha o círculo e a tinta se espalha |
 | Neutra | Só esmaece, sem forma |
 
 ## Novidades da v4.12.4
@@ -186,6 +191,11 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 | Vinil | Coala | Balança com a música no fone |
 | Mapa do Tesouro | Papagaio | Procura o X com a luneta |
 | Origami | Tsuru | Se desdobra e dobra de novo |
+| Jurássico | Dinossaurinho | Se esconde no ovo e pula fora |
+| Relojoaria | Hamster | Corre na engrenagem |
+| Biblioteca | Toupeira | Folheia o livro e as letras voam |
+| Trem | Texugo | Apita e solta fumaça da locomotiva |
+| Zen | Tartaruga | Medita e levita com as pedrinhas |
 
 ## Novidades da v4.11.0
 

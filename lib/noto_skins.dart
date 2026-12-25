@@ -782,6 +782,91 @@ class NotoSkin {
       ),
       preview: [Color(0xFFE8EDF7), Color(0xFFD9431E), Color(0xFF243049)],
     ),
+    NotoSkin(
+      name: 'Jurássico',
+      description: 'Selva pré-histórica, vulcão e pescoços compridos',
+      radius: 1.1,
+      border: 1,
+      font: 'Ubuntu',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF1F3A2A),
+        raised: Color(0xFF2B4E38),
+        text: Color(0xFFF4F9E2),
+        muted: Color(0xFFB7CFAE),
+        line: Color(0xFF44705A),
+        accent: Color(0xFFFFA24C),
+      ),
+      preview: [Color(0xFF1F3A2A), Color(0xFFFFA24C), Color(0xFFF4F9E2)],
+    ),
+    NotoSkin(
+      name: 'Relojoaria',
+      description: 'Engrenagens de latão girando no compasso',
+      radius: 0.8,
+      border: 1,
+      font: 'RobotoSlab',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF1B2A35),
+        raised: Color(0xFF273B49),
+        text: Color(0xFFF7EEDC),
+        muted: Color(0xFFB9C3C8),
+        line: Color(0xFF41586A),
+        accent: Color(0xFFE9B95F),
+      ),
+      preview: [Color(0xFF1B2A35), Color(0xFFE9B95F), Color(0xFFF7EEDC)],
+    ),
+    NotoSkin(
+      name: 'Biblioteca',
+      description: 'Estantes antigas, velas e livros que voam',
+      radius: 0.6,
+      border: 1,
+      font: 'CrimsonPro',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF3B1B24),
+        raised: Color(0xFF502733),
+        text: Color(0xFFFBEEDC),
+        muted: Color(0xFFD9B7AE),
+        line: Color(0xFF75414D),
+        accent: Color(0xFFEFC66A),
+      ),
+      preview: [Color(0xFF3B1B24), Color(0xFFEFC66A), Color(0xFFFBEEDC)],
+    ),
+    NotoSkin(
+      name: 'Trem',
+      description: 'Viaduto nas montanhas e fumaça no céu da manhã',
+      radius: 0.7,
+      border: 1,
+      font: 'Oswald',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFDCEDF2),
+        raised: Color(0xFFFFFFFF),
+        text: Color(0xFF1C333F),
+        muted: Color(0xFF4C6673),
+        line: Color(0xFFAECAD4),
+        accent: Color(0xFFC22F2A),
+      ),
+      preview: [Color(0xFFDCEDF2), Color(0xFFC22F2A), Color(0xFF1C333F)],
+    ),
+    NotoSkin(
+      name: 'Zen',
+      description: 'Areia penteada, pedras, bambu e carpas',
+      radius: 1.2,
+      border: 1,
+      font: 'Lexend',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFEFEBDD),
+        raised: Color(0xFFFBF9F1),
+        text: Color(0xFF2C382C),
+        muted: Color(0xFF5B6857),
+        line: Color(0xFFCFCBB6),
+        accent: Color(0xFF3E6B39),
+      ),
+      preview: [Color(0xFFEFEBDD), Color(0xFF3E6B39), Color(0xFF2C382C)],
+    ),
   ];
 
   static int safeIndex(int index) =>
@@ -885,6 +970,16 @@ class NotoSkin {
         return const SkinBackground(SkinScene.treasure, 16.0);
       case 'Origami':
         return const SkinBackground(SkinScene.origami, 18.0);
+      case 'Jurássico':
+        return const SkinBackground(SkinScene.jurassic, 18.0);
+      case 'Relojoaria':
+        return const SkinBackground(SkinScene.clockwork, 16.0);
+      case 'Biblioteca':
+        return const SkinBackground(SkinScene.library, 14.0);
+      case 'Trem':
+        return const SkinBackground(SkinScene.train, 16.0);
+      case 'Zen':
+        return const SkinBackground(SkinScene.zen, 18.0);
       // Sem cena: fundo liso, só a cor do tema.
       case 'Neutra':
         return const SkinBackground(SkinScene.none, 10.0);
@@ -951,6 +1046,11 @@ enum SkinScene {
   vinyl,
   treasure,
   origami,
+  jurassic,
+  clockwork,
+  library,
+  train,
+  zen,
 }
 
 class SkinPalette {

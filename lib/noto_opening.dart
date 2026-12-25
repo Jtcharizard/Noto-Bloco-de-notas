@@ -24,7 +24,8 @@ OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Aurora Boreal' ||
       'Lavanda' ||
       'Festa Junina' ||
-      'Vinil' =>
+      'Vinil' ||
+      'Zen' =>
         OpeningLetters.wave,
       'Chuva' ||
       'Inverno' ||
@@ -32,21 +33,24 @@ OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Sakura' ||
       'Pixelada' ||
       'Gelo' ||
-      'Origami' =>
+      'Origami' ||
+      'Relojoaria' =>
         OpeningLetters.drop,
       'Bolha' ||
       'Chiclete' ||
       'Limão' ||
       'Pântano' ||
       'Jardim' ||
-      'Cogumelos' =>
+      'Cogumelos' ||
+      'Jurássico' =>
         OpeningLetters.pop,
       'Brutalista' ||
       'Caderno' ||
       'Grafite' ||
       'Deserto' ||
       'Savana' ||
-      'Mapa do Tesouro' =>
+      'Mapa do Tesouro' ||
+      'Trem' =>
         OpeningLetters.slide,
       _ => OpeningLetters.rise,
     };

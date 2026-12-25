@@ -4793,7 +4793,7 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
     await _save(() => widget.note.coverImage = path);
   }
 
-  /// Galeria das 42 skins do app, com a miniatura de cada uma. A escolha
+  /// Galeria das 47 skins do app, com a miniatura de cada uma. A escolha
   /// vale só para esta nota; -1 é "seguir a skin do app" (a nota volta a
   /// não ter skin própria).
   Future<void> _openSkinGallery() async {
@@ -5062,7 +5062,7 @@ class _SheetSectionTitle extends StatelessWidget {
   Widget build(BuildContext context) => SectionTitle(label);
 }
 
-/// Grade com as 42 skins do app (miniatura + nome). Tocar numa aplica a
+/// Grade com as 47 skins do app (miniatura + nome). Tocar numa aplica a
 /// skin só nesta nota e fecha; "Seguir a skin do app" tira a skin própria
 /// da nota (ela volta a acompanhar os Ajustes). A escolha em si é feita
 /// por quem abriu a galeria.

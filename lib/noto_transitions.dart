@@ -80,6 +80,13 @@ const notoReveals = <String, NotoReveal>{
   'Mapa do Tesouro':
       NotoReveal(_scroll, edge: 0, front: _paintRollers, milliseconds: 560),
   'Origami': NotoReveal(_unfold, edge: 0),
+  'Jurássico': NotoReveal(_claws, edge: 0),
+  'Relojoaria':
+      NotoReveal(_clockHand, edge: 0, front: _paintHand, milliseconds: 620),
+  'Biblioteca': NotoReveal(_shelves, edge: 0),
+  'Trem':
+      NotoReveal(_trains, edge: 0, front: _paintTrains, milliseconds: 760),
+  'Zen': NotoReveal(_enso, edge: 0, milliseconds: 620),
 };
 
 const _tau = math.pi * 2;
@@ -791,6 +798,199 @@ Path _unfold(Size s, double t) {
     }
   }
   return p;
+}
+
+/// Jurássico: três garras rasgam a tela.
+Path _claws(Size s, double t) {
+  final p = Path();
+  final c = s.center(Offset.zero);
+  // Rasgo inclinado, de cima à direita para baixo à esquerda.
+  final along = Offset(-.42, 1) / math.sqrt(1 + .42 * .42);
+  final across = Offset(along.dy, -along.dx);
+  final reach = _diag(s) * .62, gap = _diag(s) * .19;
+  for (var i = 0; i < 3; i++) {
+    final cut = Curves.easeOut.transform(_part(t, i * .07, .32));
+    if (cut <= 0) continue;
+    final wide = _part(t, .22, .74);
+    final half = 7 * cut + gap * 2.4 * wide * wide;
+    final o = c + across * ((i - 1) * gap);
+    // As pontas só engrossam no fim, para o rasgo continuar afiado.
+    final blunt = half * _part(t, .4, .55);
+    final a = o - along * reach, b = o + along * (reach * (2 * cut - 1));
+    final m = Offset.lerp(a, b, .5)!;
+    Offset off(Offset at, double k) => at + across * k;
+    p.addPolygon([
+      off(a, -blunt), off(m, -half), off(b, -blunt), //
+      off(b, blunt), off(m, half), off(a, blunt),
+    ], true);
+  }
+  return p;
+}
+
+/// Relojoaria: o ponteiro dá a volta e troca a tela.
+Path _clockHand(Size s, double t) {
+  if (t <= 0) return Path();
+  final turn = _part(t, 0, .96);
+  if (turn >= .999) return Path()..addRect(Offset.zero & s);
+  final c = s.center(Offset.zero);
+  return Path()
+    ..moveTo(c.dx, c.dy)
+    ..arcTo(Rect.fromCircle(center: c, radius: _diag(s)), -math.pi / 2,
+        _tau * turn, false)
+    ..close();
+}
+
+void _paintHand(Canvas canvas, Size s, double t) {
+  if (t <= 0 || t >= 1) return;
+  // O ponteiro encolhe para o eixo no fim da volta.
+  final k = math.min(1.0, math.min(t * 8, (1 - t) * 8));
+  final brass = Paint()..color = const Color(0xFFE9B95F);
+  final dark = Paint()..color = const Color(0xFF6B4A1C);
+  canvas
+    ..save()
+    ..translate(s.width / 2, s.height / 2)
+    ..rotate(_tau * _part(t, 0, .96));
+  final len = _diag(s) * .55 * k;
+  for (final (grow, paint) in [(2.0, dark), (0.0, brass)]) {
+    canvas.drawPath(
+      Path()
+        ..moveTo(-5 - grow, 34 * k)
+        ..lineTo(-3 - grow, -len)
+        ..lineTo(3 + grow, -len)
+        ..lineTo(5 + grow, 34 * k)
+        ..close(),
+      paint,
+    );
+  }
+  for (var i = 0; i < 10; i++) {
+    canvas
+      ..save()
+      ..rotate(i * _tau / 10)
+      ..drawRect(Rect.fromLTWH(-4.5 * k, -31 * k, 9 * k, 14 * k), brass)
+      ..restore();
+  }
+  canvas
+    ..drawCircle(Offset.zero, 24 * k, brass)
+    ..drawCircle(Offset.zero, 13 * k, dark)
+    ..drawCircle(Offset.zero, 6 * k, brass)
+    ..restore();
+}
+
+/// Biblioteca: os livros enchem as prateleiras, de pé, um a um.
+Path _shelves(Size s, double t) {
+  final p = Path();
+  const rows = 5, books = 8;
+  final h = s.height / rows, w = s.width / books;
+  for (var row = 0; row < rows; row++) {
+    for (var i = 0; i < books; i++) {
+      final order = row.isEven ? i : books - 1 - i;
+      final k = Curves.easeOutCubic
+          .transform(_part(t, order / books * .4 + row * .05, .38));
+      if (k <= 0) continue;
+      // Lombadas de alturas diferentes, que só se igualam no fim.
+      final tall = h * k * (1 - .3 * _rnd(row * 9 + i, 24) * (1 - _part(t, .6, .36)));
+      p.addRect(Rect.fromLTWH(
+          i * w - .4, (row + 1) * h - tall - .4, w + .8, tall + .8));
+    }
+  }
+  return p;
+}
+
+const _trainRows = 3;
+
+/// Até onde a frente do trem da faixa [i] já andou.
+double _trainHead(Size s, double t, int i) =>
+    Curves.easeInOut.transform(_part(t, i * .09, .8)) * s.width * 2.1;
+
+/// Trem: três trens cruzam a tela e trazem a página nova atrás.
+Path _trains(Size s, double t) {
+  final p = Path();
+  final h = s.height / _trainRows;
+  for (var i = 0; i < _trainRows; i++) {
+    // A troca acontece escondida atrás dos vagões.
+    final edge = (_trainHead(s, t, i) - s.width * .5).clamp(0.0, s.width);
+    if (edge <= 0) continue;
+    p.addRect(Rect.fromLTWH(
+        i.isEven ? 0 : s.width - edge, i * h - .5, edge, h + 1));
+  }
+  return p;
+}
+
+void _paintTrains(Canvas canvas, Size s, double t) {
+  if (t <= 0 || t >= 1) return;
+  const bodies = [Color(0xFFC22F2A), Color(0xFF2F6F73), Color(0xFFD99A2B)];
+  final h = s.height / _trainRows;
+  final iron = Paint()..color = const Color(0xFF2A3338);
+  final brass = Paint()..color = const Color(0xFFE7B84E);
+  final glass = Paint()..color = const Color(0xFFFFF1C4);
+  for (var i = 0; i < _trainRows; i++) {
+    final head = _trainHead(s, t, i);
+    if (head <= 0 || head >= s.width * 2.1) continue;
+    canvas
+      ..save()
+      ..translate(i.isEven ? 0 : s.width, i * h);
+    if (i.isOdd) canvas.scale(-1, 1);
+    final car = s.width * .52;
+    final body = Paint()..color = bodies[i];
+    for (var k = 0; k < 2; k++) {
+      final x = head - (k + 1) * car;
+      final box = Rect.fromLTWH(x, 0, car + 1, h);
+      canvas
+        ..drawRect(box, body)
+        ..drawRect(Rect.fromLTWH(x, 0, car + 1, h * .09), iron)
+        ..drawRect(Rect.fromLTWH(x, h * .62, car + 1, h * .035), brass)
+        ..drawRect(Rect.fromLTWH(x, h * .8, car + 1, h * .2 + 1), iron)
+        ..drawRect(Rect.fromLTWH(x, 0, 3, h), iron);
+      for (var n = 0; n < 2; n++) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x + car * (.12 + n * .42), h * .2, car * .32, h * .32),
+            const Radius.circular(8),
+          ),
+          glass,
+        );
+        final o = Offset(x + car * (.28 + n * .44), h * .86);
+        canvas
+          ..drawCircle(o, h * .12, brass)
+          ..drawCircle(o, h * .095, iron);
+        final spoke = Offset.fromDirection(head / (h * .12)) * h * .085;
+        canvas.drawLine(o - spoke, o + spoke, Paint()
+          ..color = brass.color
+          ..strokeWidth = 3);
+      }
+    }
+    // Frente arredondada com o farol.
+    canvas
+      ..drawRRect(
+        RRect.fromRectAndCorners(Rect.fromLTWH(head - 1, h * .06, h * .16, h * .8),
+            topRight: Radius.circular(h * .14), bottomRight: Radius.circular(h * .05)),
+        iron,
+      )
+      ..drawCircle(Offset(head + h * .09, h * .34), h * .05, brass)
+      ..restore();
+  }
+}
+
+/// Zen: uma pincelada fecha o círculo e a tinta se espalha.
+Path _enso(Size s, double t) {
+  final p = Path();
+  if (t <= 0) return p;
+  final c = s.center(Offset.zero);
+  final sweep = Curves.easeInOut.transform(_part(t, 0, .6));
+  final spread = _part(t, .4, .56);
+  final r = s.width * .33, ink = s.width * .055;
+  final flow = spread * spread;
+  const steps = 72;
+  final outer = <Offset>[], inner = <Offset>[];
+  for (var i = 0; i <= steps; i++) {
+    final u = i / steps * sweep;
+    final d = Offset.fromDirection(-2.1 + u * _tau);
+    // O traço engrossa e afina, como pincel de verdade.
+    final brush = ink * (.55 + .45 * math.sin(u * math.pi) + .12 * math.sin(u * 40));
+    outer.add(c + d * (r + brush + flow * _diag(s) * .56));
+    inner.add(c + d * math.max(0, r - brush - math.min(1, flow * 2.2) * r));
+  }
+  return p..addPolygon([...outer, ...inner.reversed], true);
 }
 
 /// Praia: a onda vem, recua um pouco e cobre a areia.

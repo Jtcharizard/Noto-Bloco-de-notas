@@ -100,6 +100,15 @@ const notoPets = <String, NotoPet>{
       seconds: 2.2),
   'Origami': NotoPet('Tsuru', 'se desdobra e dobra de novo', _crane,
       floats: true, seconds: 2.2),
+  'Jurássico': NotoPet('Dinossaurinho', 'se esconde no ovo e pula fora', _dino,
+      seconds: 2.2),
+  'Relojoaria': NotoPet('Hamster', 'corre na engrenagem', _hamster, seconds: 2),
+  'Biblioteca': NotoPet('Toupeira', 'folheia o livro e as letras voam', _mole,
+      seconds: 2.4),
+  'Trem': NotoPet('Texugo', 'apita e solta fumaça da locomotiva', _badger,
+      seconds: 2.2),
+  'Zen': NotoPet('Tartaruga', 'medita e levita com as pedrinhas', _turtle,
+      seconds: 2.8),
 };
 
 const _tau = math.pi * 2;
@@ -2706,4 +2715,307 @@ void _crane(PetPen p) {
     p.eye(52.5, 21.6, 1.5);
     p.cheeks(50, 50, 25, const Color(0xFFFF6B8B));
   }, sx: fold, sy: fold, angle: p.sway(1.8) * .06);
+}
+
+/// Jurássico: dinossaurinho que ainda mora na casca do ovo.
+void _dino(PetPen p) {
+  const skin = Color(0xFF7CC65A), belly = Color(0xFFE4F3B4);
+  const shell = Color(0xFFFFF4DC), spot = Color(0xFFFFA24C);
+  final hide = p.hold;
+  // Treme dentro do ovo, e a tampa voa quando ele sai.
+  final shake = math.sin(p.a * _tau * 9) * .07 * hide;
+  final lid = p.playing && p.a > .72 ? math.sin((p.a - .72) / .28 * math.pi) : 0.0;
+  p.around(32, 56, () {
+    if (hide < .92) {
+      // Só aparece da borda da casca para cima.
+      p.canvas.save();
+      p.canvas.clipRect(const Rect.fromLTRB(-10, -30, 74, 53));
+      p.around(32, 46, () {
+        p.tube(
+          Path()
+            ..moveTo(42, 50)
+            ..quadraticBezierTo(56, 50, 57, 40 + p.sway(3) * 2),
+          skin,
+          5,
+        );
+        for (var i = 0; i < 3; i++) {
+          p.poly([16.5 + i * 1.5, 24 + i * 7, 10.5 + i * 2, 25 + i * 7,
+            17 + i * 1.5, 30 + i * 7], spot);
+        }
+        p.oval(31, 42, 24, 26, skin);
+        p.oval(33, 44, 14, 20, belly, edge: null);
+        p.head(() {
+          p.oval(30, 24, 28, 23, skin);
+          p.oval(41, 28, 20, 14, skin);
+          p.oval(40, 27, 17, 11, skin, edge: null);
+          p.eye(31, 22, 2.8);
+          p.eye(42, 21.5, 2.6);
+          p.oval(46.5, 26, 1.5, 1.8, _ink, edge: null);
+          p.line(35, 31, 47, 31, _ink, 1.4);
+          p.poly([38, 31.4, 41, 31.4, 39.5, 34], _white, edge: null);
+          p.cheeks(26, 48, 29, const Color(0xFFFF9B8A));
+        }, dy: 1);
+        p.arm(40, 40, .9 + p.sway(4) * .1, skin, 6);
+      }, dy: hide * 16, sx: 1 - hide * .3, sy: 1 - hide * .3);
+      p.canvas.restore();
+    }
+    // Metade de baixo da casca.
+    final cup = Path()..moveTo(14, 44);
+    for (var i = 1; i <= 6; i++) {
+      cup.lineTo(14 + i * 6, i.isOdd ? 48 : 43);
+    }
+    cup.cubicTo(50, 62, 14, 62, 14, 44);
+    p.shape(cup..close(), shell);
+    p.oval(24, 53, 5, 4, spot, edge: null);
+    p.oval(39, 52, 6, 4.4, spot, edge: null);
+    // A tampa: chapéu quando ele está fora, ovo fechado quando está dentro.
+    p.around(32, 14, () {
+      final cap = Path()..moveTo(14, 14);
+      for (var i = 1; i <= 6; i++) {
+        cap.lineTo(14 + i * 6, i.isOdd ? 18 : 13);
+      }
+      cap.cubicTo(47, -10, 17, -10, 14, 14);
+      p.shape(cap..close(), shell);
+      p.oval(26, 4, 5, 4, spot, edge: null);
+      p.oval(37, 9, 4.4, 3.6, spot, edge: null);
+    }, sx: .62 + .38 * hide, sy: .62 + .38 * hide,
+        dx: -3 * (1 - hide), dy: hide * 30 - lid * 7 + 1,
+        angle: -.12 * (1 - hide) + lid * .5);
+  }, angle: shake);
+}
+
+/// Relojoaria: hamster que corre dentro da engrenagem.
+void _hamster(PetPen p) {
+  const fur = Color(0xFFF2B56B), light = Color(0xFFFFF3E0);
+  const brass = Color(0xFFD9A441), dark = Color(0xFF8A6224);
+  final run = p.hold;
+  final turn = -p.a * _tau * 2;
+  p.poly([20, 59, 32, 34, 44, 59, 39, 59, 32, 44, 25, 59], dark);
+  p.around(32, 32, () {
+    final rim = Path()..fillType = PathFillType.evenOdd;
+    for (var i = 0; i < 14; i++) {
+      for (final (d, k) in [(-.3, 26.5), (-.18, 30.0), (.18, 30.0), (.3, 26.5)]) {
+        final v = (i + d) / 14 * _tau;
+        final x = 32 + math.cos(v) * k, y = 32 + math.sin(v) * k;
+        i == 0 && d == -.3 ? rim.moveTo(x, y) : rim.lineTo(x, y);
+      }
+    }
+    rim.close();
+    p.canvas.drawCircle(const Offset(32, 32), 23, p.fill(const Color(0x33E9B95F)));
+    rim.addOval(Rect.fromCircle(center: const Offset(32, 32), radius: 22.5));
+    p.shape(rim, brass);
+    for (var i = 0; i < 14; i++) {
+      final v = i / 14 * _tau;
+      p.oval(32 + math.cos(v) * 24.8, 32 + math.sin(v) * 24.8, 1.8, 1.8, dark, edge: null);
+    }
+  }, angle: turn);
+  final step = math.sin(p.a * _tau * 9);
+  p.around(32, 50, () {
+    // Pezinhos trocando de lugar.
+    p.oval(26 + step * 4 * run, 53, 7, 4, const Color(0xFFFF9FA8));
+    p.oval(38 - step * 4 * run, 53, 7, 4, const Color(0xFFFF9FA8));
+    p.oval(32, 44, 24, 19, fur);
+    p.oval(32, 46, 15, 13, light, edge: null);
+    p.arm(23, 42, .6 + step * .8 * run, fur, 6);
+    p.arm(41, 42, .6 - step * .8 * run, fur, 6);
+    p.around(32, 32, () {
+      p.oval(21, 20, 8, 8, fur);
+      p.oval(43, 20, 8, 8, fur);
+      p.oval(21, 20.5, 4, 4, const Color(0xFFFF9FA8), edge: null);
+      p.oval(43, 20.5, 4, 4, const Color(0xFFFF9FA8), edge: null);
+      p.oval(32, 28, 28, 21, fur);
+      p.oval(24.5, 32, 11, 9, light, edge: null);
+      p.oval(39.5, 32, 11, 9, light, edge: null);
+      p.eyes(26, 38, 27);
+      p.oval(32, 29.6, 3, 2.2, const Color(0xFFE2707C), edge: null);
+      p.mouth(32, 32, 4.5);
+      p.cheeks(21.5, 42.5, 32, const Color(0xFFFF9B8A));
+    }, angle: p.sway(2) * .03 + run * .06, dy: p.sleep * 1.5);
+  }, dy: -step.abs() * 2.4 * run, sy: 1 + p.sway(3) * .01);
+}
+
+/// Biblioteca: toupeira de óculos com um livro.
+void _mole(PetPen p) {
+  const fur = Color(0xFF6B5B7B), light = Color(0xFFB9A8C4);
+  const cover = Color(0xFFC0453E), paper = Color(0xFFFFF6E3);
+  const gold = Color(0xFFEFC66A), pink = Color(0xFFFF9FA8);
+  p.torso(fur, light, w: 25);
+  p.head(() {
+    p.oval(18.5, 20, 6, 6, fur);
+    p.oval(45.5, 20, 6, 6, fur);
+    p.oval(32, 26, 31, 25, fur);
+    p.oval(32, 32, 16, 10, light, edge: null);
+    for (final x in [25.0, 39.0]) {
+      p.oval(x, 25, 11.5, 11.5, _white, edge: null);
+      // Acompanha as linhas do livro.
+      p.eye(x + p.sway(2.4) * .8, 26 + p.hold * .8, 2.3);
+      p.ring(x, 25, 5.9, _ink, 3);
+      p.ring(x, 25, 5.9, gold, 1.5);
+    }
+    p.line(30.6, 24.5, 33.4, 24.5, gold, 1.6);
+    p.oval(32, 31, 7, 5, pink);
+    p.mouth(32, 34.5, 4.5);
+  }, dy: p.sway(2) * .4);
+  // Livro aberto, com a página virando na brincadeira.
+  p.around(32, 50, () {
+    for (final s in [-1.0, 1.0]) {
+      p.poly([32, 44, 32 + s * 17, 41, 32 + s * 17, 55, 32, 58], cover);
+      p.poly([32, 43, 32 + s * 15, 40, 32 + s * 15, 52.5, 32, 55.5], paper);
+      for (var i = 0; i < 3; i++) {
+        p.line(32 + s * 3.5, 45.4 + i * 3, 32 + s * 12, 43.7 + i * 3, light, 1);
+      }
+    }
+    if (p.playing) {
+      final k = (p.a * 4) % 1;
+      final x = math.cos(k * math.pi) * 15, lift = math.sin(k * math.pi) * 8;
+      p.poly([32, 43, 32 + x, 40 - lift, 32 + x, 52.5 - lift, 32, 55.5], paper);
+    }
+  }, angle: p.sway(1.6) * .02);
+  p.oval(15.5, 50, 7, 6, pink);
+  p.oval(48.5, 50, 7, 6, pink);
+  if (p.hold > .2) {
+    for (var i = 0; i < 4; i++) {
+      final k = (p.a * 2 + i / 4) % 1;
+      final x = 14.0 + i * 12 + math.sin(k * 6 + i) * 3, y = 38 - k * 34;
+      final c = gold.withValues(alpha: (1 - k) * p.hold.clamp(0.0, 1.0));
+      if (i.isEven) {
+        p.line(x - 2.4, y + 3, x, y - 3, c, 1.6);
+        p.line(x, y - 3, x + 2.4, y + 3, c, 1.6);
+        p.line(x - 1.4, y + 1, x + 1.4, y + 1, c, 1.3);
+      } else {
+        p.star(x, y, 3.2, c);
+      }
+    }
+  }
+}
+
+/// Trem: texugo maquinista na locomotiva.
+void _badger(PetPen p) {
+  const fur = Color(0xFF5E6675), white = Color(0xFFFFF7EC);
+  const red = Color(0xFFD33A32), iron = Color(0xFF38424C);
+  const brass = Color(0xFFE7B84E), cap = Color(0xFF2F6F9A);
+  final puff = p.hold;
+  final chug = p.sway(7).abs() * .6 + math.sin(p.a * _tau * 8).abs() * 1.6 * puff;
+  // Fumaça: um fiapo parado, nuvens na brincadeira.
+  final n = puff > .1 ? 5 : 2;
+  for (var i = 0; i < n; i++) {
+    final k = (p.time * .35 + p.a * 2 + i / n) % 1;
+    p.oval(51 + math.sin(k * 5 + i) * 2.5, 28 - k * 22, 5 + k * 8, 5 + k * 7,
+        _white.withValues(alpha: (.35 + .55 * puff) * (1 - k)), edge: null);
+  }
+  p.around(32, 56, () {
+    p.around(24, 40, () {
+      p.oval(12.5, 17, 7.5, 7.5, fur);
+      p.oval(35.5, 17, 7.5, 7.5, fur);
+      p.oval(24, 25, 29, 24, white);
+      // As duas listras do texugo.
+      for (final s in [-1.0, 1.0]) {
+        p.shape(
+          Path()
+            ..moveTo(24 + s * 4, 13.6)
+            ..quadraticBezierTo(24 + s * 10, 13, 24 + s * 12.4, 18.5)
+            ..quadraticBezierTo(24 + s * 12, 30, 24 + s * 6, 32)
+            ..quadraticBezierTo(24 + s * 3, 24, 24 + s * 4, 13.6),
+          fur,
+          edge: null,
+        );
+        if (p.blinking || p.sleep > .5) {
+          p.line(24 + s * 7 - 2.4, 25.5, 24 + s * 7 + 2.4, 25.5, _white, 1.6);
+        } else {
+          p.oval(24 + s * 7, 25, 5.4, 6, _white, edge: null);
+          p.oval(24 + s * 6.7, 25.3, 3.8, 4.6, _ink, edge: null);
+          p.oval(24 + s * 6.7 + .9, 24, 1.4, 1.4, _white, edge: null);
+        }
+      }
+      p.oval(24, 30, 6, 4.4, _ink, edge: null);
+      p.mouth(24, 33, 5);
+      p.box(12, 6.5, 24, 9, 4, cap);
+      p.box(10, 13, 28, 4, 2, iron);
+      p.oval(24, 10.5, 4.5, 4.5, brass);
+    }, angle: p.sway(2) * .03, dy: p.sleep * 1.5);
+    // Cabine e caldeira.
+    p.box(7, 37, 32, 17, 3, red);
+    p.box(34, 40, 23, 13, 5, iron);
+    p.box(47, 29, 8, 12, 1.5, iron);
+    p.box(45, 27, 12, 4, 1.5, brass);
+    p.oval(57, 46.5, 5, 9, brass);
+    p.oval(16, 45, 6, 6, brass);
+    // Puxa a cordinha do apito.
+    p.line(37, 20, 37, 34 + puff * 5, brass, 1.6);
+    p.oval(37, 35 + puff * 5, 7, 6, fur);
+    p.oval(9, 38, 7, 6, fur);
+  }, dy: -chug);
+  for (final x in [15.0, 30.0, 47.0]) {
+    p.around(x, 54, () {
+      p.oval(x, 54, 11, 11, iron);
+      p.oval(x, 54, 5.5, 5.5, brass, edge: null);
+      p.line(x - 4, 54, x + 4, 54, brass, 1.4);
+    }, angle: p.time * .8 + p.a * _tau * 3);
+  }
+}
+
+/// Zen: tartaruga que levita meditando.
+void _turtle(PetPen p) {
+  const skin = Color(0xFF9CCB7C), shell = Color(0xFF5F8F55);
+  const plate = Color(0xFF7DAE68), belly = Color(0xFFF3E7B8);
+  const stone = Color(0xFF8C958F);
+  final up = p.hold;
+  final lift = -up * 9 + p.sway(3) * 1.2 * up;
+  // Pedrinhas: empilhadas ao lado, em órbita quando ela medita.
+  void pebble(int i, bool front) {
+    final v = p.a * _tau * 2 + i * _tau / 3;
+    if (up > .05 && (math.sin(v) > 0) != front) return;
+    if (up <= .05 && !front) return;
+    final rest = Offset(55, 56.0 - i * 4.6);
+    final orbit = Offset(32 + math.cos(v) * 28, 36 + math.sin(v) * 7);
+    final o = Offset.lerp(rest, orbit, up)!;
+    p.oval(o.dx, o.dy, 10 - i * 2.0, 5.4, i == 1 ? plate : stone);
+  }
+
+  for (var i = 0; i < 3; i++) {
+    pebble(i, false);
+  }
+  if (up > .1) {
+    for (var i = 0; i < 2; i++) {
+      final k = (p.a * 2 + i / 2) % 1;
+      p.canvas.drawOval(
+        Rect.fromCenter(center: const Offset(32, 57), width: 16 + k * 34, height: 3 + k * 6),
+        p.stroke(plate.withValues(alpha: (1 - k) * .8), 1.4),
+      );
+    }
+  }
+  p.around(32, 40, () {
+    p.oval(32, 40, 36, 32, shell);
+    for (final (x, y) in [(18.0, 33.0), (46.0, 33.0), (16.5, 43.0), (47.5, 43.0)]) {
+      p.oval(x, y, 5.5, 6.5, plate, edge: null);
+    }
+    p.oval(32, 43, 25, 24, belly);
+    p.line(21, 43, 43, 43, const Color(0xFFD9C98C), 1.2);
+    p.line(32, 34, 32, 54, const Color(0xFFD9C98C), 1.2);
+    // Perninhas cruzadas.
+    p.oval(24.5, 54.5, 16, 6.5, skin, angle: .16);
+    p.oval(39.5, 54.5, 16, 6.5, skin, angle: -.16);
+    // Bracinhos nos joelhos; sobem para o mudra na meditação.
+    p.arm(20, 42, .9 - up * .1, skin, 9);
+    p.arm(44, 42, .9 - up * .1, skin, 9);
+    p.head(() {
+      p.oval(32, 23, 25, 22, skin);
+      p.oval(26, 15.5, 4, 3, plate, edge: null);
+      p.oval(33, 14.6, 4.6, 3, plate, edge: null);
+      if (up > .4) {
+        for (final x in [26.0, 38.0]) {
+          p.canvas.drawArc(
+              Rect.fromCenter(center: Offset(x, 22), width: 6, height: 5),
+              0, math.pi, false, p.stroke(_ink, 1.6));
+        }
+      } else {
+        p.eyes(26, 38, 22.5);
+      }
+      p.mouth(32, 27, 5.5);
+      p.cheeks(22.5, 41.5, 27, const Color(0xFFFF9B8A));
+    });
+  }, dy: lift);
+  for (var i = 0; i < 3; i++) {
+    pebble(i, true);
+  }
 }
