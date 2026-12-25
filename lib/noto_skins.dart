@@ -641,6 +641,60 @@ class NotoSkin {
       ),
       preview: [Color(0xFF121214), Color(0xFFB9B9C2), Color(0xFFEDEDF0)],
     ),
+    // 4.13: temas de festa e um claro. Entram no fim para não trocar o
+    // número das skins que já estão salvas.
+    NotoSkin(
+      name: 'Natal',
+      description: 'Pinheirinho, neve e pisca-pisca',
+      radius: 1.1,
+      border: 1,
+      glow: true,
+      font: 'Bitter',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF3A0D16),
+        raised: Color(0xFF4E1621),
+        text: Color(0xFFFFF4E6),
+        muted: Color(0xFFE3B9B3),
+        line: Color(0xFF7A2C38),
+        accent: Color(0xFFFFC857),
+      ),
+      preview: [Color(0xFF3A0D16), Color(0xFFFFC857), Color(0xFFFFF4E6)],
+    ),
+    NotoSkin(
+      name: 'Festa Junina',
+      description: 'Bandeirinhas, fogueira e noite de São João',
+      radius: 1.2,
+      border: 1,
+      font: 'Baloo2',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF14213D),
+        raised: Color(0xFF1F2F54),
+        text: Color(0xFFFFF3DC),
+        muted: Color(0xFFC3C7DC),
+        line: Color(0xFF3A4E7E),
+        accent: Color(0xFFFF9F1C),
+      ),
+      preview: [Color(0xFF14213D), Color(0xFFFF9F1C), Color(0xFFFFF3DC)],
+    ),
+    NotoSkin(
+      name: 'Jardim',
+      description: 'Flores e borboletas num dia claro',
+      radius: 1.5,
+      border: 1,
+      font: 'Mulish',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFF1F8E4),
+        raised: Color(0xFFFFFFFF),
+        text: Color(0xFF2B4020),
+        muted: Color(0xFF55694A),
+        line: Color(0xFFC9DDB4),
+        accent: Color(0xFFD6336C),
+      ),
+      preview: [Color(0xFFF1F8E4), Color(0xFFD6336C), Color(0xFF2B4020)],
+    ),
   ];
 
   static int safeIndex(int index) =>
@@ -728,6 +782,12 @@ class NotoSkin {
         return const SkinBackground(SkinScene.swamp, 14.0);
       case 'Balões':
         return const SkinBackground(SkinScene.balloons, 24.0);
+      case 'Natal':
+        return const SkinBackground(SkinScene.christmas, 14.0);
+      case 'Festa Junina':
+        return const SkinBackground(SkinScene.juneFest, 10.0);
+      case 'Jardim':
+        return const SkinBackground(SkinScene.garden, 16.0);
       // Sem cena: fundo liso, só a cor do tema.
       case 'Neutra':
         return const SkinBackground(SkinScene.none, 10.0);
@@ -786,6 +846,9 @@ enum SkinScene {
   beach,
   swamp,
   balloons,
+  christmas,
+  juneFest,
+  garden,
 }
 
 class SkinPalette {
@@ -885,6 +948,8 @@ class SkinPreview extends StatelessWidget {
         children: [
           Text(
             'Aa',
+            // Amostra de tamanho fixo: não cresce com a letra do sistema.
+            textScaler: TextScaler.noScaling,
             style: TextStyle(
               fontFamily: skin.font,
               color: ink,

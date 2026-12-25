@@ -146,8 +146,35 @@ class AppStore extends ChangeNotifier {
   // Personalização
   bool pureBlack = false;
 
-  /// Acessibilidade: aumenta as letras do app inteiro em 15%.
-  bool largeText = false;
+  // Acessibilidade (4.13)
+
+  /// Tamanho das letras do app, além do ajuste do Android: um dos passos
+  /// de [uiTextScales]. Até a 4.12 era só um liga/desliga de 15%.
+  int uiTextSize = 0;
+  static const uiTextScales = [1.0, 1.15, 1.3, 1.5];
+
+  /// Fonte Lexend no app inteiro, no lugar das fontes das skins.
+  bool readingFont = false;
+
+  /// Mais espaço entre letras, palavras e linhas.
+  bool roomyText = false;
+  bool boldText = false;
+
+  /// Fundo preto ou branco puro, com texto e bordas fortes.
+  bool highContrast = false;
+
+  /// Sem transições, pets e cenas em movimento.
+  bool reduceMotion = false;
+
+  /// Sem o desenho do tema atrás das notas.
+  bool plainBackground = false;
+
+  /// Vibração curta nos toques.
+  bool haptics = true;
+
+  /// Transição de tela de cada tema e abertura animada (4.13).
+  bool themeTransitions = true;
+  bool openingAnimation = true;
 
   int cardRadius = 16;
   int gridColumns = 2;
@@ -225,6 +252,13 @@ class AppStore extends ChangeNotifier {
 
   /// Marca no estilo da skin que aparece a cada letra escrita (4.10.5).
   bool writingFx = true;
+
+  /// Pet do tema no editor (mascote na 4.11): fica com a pessoa enquanto ela
+  /// digita e brinca com um objeto do tema atual.
+  bool mascotEnabled = true;
+
+  /// Estilo do pet: 0 = redondinho, 1 = pixelado.
+  int mascotStyle = 0;
 
   /// Emoji de cada pasta ("Mercado" -> "🛒").
   final Map<String, String> folderEmojis = {};
@@ -564,7 +598,20 @@ class AppStore extends ChangeNotifier {
       ..addAll(prefs.getStringList('notoSeenTips') ?? const []);
     homeShowToday = prefs.getBool('homeShowToday') ?? true;
     pureBlack = prefs.getBool('pureBlack') ?? false;
-    largeText = prefs.getBool('largeText') ?? false;
+    // Quem tinha "Letras maiores" ligado continua com 15% a mais.
+    uiTextSize = (prefs.getInt('uiTextSize') ??
+            ((prefs.getBool('largeText') ?? false) ? 1 : 0))
+        .clamp(0, uiTextScales.length - 1)
+        .toInt();
+    readingFont = prefs.getBool('readingFont') ?? false;
+    roomyText = prefs.getBool('roomyText') ?? false;
+    boldText = prefs.getBool('boldText') ?? false;
+    highContrast = prefs.getBool('highContrast') ?? false;
+    reduceMotion = prefs.getBool('reduceMotion') ?? false;
+    plainBackground = prefs.getBool('plainBackground') ?? false;
+    haptics = prefs.getBool('haptics') ?? true;
+    themeTransitions = prefs.getBool('themeTransitions') ?? true;
+    openingAnimation = prefs.getBool('openingAnimation') ?? true;
     cardRadius = (prefs.getInt('cardRadius') ?? 16).clamp(0, 28).toInt();
     gridColumns = (prefs.getInt('gridColumns') ?? 2).clamp(2, 3).toInt();
     previewLines = (prefs.getInt('previewLines') ?? 4).clamp(0, 8).toInt();
@@ -592,6 +639,8 @@ class AppStore extends ChangeNotifier {
     celebrate = prefs.getBool('celebrate') ?? true;
     livingBackground = prefs.getBool('livingBackground') ?? true;
     writingFx = prefs.getBool('writingFx') ?? true;
+    mascotEnabled = prefs.getBool('mascotEnabled') ?? true;
+    mascotStyle = (prefs.getInt('mascotStyle') ?? 0).clamp(0, 1).toInt();
     folderEmojis.clear();
     try {
       final raw = prefs.getString('folderEmojis');
@@ -684,6 +733,8 @@ class AppStore extends ChangeNotifier {
       notes.remove(note);
       histories.remove(note.id);
       _savedContent.remove(note.id);
+      // Sem isso, um rascunho esquecido trazia a nota de volta.
+      _forgetDraft(note.id);
     }
 
     loaded = true;
@@ -806,7 +857,16 @@ class AppStore extends ChangeNotifier {
     await prefs.setString('vaultQuestion', vaultQuestion);
     await prefs.setBool('homeShowToday', homeShowToday);
     await prefs.setBool('pureBlack', pureBlack);
-    await prefs.setBool('largeText', largeText);
+    await prefs.setInt('uiTextSize', uiTextSize);
+    await prefs.setBool('readingFont', readingFont);
+    await prefs.setBool('roomyText', roomyText);
+    await prefs.setBool('boldText', boldText);
+    await prefs.setBool('highContrast', highContrast);
+    await prefs.setBool('reduceMotion', reduceMotion);
+    await prefs.setBool('plainBackground', plainBackground);
+    await prefs.setBool('haptics', haptics);
+    await prefs.setBool('themeTransitions', themeTransitions);
+    await prefs.setBool('openingAnimation', openingAnimation);
     await prefs.setInt('cardRadius', cardRadius);
     await prefs.setInt('gridColumns', gridColumns);
     await prefs.setInt('previewLines', previewLines);
@@ -831,6 +891,8 @@ class AppStore extends ChangeNotifier {
     await prefs.setBool('celebrate', celebrate);
     await prefs.setBool('livingBackground', livingBackground);
     await prefs.setBool('writingFx', writingFx);
+    await prefs.setBool('mascotEnabled', mascotEnabled);
+    await prefs.setInt('mascotStyle', mascotStyle);
     await prefs.setString('folderEmojis', jsonEncode(folderEmojis));
     await prefs.setInt('plusAction', plusAction);
     await prefs.setInt('swipeRight', swipeRight);
@@ -1220,6 +1282,8 @@ class AppStore extends ChangeNotifier {
 
   /// Reagenda com o texto atual (ex.: ao mover para o cofre, esconde o conteúdo).
   Future<void> refreshReminder(Note note) async {
+    // Nota na lixeira não avisa (um backup pode trazer nota apagada).
+    if (note.deletedAt != null) return;
     final next = nextReminder(note);
     if (next == null || !next.isAfter(DateTime.now())) return;
     await scheduleReminder(note, next, note.reminderRepeat);
@@ -1339,13 +1403,16 @@ class AppStore extends ChangeNotifier {
   }
 
   void delete(Note note) {
-    cancelReminder(note);
+    // Só desmarca o aviso: a nota guarda o horário, para o lembrete voltar
+    // se ela sair da lixeira. Antes ele se perdia no "Desfazer".
+    _cancelScheduled(note);
     note.deletedAt = DateTime.now();
     save();
   }
 
   void restore(Note note) {
     note.deletedAt = null;
+    unawaited(refreshReminder(note));
     save();
   }
 

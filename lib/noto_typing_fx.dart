@@ -128,6 +128,15 @@ enum WritingFxShape {
 
   /// Balão subindo com o fio balançando.
   balloon,
+
+  /// Pinheirinho com luzes, para o Natal.
+  pine,
+
+  /// Bandeirinhas no varal, para a Festa Junina.
+  pennant,
+
+  /// Borboleta batendo as asas, para o Jardim.
+  butterfly,
 }
 
 class WritingFxStyle {
@@ -394,6 +403,25 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
         second: const Color(0xFFE6F1FA),
         weight: .9,
       );
+    case 'Natal':
+      return WritingFxStyle(
+        WritingFxShape.pine,
+        const Color(0xFF5FCF94),
+        second: accent,
+        glow: 6,
+      );
+    case 'Festa Junina':
+      return WritingFxStyle(
+        WritingFxShape.pennant,
+        accent,
+        second: const Color(0xFF3EC1D3),
+      );
+    case 'Jardim':
+      return WritingFxStyle(
+        WritingFxShape.butterfly,
+        accent,
+        second: const Color(0xFFFF922B),
+      );
     case 'Pôr do Sol':
       return WritingFxStyle(
         WritingFxShape.sunset,
@@ -471,6 +499,7 @@ class _WritingFxOverlayState extends State<WritingFxOverlay>
 
   void _onPulse() {
     if (!mounted) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
     final next = widget.caret();
     if (next != null) _lastCaret = next;
     final caret = _lastCaret;
@@ -666,6 +695,12 @@ class _WritingFxPainter extends CustomPainter {
         _reed(canvas, s, grow, alpha);
       case WritingFxShape.balloon:
         _balloon(canvas, s, grow, alpha);
+      case WritingFxShape.pine:
+        _pine(canvas, s, grow, alpha);
+      case WritingFxShape.pennant:
+        _pennant(canvas, s, grow, alpha);
+      case WritingFxShape.butterfly:
+        _butterfly(canvas, s, grow, alpha);
     }
     canvas.restore();
   }
@@ -1518,6 +1553,77 @@ class _WritingFxPainter extends CustomPainter {
         ..color = (style.second ?? style.main).withValues(alpha: alpha)
         ..style = PaintingStyle.fill,
     );
+  }
+
+  Paint _solid(Color color, double alpha) =>
+      Paint()..color = color.withValues(alpha: alpha.clamp(0.0, 1.0));
+
+  /// Pinheirinho: três andares crescem e a luz do topo acende.
+  void _pine(Canvas canvas, double s, double grow, double alpha) {
+    for (var i = 0; i < 3; i++) {
+      final k = ((grow - i * .2) / .5).clamp(0.0, 1.0);
+      if (k <= 0) continue;
+      final y = (11 - i * 3.6) * s, half = (6 - i * 1.4) * s * k;
+      canvas.drawPath(
+        Path()
+          ..moveTo(7 * s - half, y)
+          ..lineTo(7 * s + half, y)
+          ..lineTo(7 * s, y - 5.4 * s * k)
+          ..close(),
+        _solid(style.main, alpha),
+      );
+    }
+    if (grow < .7) return;
+    canvas.drawCircle(
+        Offset(7 * s, -1.6 * s), 1.7 * s, _solid(style.second!, alpha));
+  }
+
+  /// Varal curto com três bandeirinhas que caem uma por uma.
+  void _pennant(Canvas canvas, double s, double grow, double alpha) {
+    canvas.drawLine(
+      Offset(0, 3 * s),
+      Offset(21 * s * grow, 3 * s),
+      _paint(style.main, 1.1 * s, alpha),
+    );
+    for (var i = 0; i < 3; i++) {
+      final k = ((grow - .2 - i * .2) / .4).clamp(0.0, 1.0);
+      if (k <= 0) continue;
+      final x = (1 + i * 7) * s;
+      canvas.drawPath(
+        Path()
+          ..moveTo(x, 3 * s)
+          ..lineTo(x + 5.4 * s, 3 * s)
+          ..lineTo(x + 5.4 * s, (3 + 8 * k) * s)
+          ..lineTo(x + 2.7 * s, (3 + 5.4 * k) * s)
+          ..lineTo(x, (3 + 8 * k) * s)
+          ..close(),
+        _solid(i == 1 ? style.second! : style.main, alpha),
+      );
+    }
+  }
+
+  /// Borboleta: sai voando de lado, abrindo e fechando as asas.
+  void _butterfly(Canvas canvas, double s, double grow, double alpha) {
+    final o = Offset((5 + 7 * grow) * s, (7 - 7 * grow) * s);
+    final open = .35 + .65 * math.cos(t * math.pi * 5).abs();
+    for (final side in [-1.0, 1.0]) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: o.translate(side * 2.8 * s * open, -1.2 * s),
+          width: 5 * s * open,
+          height: 5.4 * s,
+        ),
+        _solid(style.main, alpha),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: o.translate(side * 2.1 * s * open, 2.4 * s),
+          width: 3.6 * s * open,
+          height: 3.8 * s,
+        ),
+        _solid(style.second!, alpha),
+      );
+    }
   }
 
   /// Cacto: tronco subindo com dois braços e a areia embaixo.
