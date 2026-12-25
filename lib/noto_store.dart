@@ -299,6 +299,13 @@ class AppStore extends ChangeNotifier {
   /// Mostra a barra Arquivadas · Lixeira · Pastas · Tags no topo.
   bool showShortcutsBar = true;
 
+  /// Nomes que a pessoa deu aos pets (4.16): tema -> nome.
+  final Map<String, String> petNames = {};
+
+  /// Pergunta a fonte antes de criar cada nota. Desligado: a nota já abre
+  /// com a fonte padrão, e dá para trocar pela paleta.
+  bool askNoteFont = false;
+
   /// Palavras novas escritas em cada dia (4.15): 'aaaa-mm-dd' -> total.
   final Map<String, int> activity = {};
 
@@ -693,6 +700,8 @@ class AppStore extends ChangeNotifier {
       ..addAll(prefs.getStringList('recentSearches') ?? const []);
     dailyGoal = (prefs.getInt('dailyGoal') ?? 0).clamp(0, 100000).toInt();
     readActivity(_jsonOr(prefs.getString('activity')));
+    askNoteFont = prefs.getBool('askNoteFont') ?? false;
+    readPetNames(_jsonOr(prefs.getString('petNames')));
     readSavedSearches(_jsonOr(prefs.getString('savedSearches')));
     vaultLockSeconds = (prefs.getInt('vaultLockSeconds') ?? 30).clamp(0, 3600).toInt();
     pinnedNotificationNoteId = prefs.getString('pinnedNotificationNoteId');
@@ -931,6 +940,8 @@ class AppStore extends ChangeNotifier {
     await prefs.setBool('showShortcutsBar', showShortcutsBar);
     await prefs.setStringList('recentSearches', recentSearches);
     await prefs.setInt('dailyGoal', dailyGoal);
+    await prefs.setBool('askNoteFont', askNoteFont);
+    await prefs.setString('petNames', jsonEncode(petNames));
     await prefs.setString('activity', jsonEncode(activity));
     await prefs.setString('savedSearches', jsonEncode(savedSearches));
     await prefs.setInt('vaultLockSeconds', vaultLockSeconds);
@@ -972,6 +983,13 @@ class AppStore extends ChangeNotifier {
       if (value is! num || DateTime.tryParse('$key') == null) return;
       final words = value.toInt();
       if (words >= (activity['$key'] ?? 0)) activity['$key'] = words;
+    });
+  }
+
+  void readPetNames(Object? raw) {
+    if (raw is! Map) return;
+    raw.forEach((key, value) {
+      if (value is String && value.trim().isNotEmpty) petNames['$key'] = value;
     });
   }
 

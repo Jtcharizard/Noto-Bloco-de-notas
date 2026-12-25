@@ -12,6 +12,7 @@ import 'noto_models.dart';
 import 'noto_library.dart';
 import 'noto_mascot.dart';
 import 'noto_opening.dart';
+import 'noto_pet_names.dart';
 import 'noto_pets.dart';
 import 'noto_store.dart';
 import 'noto_theme.dart';
@@ -188,8 +189,131 @@ Future<int?> pickSortOrderSheet(BuildContext context, int current) =>
       ),
     );
 
+/// Um assunto dos Ajustes: o cartão na tela principal e os itens de dentro.
+class SettingsGroup {
+  const SettingsGroup(this.title, this.summary, this.icon, this.items);
+  final String title;
+  final String summary;
+  final IconData icon;
+  final List<Widget> Function(BuildContext context) items;
+}
+
+/// Texto por onde a busca dos Ajustes acha um item ('' = não entra).
+String settingLabel(Widget item) {
+  String read(Widget? w) => w is Text ? w.data ?? '' : '';
+  return switch (item) {
+    NotoTile() => '${item.title} ${item.subtitle ?? ''}',
+    NotoSwitchTile() => '${read(item.title)} ${read(item.subtitle)}',
+    _ => '',
+  };
+}
+
+/// Tela de um assunto.
+class SettingsGroupPage extends StatelessWidget {
+  const SettingsGroupPage({super.key, required this.store, required this.group});
+  final AppStore store;
+  final SettingsGroup group;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: store,
+        builder: (context, _) => Scaffold(
+          appBar: AppBar(title: Text(group.title)),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+            children: group.items(context),
+          ),
+        ),
+      );
+}
+
+/// Tela principal dos Ajustes: tema em uso, busca e os assuntos.
+class _SettingsHome extends StatefulWidget {
+  const _SettingsHome({required this.page});
+  final SettingsPage page;
+
+  @override
+  State<_SettingsHome> createState() => _SettingsHomeState();
+}
+
+class _SettingsHomeState extends State<_SettingsHome> {
+  String query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final page = widget.page;
+    final store = page.store;
+    return AnimatedBuilder(
+      animation: store,
+      builder: (context, _) {
+        final wanted = foldForSearch(query.trim());
+        final skin = NotoSkin.all[NotoSkin.safeIndex(store.skin)];
+        final found = <Widget>[
+          if (wanted.isNotEmpty) ...[
+            if ('tema temas skin aparencia escuro claro'.contains(wanted))
+              NotoTile(
+                icon: Icons.palette_outlined,
+                title: 'Tema do app',
+                subtitle: '${skin.name}. Toque para ver todos',
+                onTap: () => page._openGallery(context),
+              ),
+            for (final group in page.groups)
+              for (final item in group.items(context))
+                if (foldForSearch(settingLabel(item)).contains(wanted)) item,
+          ],
+        ];
+        return Scaffold(
+          appBar: AppBar(title: const Text('Ajustes')),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+            children: [
+              TextField(
+                decoration: notoSearchDecoration(
+                  context,
+                  hint: 'Buscar nos ajustes',
+                  prefix: const Icon(Icons.search_rounded),
+                ),
+                onChanged: (value) => setState(() => query = value),
+              ),
+              const SizedBox(height: 12),
+              if (wanted.isEmpty) ...[
+                ThemeBanner(
+                  skin: skin,
+                  petName: store.petNameOf(skin),
+                  onTap: () => page._openGallery(context),
+                ),
+                const SizedBox(height: 10),
+                for (final group in page.groups)
+                  NotoTile(
+                    icon: group.icon,
+                    title: group.title,
+                    subtitle: group.summary,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            SettingsGroupPage(store: store, group: group),
+                      ),
+                    ),
+                  ),
+              ] else if (found.isEmpty)
+                const NotoEmptyState(
+                  icon: Icons.search_off_rounded,
+                  title: 'Nada com esse nome',
+                  text: 'Tente outra palavra, como "letra", "backup" ou "pet".',
+                )
+              else
+                ...found,
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({
+  SettingsPage({
     super.key,
     required this.store,
     this.sortOrder,
@@ -285,9 +409,9 @@ class SettingsPage extends StatelessWidget {
           children: [
             NotoListTile(
               leading: const Icon(Icons.palette_outlined),
-              title: const Text('Cor da skin'),
+              title: const Text('Cor do tema'),
               subtitle: const Text(
-                'Volta a usar a cor de destaque da skin atual',
+                'Volta a usar a cor de destaque do tema atual',
               ),
               selected: !store.accentCustom,
               onTap: () => Navigator.pop(sheetContext, -1),
@@ -492,6 +616,7 @@ class SettingsPage extends StatelessWidget {
       children: [
         ThemeBanner(
           skin: skin,
+          petName: store.petNameOf(skin),
           onTap: () => _openGallery(context),
         ),
         const SizedBox(height: 10),
@@ -513,8 +638,8 @@ class SettingsPage extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           skin.palette != null
-              ? 'Essa skin tem cores próprias para fundo, texto e bordas. A cor de destaque que você escolher vale sempre; para voltar à cor da skin, toque em "Cor da skin" na escolha de cor.'
-              : 'Tema, cor de destaque e fonte dos ajustes abaixo valem com essa skin.',
+              ? 'Este tema tem cores próprias para fundo, texto e bordas. A cor de destaque que você escolher vale por cima; para voltar, toque em "Cor do tema" na escolha de cor.'
+              : 'A cor de destaque e a fonte dos ajustes abaixo valem com este tema.',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context)
                     .colorScheme
@@ -832,15 +957,12 @@ class SettingsPage extends StatelessWidget {
   /// dela, então não há mais nada para escolher aqui.
   List<Widget> _quickAccessItems(BuildContext context) {
     final hasWallpaper = store.customWallpaper != null || store.wallpaper > 0;
-    final backup = store.lastBackupAt == null
-        ? 'Você ainda não fez nenhum backup'
-        : 'Último: ${DateFormat('dd/MM/yyyy').format(store.lastBackupAt!)}';
     // Preto puro vale em qualquer skin escura (a paleta da skin decide
     // o claro/escuro); skin clara continua clara.
     final resolvedDark = NotoSkin.current.palette?.dark ??
         MediaQuery.platformBrightnessOf(context) == Brightness.dark;
     return [
-      const SectionTitle('Acesso rápido'),
+      const SectionTitle('Cores e fundo'),
       NotoTile(
         icon: Icons.circle,
         iconColor: store.accentCustom
@@ -850,7 +972,7 @@ class SettingsPage extends StatelessWidget {
         title: 'Cor de destaque',
         subtitle: store.accentCustom
             ? NotoAppearance.accents[store.accent].name
-            : 'Cor da skin',
+            : 'Cor do tema',
         onTap: () => _pickAccent(context),
       ),
       NotoSwitchTile(
@@ -859,7 +981,7 @@ class SettingsPage extends StatelessWidget {
         subtitle: Text(
           resolvedDark
               ? 'Fundo totalmente preto, bom para telas OLED'
-              : 'Só funciona nas skins escuras',
+              : 'Só funciona nos temas escuros',
         ),
         value: store.pureBlack,
         onChanged: resolvedDark
@@ -881,12 +1003,6 @@ class SettingsPage extends StatelessWidget {
         ),
       ),
       if (hasWallpaper) _WallpaperTuning(store: store),
-      NotoTile(
-        icon: Icons.upload_file_outlined,
-        title: 'Fazer backup agora',
-        subtitle: backup,
-        onTap: () => exportBackup(context, store),
-      ),
       const SizedBox(height: 24),
     ];
   }
@@ -952,7 +1068,7 @@ class SettingsPage extends StatelessWidget {
         secondary: const Icon(Icons.schedule_rounded),
         title: const Text('Temas por horário'),
         subtitle: const Text(
-          'O app troca de skin sozinho de manhã, à tarde e à noite',
+          'O app troca de tema sozinho de manhã, à tarde e à noite',
         ),
         value: store.skinSchedule,
         onChanged: (value) {
@@ -1020,7 +1136,7 @@ class SettingsPage extends StatelessWidget {
         NotoTile(
           icon: Icons.movie_outlined,
           title: 'Ver a abertura deste tema',
-          subtitle: '${skin.name}: ${petFor(skin).name} ${petFor(skin).play}',
+          subtitle: '${store.petNameOf(skin)} ${petFor(skin).play}',
           onTap: () => _previewOpening(context),
         ),
       const SizedBox(height: 24),
@@ -1030,6 +1146,66 @@ class SettingsPage extends StatelessWidget {
   /// Editor: fonte, tamanho e espaço do texto das notas.
   /// "Fonte do aplicativo" muda o app; "Fonte padrão das notas novas"
   /// muda só a fonte com que as notas novas nascem. Uma não mexe na outra.
+  List<Widget> _petItems(BuildContext context) {
+    final skin = NotoSkin.current;
+    return [
+      SectionTitle('Pet do tema ${skin.name}'),
+      NotoSwitchTile(
+        secondary: const Icon(Icons.pets_rounded),
+        title: const Text('Pet do tema'),
+        subtitle: const Text(
+          'Cada tema tem o seu bichinho no canto da nota. Ele brinca enquanto '
+          'você digita e dorme quando você para',
+        ),
+        value: store.mascotEnabled,
+        onChanged: (value) {
+          store.mascotEnabled = value;
+          store.save();
+        },
+      ),
+      if (store.mascotEnabled)
+        NotoTile(
+          icon: Icons.auto_awesome_rounded,
+          title: 'Estilo do pet',
+          subtitle: mascotStyleNames[store.mascotStyle.clamp(0, 1).toInt()],
+          onTap: () async {
+            final value = await showNotoOptionSheet<int>(
+              context,
+              title: 'Estilo do pet',
+              subtitle: 'Duas versões para escolher a que você mais gosta',
+              current: store.mascotStyle,
+              options: const [
+                NotoSheetOption(
+                  value: 0,
+                  icon: Icons.face_rounded,
+                  label: 'Redondinho',
+                  subtitle: 'Traço liso, com contorno macio',
+                ),
+                NotoSheetOption(
+                  value: 1,
+                  icon: Icons.grid_view_rounded,
+                  label: 'Pixelado',
+                  subtitle: 'O mesmo bichinho em pixels, como num jogo antigo',
+                ),
+              ],
+            );
+            if (value != null) {
+              store.mascotStyle = value;
+              await store.save();
+            }
+          },
+        ),
+      NotoTile(
+        icon: Icons.badge_outlined,
+        title: 'Nome do pet',
+        subtitle: '${store.petNameOf(skin)}, ${petFor(skin).name}. '
+            'Na nota, segure o pet para trocar também',
+        onTap: () => askPetName(context, store, skin),
+      ),
+      const SizedBox(height: 24),
+    ];
+  }
+
   List<Widget> _editorItems(BuildContext context) {
     return [
       const SectionTitle('Editor'),
@@ -1097,7 +1273,7 @@ class SettingsPage extends StatelessWidget {
         secondary: const Icon(Icons.auto_awesome_motion_outlined),
         title: const Text('Fundo reagindo à escrita'),
         subtitle: const Text(
-          'A cena da skin acende no cursor a cada letra, acelera conforme '
+          'A cena do tema acende no cursor a cada letra, acelera conforme '
           'você digita e acalma quando para',
         ),
         value: store.livingBackground,
@@ -1110,7 +1286,7 @@ class SettingsPage extends StatelessWidget {
         secondary: const Icon(Icons.draw_outlined),
         title: const Text('Marca ao escrever'),
         subtitle: const Text(
-          'Uma marca a cada letra, no estilo da skin (onda, pixel, neon, tinta…)',
+          'Uma marca a cada letra, no estilo do tema (onda, pixel, neon, tinta…)',
         ),
         value: store.writingFx,
         onChanged: (value) {
@@ -1119,50 +1295,17 @@ class SettingsPage extends StatelessWidget {
         },
       ),
       NotoSwitchTile(
-        secondary: const Icon(Icons.pets_rounded),
-        title: const Text('Pet do tema'),
+        secondary: const Icon(Icons.font_download_outlined),
+        title: const Text('Perguntar a fonte ao criar nota'),
         subtitle: const Text(
-          'Cada tema tem o seu bichinho no canto da nota. Ele brinca enquanto '
-          'você digita e dorme quando você para',
+          'Desligado, a nota abre na hora com a fonte padrão',
         ),
-        value: store.mascotEnabled,
+        value: store.askNoteFont,
         onChanged: (value) {
-          store.mascotEnabled = value;
+          store.askNoteFont = value;
           store.save();
         },
       ),
-      if (store.mascotEnabled)
-        NotoTile(
-          icon: Icons.auto_awesome_rounded,
-          title: 'Estilo do pet',
-          subtitle: mascotStyleNames[store.mascotStyle.clamp(0, 1).toInt()],
-          onTap: () async {
-            final value = await showNotoOptionSheet<int>(
-              context,
-              title: 'Estilo do pet',
-              subtitle: 'Duas versões para escolher a que você mais gosta',
-              current: store.mascotStyle,
-              options: const [
-                NotoSheetOption(
-                  value: 0,
-                  icon: Icons.face_rounded,
-                  label: 'Redondinho',
-                  subtitle: 'Traço liso, com contorno macio',
-                ),
-                NotoSheetOption(
-                  value: 1,
-                  icon: Icons.grid_view_rounded,
-                  label: 'Pixelado',
-                  subtitle: 'O mesmo bichinho em pixels, como num jogo antigo',
-                ),
-              ],
-            );
-            if (value != null) {
-              store.mascotStyle = value;
-              await store.save();
-            }
-          },
-        ),
       const SizedBox(height: 24),
     ];
   }
@@ -1759,32 +1902,67 @@ class SettingsPage extends StatelessWidget {
     ];
   }
 
+  /// Os assuntos dos Ajustes, na ordem em que aparecem. Cada um abre a sua
+  /// tela; antes eram mais de 50 itens numa página só.
+  late final List<SettingsGroup> groups = [
+    SettingsGroup(
+      'Aparência',
+      'Tema, cores, fundo e transições',
+      Icons.palette_outlined,
+      (context) => [..._appearanceItems(context), ..._quickAccessItems(context)],
+    ),
+    SettingsGroup(
+      'Pet',
+      'Nome, estilo e se ele aparece na nota',
+      Icons.pets_rounded,
+      _petItems,
+    ),
+    SettingsGroup(
+      'Tela inicial',
+      'Seu nome, avatar, saudação e resumo',
+      Icons.home_outlined,
+      (context) => [..._profileItems(context), ..._greetingItems(context)],
+    ),
+    SettingsGroup(
+      'Cartões e lista',
+      'Grade, ordem, prévia e gestos de deslizar',
+      Icons.grid_view_rounded,
+      (context) => [..._cardsItems(context), ..._notesItems(context)],
+    ),
+    SettingsGroup(
+      'Escrita e tarefas',
+      'Fonte, tamanho do texto, efeitos e listas',
+      Icons.edit_note_rounded,
+      (context) => [..._editorItems(context), ..._tasksItems(context)],
+    ),
+    SettingsGroup(
+      'Acessibilidade',
+      'Letras maiores, contraste e menos movimento',
+      Icons.accessibility_new_rounded,
+      _accessibilityItems,
+    ),
+    SettingsGroup(
+      'Widgets',
+      'Aparência e nota dos widgets',
+      Icons.widgets_outlined,
+      _widgetsItems,
+    ),
+    SettingsGroup(
+      'Backup e dados',
+      'Guardar, restaurar, importar e lixeira',
+      Icons.cloud_upload_outlined,
+      _dataItems,
+    ),
+    SettingsGroup(
+      'Ajuda',
+      'Tutorial, versão e créditos',
+      Icons.help_outline_rounded,
+      _helpItems,
+    ),
+  ];
+
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-        animation: store,
-        builder: (_, __) => Scaffold(
-          appBar: AppBar(title: const Text('Ajustes')),
-          // Uma só página rolável, na ordem do protótipo: o que usa sempre
-          // no Acesso rápido, depois o resto agrupado por assunto.
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-            children: [
-              ..._quickAccessItems(context),
-              ..._profileItems(context),
-              ..._appearanceItems(context),
-              ..._notesItems(context),
-              ..._editorItems(context),
-              ..._cardsItems(context),
-              ..._greetingItems(context),
-              ..._widgetsItems(context),
-              ..._tasksItems(context),
-              ..._dataItems(context),
-              ..._accessibilityItems(context),
-              ..._helpItems(context),
-            ],
-          ),
-        ),
-      );
+  Widget build(BuildContext context) => _SettingsHome(page: this);
 }
 
 class _WallpaperTuning extends StatefulWidget {

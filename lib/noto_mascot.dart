@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -25,7 +26,15 @@ class NotoMascot extends StatefulWidget {
     this.typing,
     this.style = 0,
     this.size = 76,
+    this.name,
+    this.onRename,
   });
+
+  /// Nome do pet, que aparece num balão quando alguém toca nele.
+  final String? name;
+
+  /// Segurar o pet troca o nome.
+  final VoidCallback? onRename;
 
   final NotoSkin skin;
 
@@ -65,6 +74,10 @@ class _NotoMascotState extends State<NotoMascot>
   double _sleep = 0;
 
   int _pulses = 0;
+
+  /// Balão com o nome, por dois segundos depois do toque.
+  bool _saysName = false;
+  Timer? _nameTimer;
   bool _reduceMotion = false;
 
   static const _quietLimit = 4.0;
@@ -85,8 +98,20 @@ class _NotoMascotState extends State<NotoMascot>
     }
   }
 
+  void _onTap() {
+    if (widget.name != null) {
+      _nameTimer?.cancel();
+      _nameTimer = Timer(const Duration(seconds: 2), () {
+        if (mounted) setState(() => _saysName = false);
+      });
+      setState(() => _saysName = true);
+    }
+    _play();
+  }
+
   @override
   void dispose() {
+    _nameTimer?.cancel();
     widget.typing?.removeListener(_onTyping);
     _ticker.dispose();
     super.dispose();
@@ -167,12 +192,23 @@ class _NotoMascotState extends State<NotoMascot>
     _reduceMotion = reduce;
     if (reduce && _ticker.isActive) _ticker.stop();
     return Semantics(
-      label: '${pet.name}, pet do tema ${widget.skin.name}: ${pet.play}',
+      label: '${widget.name == null ? '' : '${widget.name}, '}${pet.name}, pet do tema ${widget.skin.name}: ${pet.play}',
       button: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: _play,
-        child: SizedBox(
+        onTap: _onTap,
+        onLongPress: widget.onRename,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.topRight,
+          children: [
+            if (_saysName)
+              Positioned(
+                bottom: widget.size + 2,
+                right: 4,
+                child: ExcludeSemantics(child: _bubble(context)),
+              ),
+            SizedBox(
           width: widget.size,
           height: widget.size,
           child: RepaintBoundary(
@@ -188,6 +224,34 @@ class _NotoMascotState extends State<NotoMascot>
               dark: Theme.of(context).brightness == Brightness.dark,
             ),
           )),
+        ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _bubble(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: cs.inverseSurface,
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(14),
+          topRight: Radius.circular(14),
+          bottomLeft: Radius.circular(14),
+          bottomRight: Radius.circular(4),
+        ),
+      ),
+      child: Text(
+        widget.name!,
+        maxLines: 1,
+        softWrap: false,
+        style: TextStyle(
+          color: cs.onInverseSurface,
+          fontSize: 13,
+          fontWeight: FontWeight.w800,
         ),
       ),
     );

@@ -303,7 +303,12 @@ class ArchivePage extends StatelessWidget {
           ),
         ),
         body: items.isEmpty
-            ? const Center(child: Text('Nenhuma nota arquivada.'))
+            ? const NotoEmptyState(
+                icon: Icons.archive_outlined,
+                title: 'Nenhuma nota arquivada',
+                text: 'Arquivar tira a nota da tela inicial sem apagar. '
+                    'Deslize um cartão para a direita ou use o menu da nota.',
+              )
             : ListView.separated(
                 padding: const EdgeInsets.all(16),
                 itemCount: items.length,
@@ -329,8 +334,27 @@ class ArchivePage extends StatelessWidget {
                       trailing: PopupMenuButton<String>(
                         tooltip: 'Opções',
                         onSelected: (value) {
-                          if (value == 'unarchive') store.unarchive(note);
-                          if (value == 'trash') store.delete(note);
+                          final back = value == 'unarchive';
+                          back ? store.unarchive(note) : store.delete(note);
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(
+                                duration: const Duration(seconds: 6),
+                                persist: false,
+                                content: Text(
+                                  back
+                                      ? 'De volta à tela inicial'
+                                      : 'Foi para a lixeira',
+                                ),
+                                action: SnackBarAction(
+                                  label: 'Desfazer',
+                                  onPressed: () => back
+                                      ? store.archive(note)
+                                      : store.restore(note),
+                                ),
+                              ),
+                            );
                         },
                         itemBuilder: (_) => [
                           notoMenuItem(value: 'unarchive', icon: Icons.unarchive_outlined, label: 'Desarquivar'),
@@ -350,6 +374,61 @@ String _trashSubtitle(DateTime deletedAt) {
   final when = DateFormat('dd/MM').format(deletedAt);
   if (left <= 1) return 'Apagada em $when · some amanhã';
   return 'Apagada em $when · some em $left dias';
+}
+
+/// Mostra o que tem numa nota da lixeira, para decidir se ela volta.
+Future<void> _peekTrash(BuildContext context, AppStore store, Note note) async {
+  final text = note.locked ? '' : readablePreview(note.body);
+  final back = await showModalBottomSheet<bool>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    builder: (ctx) => NotoSheetBody(
+      title: note.locked ? 'Nota do cofre' : displayTitle(note),
+      subtitle: _trashSubtitle(note.deletedAt!),
+      children: [
+        NotoPanel(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(ctx).height * .4,
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: SingleChildScrollView(
+                child: Text(
+                  note.locked
+                      ? 'O texto só aparece com a senha do cofre. Restaure a '
+                          'nota para ela voltar para lá.'
+                      : text.isEmpty
+                          ? 'Nota sem texto.'
+                          : text,
+                  style: const TextStyle(height: 1.5),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => Navigator.pop(ctx, true),
+            icon: const Icon(Icons.restore_rounded),
+            label: const Text('Restaurar nota'),
+          ),
+        ),
+      ],
+    ),
+  );
+  if (back != true || note.deletedAt == null) return;
+  store.restore(note);
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      duration: Duration(seconds: 2),
+      content: Text('Nota restaurada'),
+    ),
+  );
 }
 
 class TrashPage extends StatelessWidget {
@@ -415,11 +494,10 @@ class TrashPage extends StatelessWidget {
           ],
         ),
         body: items.isEmpty
-            ? const Center(
-                child: Text(
-                  'A lixeira está vazia.\nO que fica aqui por mais de 30 dias é apagado sozinho.',
-                  textAlign: TextAlign.center,
-                ),
+            ? const NotoEmptyState(
+                icon: Icons.delete_outline_rounded,
+                title: 'A lixeira está vazia',
+                text: 'O que fica aqui por mais de 30 dias é apagado sozinho.',
               )
             : ListView.separated(
                 padding: const EdgeInsets.all(16),
@@ -436,6 +514,7 @@ class TrashPage extends StatelessWidget {
                       subtitle: Text(
                         _trashSubtitle(note.deletedAt!),
                       ),
+                      onTap: () => _peekTrash(context, store, note),
                       trailing: PopupMenuButton<String>(
                         onSelected: (value) async {
                           if (value == 'restore') store.restore(note);
@@ -572,6 +651,8 @@ Future<Map<String, dynamic>> buildBackupData(AppStore store) async {
       'openingAnimation': store.openingAnimation,
       'newNoteColor': store.newNoteColor,
       'dailyGoal': store.dailyGoal,
+      'askNoteFont': store.askNoteFont,
+      'petNames': store.petNames,
       'activity': store.activity,
       'savedSearches': store.savedSearches,
       'showShortcutsBar': store.showShortcutsBar,
@@ -838,6 +919,8 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
     store.dailyGoal =
         pick<num>('dailyGoal', store.dailyGoal).toInt().clamp(0, 100000).toInt();
     store.readActivity(settings['activity']);
+    store.askNoteFont = pick('askNoteFont', store.askNoteFont);
+    store.readPetNames(settings['petNames']);
     store.readSavedSearches(settings['savedSearches']);
     store.livingBackground = pick('livingBackground', store.livingBackground);
     store.writingFx = pick('writingFx', store.writingFx);

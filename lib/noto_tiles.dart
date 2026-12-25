@@ -478,6 +478,52 @@ class NotoSheetBody extends StatelessWidget {
       );
 }
 
+/// Tela sem nada: diz o que apareceria ali e como chegar lá.
+class NotoEmptyState extends StatelessWidget {
+  const NotoEmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.text,
+  });
+
+  final IconData icon;
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 48, color: theme.colorScheme.primary),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                height: 1.45,
+                color: theme.colorScheme.onSurface.withValues(alpha: .72),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Campo de busca: fundo cheio e cantos da skin, para dar para ler por cima
 /// das cenas animadas.
 InputDecoration notoSearchDecoration(

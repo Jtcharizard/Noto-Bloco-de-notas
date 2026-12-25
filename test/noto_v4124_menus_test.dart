@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Todos os assuntos dos Ajustes numa página só, para medir de uma vez.
 Widget _settings(AppStore store, {double scale = 1}) => MaterialApp(
       theme: notoTheme(store, Brightness.light),
       builder: (context, child) => MediaQuery(
@@ -15,7 +16,18 @@ Widget _settings(AppStore store, {double scale = 1}) => MaterialApp(
         ),
         child: child!,
       ),
-      home: SettingsPage(store: store, sortOrder: 0, onSortPicked: (_) {}),
+      home: Builder(
+        builder: (context) {
+          final page =
+              SettingsPage(store: store, sortOrder: 0, onSortPicked: (_) {});
+          return SettingsGroupPage(
+            store: store,
+            group: SettingsGroup('Todos', '', Icons.tune, (context) => [
+              for (final group in page.groups) ...group.items(context),
+            ]),
+          );
+        },
+      ),
     );
 
 void main() {

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'noto_extras.dart';
 import 'noto_features.dart';
 import 'noto_models.dart';
+import 'noto_smart.dart';
 import 'noto_store.dart';
 import 'noto_tiles.dart';
 
@@ -116,6 +117,8 @@ class _AllTasksPageState extends State<AllTasksPage> {
                 [
                   note.folder,
                   pending == 1 ? '1 a fazer' : '$pending a fazer',
+                  if (note.dueAt != null)
+                    dueCountdown(note.dueAt!, DateTime.now()),
                 ].join(' · '),
               ),
               trailing: const Icon(Icons.chevron_right_rounded),

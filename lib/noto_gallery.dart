@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'noto_pet_names.dart';
 import 'noto_pets.dart';
 import 'noto_scenes.dart';
 import 'noto_skins.dart';
@@ -12,25 +13,31 @@ import 'noto_tiles.dart';
 const themeGroups = <String, List<String>>{
   'Fofos': [
     'Gatinhos', 'Sorveteria', 'Arco-íris', 'Bolha', 'Chiclete', 'Balões', //
-    'Origami', 'Café', 'Padaria',
+    'Origami', 'Café', 'Padaria', 'Brinquedos', 'Piquenique',
   ],
   'Natureza': [
     'Oceano', 'Abissal', 'Fazenda', 'Acampamento', 'Floresta', 'Lavanda', 'Menta', 'Limão', 'Praia', 'Pântano', //
     'Jardim', 'Savana', 'Jurássico', 'Deserto', 'Vulcão', 'Zen', 'Sakura',
+    'Amazônia', 'Girassol',
   ],
   'Céu e clima': [
     'Pôr do Sol', 'Espaço', 'Noite Estrelada', 'Meia-noite', //
     'Aurora Boreal', 'Chuva', 'Inverno', 'Outono', 'Gelo',
+    'Tempestade', 'Nas Nuvens',
   ],
   'Lugares': [
     'Cidade', 'Biblioteca', 'Cinema', 'Estádio', 'Laboratório', 'Relojoaria', 'Trem', //
-    'Vinil', 'Mapa do Tesouro', 'Cogumelos',
+    'Vinil', 'Mapa do Tesouro', 'Cogumelos', 'Farol', 'Faroeste',
   ],
   'Retrô e código': [
     'Pixelada', 'Game Boy', 'Terminal', 'Neon', 'Código', //
+    'Área de Trabalho', 'Fita Cassete',
   ],
-  'Simples': ['Padrão', 'Neutra', 'Brutalista', 'Caderno', 'Grafite'],
-  'Festas': ['Natal', 'Festa Junina'],
+  'Simples': [
+    'Padrão', 'Neutra', 'Brutalista', 'Caderno', 'Grafite', //
+    'Papel Kraft', 'Quadro-negro',
+  ],
+  'Festas': ['Natal', 'Festa Junina', 'Carnaval', 'Aniversário'],
 };
 
 /// Temas que combinam com a busca e o grupo, na ordem da galeria.
@@ -47,7 +54,7 @@ List<int> themesFor({String query = '', String? group}) {
       if (all.contains(name))
         if (wanted.isEmpty ||
             foldForSearch('$name ${NotoSkin.all[all.indexOf(name)].description} '
-                    '${notoPets[name]?.name ?? ''}')
+                    '${notoPets[name]?.name ?? ''} ${petNicknames[name] ?? ''}')
                 .contains(wanted))
           all.indexOf(name),
   ];
@@ -118,7 +125,7 @@ class _ThemeGalleryState extends State<ThemeGallery> {
                   TextField(
                     decoration: notoSearchDecoration(
                       context,
-                      hint: 'Buscar tema ou bichinho',
+                      hint: 'Buscar tema, bichinho ou nome',
                       prefix: const Icon(Icons.search_rounded),
                       suffix: IconButton(
                         tooltip: 'Sortear um tema',
@@ -289,7 +296,14 @@ class ThemeCard extends StatelessWidget {
 
 /// Faixa do tema em uso, no alto de Ajustes > Aparência.
 class ThemeBanner extends StatelessWidget {
-  const ThemeBanner({super.key, required this.skin, required this.onTap});
+  const ThemeBanner({
+    super.key,
+    required this.skin,
+    required this.petName,
+    required this.onTap,
+  });
+
+  final String petName;
 
   final NotoSkin skin;
   final VoidCallback onTap;
@@ -360,7 +374,7 @@ class ThemeBanner extends StatelessWidget {
                                 ),
                                 if (notoPets[skin.name] != null)
                                   Text(
-                                    'com ${notoPets[skin.name]!.name}',
+                                    'com $petName',
                                     style: TextStyle(color: ink, fontSize: 13),
                                   ),
                               ],

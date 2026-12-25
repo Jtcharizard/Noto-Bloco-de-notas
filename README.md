@@ -10,7 +10,7 @@
   [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
   [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
   [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
-  [![Versão](https://img.shields.io/badge/versão-4.15.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
+  [![Versão](https://img.shields.io/badge/versão-4.16.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
   [![Build APK](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml/badge.svg)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
 </div>
 
@@ -32,7 +32,7 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Lembretes com notificações
 - Cartões de estudo, leitura em voz alta e meta de palavras
 - Ritmo de escrita com dias seguidos, lembranças e buscas guardadas
-- **57 temas**, cada um com pet animado, cena, transição de tela e abertura próprios
+- **71 temas**, cada um com pet animado, cena, transição de tela e abertura próprios
 - Wallpaper individual para cada nota
 - **20 wallpapers originais** incluídos no app
 - Upload de imagens da galeria para a tela inicial ou para uma nota específica
@@ -45,6 +45,22 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Compartilhamento e exportação em TXT
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
+
+## Novidades da v4.16.0
+
+- **14 temas novos, dois em cada grupo da galeria:** Brinquedos e Piquenique, Amazônia e Girassol, Tempestade e Nas Nuvens, Farol e Faroeste, Área de Trabalho e Fita Cassete, Papel Kraft e Quadro-negro, Carnaval e Aniversário.
+- **Todo pet tem nome:** a capivara é o Robisnelson. Toque no pet para ver o nome e segure para dar outro (ou em Ajustes > Pet).
+- **Ajustes por assunto:** nove assuntos no lugar de uma página com mais de 50 itens, com busca e o tema em uso no alto.
+- **Menu da nota em duas colunas:** cabe o dobro sem rolar. O Adicionar ganhou "Ligar a outra nota", com busca, e "Cartão de estudo".
+- **Nota nova abre na hora:** não pergunta mais a fonte toda vez. Quem gosta liga em Ajustes > Escrita e tarefas.
+- **Lembrete semanal, mensal e de dias úteis** marcado num horário que já passou não cai mais no dia errado. O aviso de horário vencido aparece antes de salvar.
+- **Restaurar uma versão antiga** traz também as fotos e o alinhamento, e dá para desfazer. Limpar as versões pede confirmação.
+- **Pasta com subpastas** mostra todas as notas que a contagem promete.
+- **Ordem A-Z** ignora acentos e usa a primeira linha quando a nota não tem título.
+- **Busca sem resultado** avisa quando a nota está nas arquivadas.
+- **Lixeira:** toque numa nota para ler antes de restaurar. **Arquivadas:** tudo tem "Desfazer".
+- **"Tema" em todo lugar:** o app chamava a mesma coisa de skin e de tema.
+- **Tutorial** atualizado, com uma página sobre estudar, ouvir, ritmo e relembrar.
 
 ## Novidades da v4.15.0
 
@@ -135,6 +151,20 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 | Acampamento | O zíper da barraca desce e as abas se abrem |
 | Estádio | A bola cruza a tela e a página nova vem atrás dela |
 | Padaria | O rolo sobe abrindo a massa |
+| Brinquedos | Blocos caem e se empilham até fechar a tela |
+| Piquenique | A toalha se tece em xadrez, faixa por faixa |
+| Amazônia | Folhas enormes crescem dos dois lados e se cruzam |
+| Girassol | As pétalas se abrem em voltas até a borda |
+| Tempestade | Um raio racha a tela de cima a baixo e ela se abre |
+| Nas Nuvens | O avião cruza e o rastro dele vira a tela nova |
+| Farol | O facho sai do canto e varre a tela |
+| Faroeste | O laço gira, abre e puxa a tela nova |
+| Área de Trabalho | Janelas se abrem em cascata até uma tomar tudo |
+| Fita Cassete | Os dois carretéis giram e enchem a tela |
+| Papel Kraft | O papel rasga no meio e as metades se afastam |
+| Quadro-negro | O apagador vai e volta e limpa a lousa |
+| Carnaval | O confete cai, cresce e fecha a tela |
+| Aniversário | As fatias do bolo chegam de fora e se juntam |
 | Neutra | Só esmaece, sem forma |
 
 ## Novidades da v4.12.4
@@ -171,65 +201,79 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 
 ### Os pets
 
-| Tema | Pet | Brincadeira |
-| --- | --- | --- |
-| Padrão | Gatinho | Brinca com o novelo de lã |
-| Pixelada | Coelhinho | Pula o bloco |
-| Game Boy | Pintinho | Bica o milho |
-| Terminal | Robozinho | Roda um comando na tela |
-| Neon | Camaleão | Muda de cor |
-| Brutalista | Rinoceronte | Bate o pé no chão |
-| Caderno | Ratinho | Rabisca com o lápis |
-| Bolha | Baiacu | Incha como uma bolha |
-| Oceano | Polvinho | Faz malabarismo com bolhas |
-| Pôr do Sol | Flamingo | Abre as asas para o sol |
-| Floresta | Raposinha | Pega a folha com o focinho |
-| Espaço | ETzinho | Puxa uma estrela com o raio |
-| Noite Estrelada | Corujinha | Gira a cabeça atrás da estrela |
-| Meia-noite | Morceguinho | Dá uma cambalhota no ar |
-| Chiclete | Porquinho | Faz uma bola de chiclete |
-| Código | Joaninha | Abre as asas e decola |
-| Lavanda | Abelhinha | Dá a volta na lavanda |
-| Café | Capivara | Toma um gole de café |
-| Menta | Lagartinha | Come a folha de menta |
-| Cidade | Pombinho | Bate as asas atrás do farelo |
-| Gelo | Pinguim | Desliza de barriga |
-| Grafite | Guaxinim | Gira a lapiseira |
-| Limão | Tucano | Joga a rodela de limão |
-| Vulcão | Dragãozinho | Cospe fogo |
-| Aurora Boreal | Lobinho | Uiva e acende a aurora |
-| Deserto | Tatu | Vira bola e rola |
-| Sakura | Panda | Gira a sombrinha de pétalas |
-| Chuva | Patinho | Gira o guarda-chuva |
-| Inverno | Ursinho polar | Joga a bola de neve |
-| Outono | Esquilo | Joga a bolota |
-| Praia | Caranguejo | Dança de lado e bate as garras |
-| Pântano | Sapinho | Pega o vagalume com a língua |
-| Balões | Elefantinho | Sobe com os balões |
-| Neutra | Cachorrinho | Pega a bolinha |
-| Natal | Rena | Acende o nariz e o pisca-pisca |
-| Festa Junina | Galinho | Canta e joga o chapéu |
-| Jardim | Caracol | Some no casco e volta com uma flor |
-| Cogumelos | Ouriço | Espeta o cogumelo nas costas |
-| Savana | Leãozinho | Ruge e estufa a juba |
-| Vinil | Coala | Balança com a música no fone |
-| Mapa do Tesouro | Papagaio | Procura o X com a luneta |
-| Origami | Tsuru | Se desdobra e dobra de novo |
-| Jurássico | Dinossaurinho | Se esconde no ovo e pula fora |
-| Relojoaria | Hamster | Corre na engrenagem |
-| Biblioteca | Toupeira | Folheia o livro e as letras voam |
-| Trem | Texugo | Apita e solta fumaça da locomotiva |
-| Zen | Tartaruga | Medita e levita com as pedrinhas |
-| Gatinhos | Gatinho laranja | Se esconde na caixa e pula fora |
-| Sorveteria | Vaquinha | Lambe o sorvete |
-| Laboratório | Axolote | Mistura a poção e muda de cor |
-| Arco-íris | Unicórnio | Empina e solta um arco-íris |
-| Cinema | Suricato | Joga pipoca para o alto |
-| Fazenda | Ovelhinha | Estufa a lã e sai flutuando |
-| Abissal | Peixe-lanterna | Acende a luz no escuro |
-| Acampamento | Ursinho | Assa um marshmallow |
-| Estádio | Canguru | Faz embaixadinhas |
-| Padaria | Hipopótamo | Vira a panqueca no ar |
+| Tema | Nome | Pet | Brincadeira |
+| --- | --- | --- | --- |
+| Padrão | Fiapo | Gatinho | Brinca com o novelo de lã |
+| Pixelada | Bitoca | Coelhinho | Pula o bloco |
+| Game Boy | Pilhinha | Pintinho | Bica o milho |
+| Terminal | Sudorico | Robozinho | Roda um comando na tela |
+| Neon | Fluorentino | Camaleão | Muda de cor |
+| Brutalista | Betoneiro | Rinoceronte | Bate o pé no chão |
+| Caderno | Rabisco | Ratinho | Rabisca com o lápis |
+| Bolha | Inflávio | Baiacu | Incha como uma bolha |
+| Oceano | Tentaculino | Polvinho | Faz malabarismo com bolhas |
+| Pôr do Sol | Rosemary | Flamingo | Abre as asas para o sol |
+| Floresta | Cenourinha | Raposinha | Pega a folha com o focinho |
+| Espaço | Zé do Além | ETzinho | Puxa uma estrela com o raio |
+| Noite Estrelada | Insônia | Corujinha | Gira a cabeça atrás da estrela |
+| Meia-noite | Vampirelo | Morceguinho | Dá uma cambalhota no ar |
+| Chiclete | Chicletino | Porquinho | Faz uma bola de chiclete |
+| Código | Bugzilda | Joaninha | Abre as asas e decola |
+| Lavanda | Zumbelina | Abelhinha | Dá a volta na lavanda |
+| Café | Robisnelson | Capivara | Toma um gole de café |
+| Menta | Hortelino | Lagartinha | Come a folha de menta |
+| Cidade | Seu Pombo | Pombinho | Bate as asas atrás do farelo |
+| Gelo | Picolino | Pinguim | Desliza de barriga |
+| Grafite | Lapiseu | Guaxinim | Gira a lapiseira |
+| Limão | Azedinho | Tucano | Joga a rodela de limão |
+| Vulcão | Faísca | Dragãozinho | Cospe fogo |
+| Aurora Boreal | Uivaldo | Lobinho | Uiva e acende a aurora |
+| Deserto | Bolota | Tatu | Vira bola e rola |
+| Sakura | Bambuzete | Panda | Gira a sombrinha de pétalas |
+| Chuva | Pingo | Patinho | Gira o guarda-chuva |
+| Inverno | Friorento | Ursinho polar | Joga a bola de neve |
+| Outono | Nozinho | Esquilo | Joga a bolota |
+| Praia | Siricleide | Caranguejo | Dança de lado e bate as garras |
+| Pântano | Sapoléo | Sapinho | Pega o vagalume com a língua |
+| Balões | Trombélio | Elefantinho | Sobe com os balões |
+| Neutra | Caramelo | Cachorrinho | Pega a bolinha |
+| Natal | Renata | Rena | Acende o nariz e o pisca-pisca |
+| Festa Junina | Galdino | Galinho | Canta e joga o chapéu |
+| Jardim | Casquinho | Caracol | Some no casco e volta com uma flor |
+| Cogumelos | Espetinho | Ouriço | Espeta o cogumelo nas costas |
+| Savana | Jubileu | Leãozinho | Ruge e estufa a juba |
+| Vinil | Soneca | Coala | Balança com a música no fone |
+| Mapa do Tesouro | Capitão Louro | Papagaio | Procura o X com a luneta |
+| Origami | Dobradinha | Tsuru | Se desdobra e dobra de novo |
+| Jurássico | Rexinaldo | Dinossaurinho | Se esconde no ovo e pula fora |
+| Relojoaria | Ticotaco | Hamster | Corre na engrenagem |
+| Biblioteca | Dona Página | Toupeira | Folheia o livro e as letras voam |
+| Trem | Maquinildo | Texugo | Apita e solta fumaça da locomotiva |
+| Zen | Calmira | Tartaruga | Medita e levita com as pedrinhas |
+| Gatinhos | Caixote | Gatinho laranja | Se esconde na caixa e pula fora |
+| Sorveteria | Mimosa | Vaquinha | Lambe o sorvete |
+| Laboratório | Axolino | Axolote | Mistura a poção e muda de cor |
+| Arco-íris | Purpurina | Unicórnio | Empina e solta um arco-íris |
+| Cinema | Pipoco | Suricato | Joga pipoca para o alto |
+| Fazenda | Lãzinha | Ovelhinha | Estufa a lã e sai flutuando |
+| Abissal | Lampião | Peixe-lanterna | Acende a luz no escuro |
+| Acampamento | Marshmélio | Ursinho | Assa um marshmallow |
+| Estádio | Pulão | Canguru | Faz embaixadinhas |
+| Padaria | Hipólito | Hipopótamo | Vira a panqueca no ar |
+| Brinquedos | Pescocilda | Girafinha | Empilha os blocos com a cabeça |
+| Piquenique | Fortunata | Formiguinha | Levanta um morango gigante |
+| Amazônia | Devagarildo | Preguiça | Balança no galho, bem devagar |
+| Girassol | Zunzum | Beija-flor | Prova o néctar da flor |
+| Tempestade | Trovoada | Zebrinha | Acende as listras como raio |
+| Nas Nuvens | Gansolfo | Ganso aviador | Dá um rasante no aviãozinho |
+| Farol | Focália | Foca | Equilibra a bola no focinho |
+| Faroeste | Trotão | Cavalinho | Gira o laço |
+| Área de Trabalho | Quacksom | Pato de borracha | Faz quac e solta bolhas |
+| Fita Cassete | Lemurildo | Lêmure | Dança break com o rabo listrado |
+| Papel Kraft | Roedson | Castor | Rói o lápis até virar toquinho |
+| Quadro-negro | Professora Lhanda | Lhama | Risca um coração com giz |
+| Carnaval | Pavonildo | Pavão | Abre o leque de penas |
+| Aniversário | Miquelino | Miquinho | Sopra a língua de sogra |
 
 ## Novidades da v4.11.0
 

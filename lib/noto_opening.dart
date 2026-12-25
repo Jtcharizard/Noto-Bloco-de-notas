@@ -17,7 +17,12 @@ import 'noto_transitions.dart';
 enum OpeningLetters { rise, drop, pop, type, slide, wave, blink }
 
 OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
-      'Terminal' || 'Código' || 'Game Boy' => OpeningLetters.type,
+      'Terminal' ||
+      'Código' ||
+      'Game Boy' ||
+      'Área de Trabalho' ||
+      'Quadro-negro' =>
+        OpeningLetters.type,
       'Neon' || 'Espaço' || 'Cidade' || 'Natal' || 'Cinema' =>
         OpeningLetters.blink,
       'Oceano' ||
@@ -28,7 +33,9 @@ OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Vinil' ||
       'Zen' ||
       'Arco-íris' ||
-      'Abissal' =>
+      'Abissal' ||
+      'Farol' ||
+      'Carnaval' =>
         OpeningLetters.wave,
       'Chuva' ||
       'Inverno' ||
@@ -39,7 +46,8 @@ OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Origami' ||
       'Relojoaria' ||
       'Sorveteria' ||
-      'Estádio' =>
+      'Estádio' ||
+      'Tempestade' =>
         OpeningLetters.drop,
       'Bolha' ||
       'Chiclete' ||
@@ -50,7 +58,10 @@ OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Jurássico' ||
       'Gatinhos' ||
       'Laboratório' ||
-      'Padaria' =>
+      'Padaria' ||
+      'Brinquedos' ||
+      'Aniversário' ||
+      'Piquenique' =>
         OpeningLetters.pop,
       'Brutalista' ||
       'Caderno' ||
@@ -58,7 +69,9 @@ OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Deserto' ||
       'Savana' ||
       'Mapa do Tesouro' ||
-      'Trem' =>
+      'Trem' ||
+      'Faroeste' ||
+      'Papel Kraft' =>
         OpeningLetters.slide,
       _ => OpeningLetters.rise,
     };

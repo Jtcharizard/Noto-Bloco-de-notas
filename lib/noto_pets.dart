@@ -127,6 +127,32 @@ const notoPets = <String, NotoPet>{
   'Estádio': NotoPet('Canguru', 'faz embaixadinhas', _kangaroo, seconds: 2.4),
   'Padaria': NotoPet('Hipopótamo', 'vira a panqueca no ar', _hippo,
       seconds: 2),
+  'Brinquedos': NotoPet('Girafinha', 'empilha os blocos com a cabeça', _giraffe,
+      seconds: 2.4),
+  'Piquenique': NotoPet('Formiguinha', 'levanta um morango gigante', _ant,
+      seconds: 2),
+  'Amazônia': NotoPet('Preguiça', 'balança no galho, bem devagar', _sloth,
+      seconds: 3.4),
+  'Girassol': NotoPet('Beija-flor', 'prova o néctar da flor', _hummingbird,
+      floats: true, seconds: 2),
+  'Tempestade': NotoPet('Zebrinha', 'acende as listras como raio', _zebra,
+      seconds: 1.8),
+  'Nas Nuvens': NotoPet('Ganso aviador', 'dá um rasante no aviãozinho', _goose,
+      floats: true, seconds: 2.4),
+  'Farol': NotoPet('Foca', 'equilibra a bola no focinho', _seal, seconds: 2.2),
+  'Faroeste': NotoPet('Cavalinho', 'gira o laço', _horse, seconds: 2.2),
+  'Área de Trabalho': NotoPet('Pato de borracha', 'faz quac e solta bolhas',
+      _rubberDuck, seconds: 1.8),
+  'Fita Cassete': NotoPet('Lêmure', 'dança break com o rabo listrado', _lemur,
+      seconds: 2.4),
+  'Papel Kraft': NotoPet('Castor', 'rói o lápis até virar toquinho', _beaver,
+      seconds: 2.2),
+  'Quadro-negro': NotoPet('Lhama', 'risca um coração com giz', _llama,
+      seconds: 2.4),
+  'Carnaval': NotoPet('Pavão', 'abre o leque de penas', _peacock,
+      seconds: 2.4),
+  'Aniversário': NotoPet('Miquinho', 'sopra a língua de sogra', _monkey,
+      seconds: 2),
 };
 
 const _tau = math.pi * 2;
@@ -3656,4 +3682,730 @@ void _hippo(PetPen p) {
     p.oval(55, y - 1, 9, 2.4, const Color(0xFFFFDC96), edge: null);
   }, angle: p.a * _tau * 2);
   p.arm(42, 45, -.9 - flip * .2, skin, 6);
+}
+
+/// Brinquedos: girafinha de pelúcia com blocos.
+void _giraffe(PetPen p) {
+  const fur = Color(0xFFFFCB5C), spot = Color(0xFFC97B3A), light = Color(0xFFFFF1D2);
+  const tones = [Color(0xFFE8604C), Color(0xFF4F9BD9), Color(0xFF6DBE6B)];
+  final up = p.hold;
+  p.tube(
+      Path()
+        ..moveTo(14, 48)
+        ..quadraticBezierTo(7, 50, 8 + p.sway(3) * 2, 57),
+      fur, 2.4);
+  for (final x in [17.0, 23.0, 32.0, 38.0]) {
+    p.box(x - 2.6, 48, 5.2, 10, 2, fur);
+    p.box(x - 2.6, 55, 5.2, 3.4, 1.4, spot);
+  }
+  p.oval(27, 46, 28, 16, fur);
+  for (final (x, y) in [(20.0, 43.0), (27.0, 48.0), (33.0, 42.0)]) {
+    p.oval(x, y, 5, 4, spot, edge: null);
+  }
+  p.around(36, 44, () {
+    p.poly([31, 44, 34, 20, 43, 20, 42, 46], fur);
+    for (final (x, y) in [(37.0, 28.0), (39.5, 34.0), (35.6, 38.5)]) {
+      p.oval(x, y, 4, 4, spot, edge: null);
+    }
+    for (final s in [-1.0, 1.0]) {
+      p.line(40 + s * 3.6, 12, 40 + s * 4.6, 5.4, spot, 2.2);
+      p.oval(40 + s * 4.6, 5, 4, 4, spot);
+      p.oval(40 + s * 11, 13, 8, 5, fur, angle: s * .4);
+    }
+    p.oval(40, 17, 21, 17, fur);
+    p.oval(42.5, 21.5, 15, 10.5, light);
+    p.oval(39.6, 20.6, 1.6, 2, spot, edge: null);
+    p.oval(45.4, 20.6, 1.6, 2, spot, edge: null);
+    p.eyes(35.5, 45.5, 14.6, 2.3);
+    p.mouth(42.5, 23.6, 4.5);
+    p.cheeks(33, 49, 19.4, const Color(0xFFFF9B8A));
+  }, angle: p.sway(1.8) * .04 + up * .1);
+  // Os blocos sobem um em cima do outro e balançam.
+  for (var i = 0; i < 3; i++) {
+    final k = p.playing
+        ? (math.min(p.a, 1 - p.a) * 4.6 - i * .42).clamp(0.0, 1.0)
+        : 0.0;
+    final rest = Offset(50.0 + (i % 2) * 7, 53.5 - (i ~/ 2) * 8);
+    final live = Offset(54 + math.sin(p.a * _tau * 3) * i * 1.3, 53.5 - i * 9.2);
+    final o = Offset.lerp(rest, live, k)!;
+    p.around(o.dx, o.dy, () {
+      p.box(o.dx - 4.4, o.dy - 4.4, 8.8, 8.8, 1.6, tones[i]);
+      p.box(o.dx - 2.4, o.dy - 2.4, 4.8, 4.8, .8, _white.withValues(alpha: .8));
+    }, angle: math.sin(k * math.pi) * .5);
+  }
+}
+
+/// Piquenique: formiguinha fortona.
+void _ant(PetPen p) {
+  const body = Color(0xFFB5442F), dark = Color(0xFF7A2A20), red = Color(0xFFE2333F);
+  final lift = p.hold;
+  for (final s in [-1.0, 1.0]) {
+    p.line(32 + s * 6, 49, 32 + s * 13, 57, dark, 2.6);
+    p.line(32 + s * 5, 46, 32 + s * 16, 50, dark, 2.4);
+  }
+  p.oval(32, 52, 17, 12, body);
+  p.oval(32, 43, 12, 10, body);
+  p.head(() {
+    for (final s in [-1.0, 1.0]) {
+      final tip = Offset(32 + s * 12 + p.sway(3, s) * 1.5, 11 + lift * 5);
+      p.tube(
+          Path()
+            ..moveTo(32 + s * 5, 21)
+            ..quadraticBezierTo(32 + s * 6, 13, tip.dx, tip.dy),
+          dark, 1.8);
+      p.oval(tip.dx, tip.dy, 4.4, 4.4, dark);
+    }
+    p.oval(32, 29, 28, 23, body);
+    p.eyes(25.6, 38.4, 28, 3);
+    p.mouth(32, 34, 6);
+    p.cheeks(21.5, 42.5, 33, const Color(0xFFFF9B8A));
+  }, dy: 1);
+  // O morango descansa ao lado ou sobe acima da cabeça.
+  final wob = math.sin(p.a * _tau * 5) * .1 * lift;
+  final o = Offset.lerp(const Offset(54, 50), const Offset(32, 10), lift)!;
+  p.around(o.dx, o.dy, () {
+    p.shape(
+        Path()
+          ..moveTo(o.dx, o.dy + 9.5)
+          ..cubicTo(o.dx - 13, o.dy + 2, o.dx - 9, o.dy - 8, o.dx, o.dy - 5.5)
+          ..cubicTo(o.dx + 9, o.dy - 8, o.dx + 13, o.dy + 2, o.dx, o.dy + 9.5),
+        red);
+    p.star(o.dx, o.dy - 5.6, 5, const Color(0xFF4F9A50));
+    for (final (x, y) in [(-3.6, 0.0), (3.4, .4), (0.0, 4.0)]) {
+      p.oval(o.dx + x, o.dy + y, 1.3, 1.6, const Color(0xFFFFE8A8), edge: null);
+    }
+  }, angle: wob, sx: 1 + lift * .35, sy: 1 + lift * .35);
+  for (final s in [-1.0, 1.0]) {
+    // Por fora do rosto quando sobe.
+    p.tube(
+        Path()
+          ..moveTo(32 + s * 5, 42)
+          ..quadraticBezierTo(32 + s * (10 + lift * 13), 43 - lift * 8,
+              32 + s * (12 - lift * 2), 47 - lift * 31),
+        dark, 2.6);
+  }
+}
+
+/// Amazônia: preguiça pendurada, na velocidade dela.
+void _sloth(PetPen p) {
+  const fur = Color(0xFFA48A6B), light = Color(0xFFF0DFC2), mask = Color(0xFF6A5440);
+  // Balança de um lado ao outro, sem pressa nenhuma.
+  final turn = math.sin(p.a * _tau) * .24;
+  p.tube(
+      Path()
+        ..moveTo(2, 12)
+        ..quadraticBezierTo(32, 6, 62, 11),
+      const Color(0xFF7A5236), 5);
+  p.leaf(8, 7, .8, const Color(0xFF6DBE6B), angle: -.6);
+  p.leaf(57, 6, .8, const Color(0xFF6DBE6B), angle: .5);
+  p.around(32, 10, () {
+    // Braços e pernas compridos segurando o galho.
+    for (final (x, tx) in [(20.0, 13.0), (27.0, 23.0), (37.0, 41.0), (44.0, 51.0)]) {
+      p.tube(
+          Path()
+            ..moveTo(x, 34)
+            ..quadraticBezierTo(tx - 2, 24, tx, 11),
+          fur, 5);
+      for (final d in [-1.6, 0.0, 1.6]) {
+        p.line(tx + d, 12, tx + d, 7.6, light, 1.2);
+      }
+    }
+    p.oval(32, 39, 33, 22, fur);
+    p.oval(34, 42, 20, 13, light, edge: null);
+    p.around(26, 40, () {
+      p.oval(24, 43, 24, 22, fur);
+      p.oval(24, 44, 19, 16, light, edge: null);
+      for (final s in [-1.0, 1.0]) {
+        p.oval(24 + s * 5.4, 43.6, 6, 8, mask, edge: null, angle: s * .5);
+      }
+      if (p.blinking || p.sleep > .3) {
+        p.line(17, 43.6, 21, 44.2, _white, 1.4);
+        p.line(27, 44.2, 31, 43.6, _white, 1.4);
+      } else {
+        for (final s in [-1.0, 1.0]) {
+          p.oval(24 + s * 5, 43.4, 3.4, 4, _ink, edge: null);
+          p.oval(24 + s * 5 + .7, 42.4, 1.2, 1.2, _white, edge: null);
+        }
+      }
+      p.oval(24, 47, 4, 2.8, _ink, edge: null);
+      p.mouth(24, 49, 6);
+      p.cheeks(16, 32, 48.4, const Color(0xFFFFA79A));
+    }, angle: p.sway(1) * .07);
+  }, angle: turn + p.sway(1.1) * .05 * (1 - p.hold));
+}
+
+/// Girassol: beija-flor parado no ar.
+void _hummingbird(PetPen p) {
+  const green = Color(0xFF2FA873), teal = Color(0xFF1B7F78);
+  const throat = Color(0xFFE23B6E), light = Color(0xFFF2FFF4);
+  final sip = p.hold;
+  final flap = p.sleep > .5 ? .3 : math.sin(p.time * 26);
+  // A flor.
+  p.tube(
+      Path()
+        ..moveTo(56, 60)
+        ..quadraticBezierTo(58, 48, 54, 38),
+      const Color(0xFF4F8A36), 2.6);
+  for (var i = 0; i < 9; i++) {
+    final d = Offset.fromDirection(i * _tau / 9 + p.a * .8, 6.6);
+    p.oval(54 + d.dx, 34 + d.dy, 6.4, 6.4, const Color(0xFFFFC52E));
+  }
+  p.oval(54, 34, 8.4, 8.4, const Color(0xFF7A431B));
+  p.around(26, 32, () {
+    p.poly([12, 41, 1, 54, 7, 55, 9, 59, 20, 46], teal);
+    p.around(22, 32, () => p.oval(12, 20, 11, 27, const Color(0xFF9BE3CF), angle: -.7),
+        sy: .35 + .65 * flap.abs(), angle: flap * .25);
+    p.shape(
+        Path()
+          ..moveTo(34, 22)
+          ..cubicTo(38, 38, 28, 50, 11, 45)
+          ..cubicTo(14, 32, 20, 24, 34, 22),
+        green);
+    p.shape(
+        Path()
+          ..moveTo(34, 28)
+          ..cubicTo(36, 38, 28, 47, 18, 44.6)
+          ..cubicTo(24, 40, 26, 33, 34, 28),
+        light, edge: null);
+    p.line(39, 20.4, 53, 24, _ink, 2);
+    p.oval(33, 20, 18, 16.5, green);
+    p.oval(35, 26, 11.5, 6.6, throat, edge: null);
+    p.eye(35.4, 18.8, 2.9);
+    p.cheeks(30, 30, 23, const Color(0xFFFF9EB5));
+    p.around(24, 32, () => p.oval(16, 22, 12, 28, const Color(0xFFBFF3E2), angle: -.45),
+        sy: .35 + .65 * flap.abs(), angle: -flap * .3);
+  }, dx: sip * 3, dy: math.sin(p.a * _tau * 3) * 2 * sip + sip * 5, angle: sip * .22);
+  if (sip > .3) {
+    for (var i = 0; i < 3; i++) {
+      final k = (p.a * 3 + i / 3) % 1;
+      p.star(50 + i * 5, 24 - k * 16, 2.2, const Color(0xFFFFD84F).withValues(alpha: 1 - k));
+    }
+  }
+}
+
+/// Tempestade: zebrinha elétrica.
+void _zebra(PetPen p) {
+  const coat = Color(0xFFFDFDFF), dark = Color(0xFF2B2F45), volt = Color(0xFFFFE45C);
+  // A luz corre pelas listras; vai e volta sem piscar forte.
+  Color stripe(double at) => Color.lerp(dark, volt,
+      p.hold * (.35 + .65 * (.5 + .5 * math.sin(p.a * _tau * 2 - at))))!;
+  p.tube(
+      Path()
+        ..moveTo(44, 50)
+        ..quadraticBezierTo(55, 48, 54 + p.sway(3) * 2, 58),
+      coat, 2.6);
+  p.torso(coat, coat, w: 24);
+  for (var i = 0; i < 3; i++) {
+    for (final s in [-1.0, 1.0]) {
+      p.line(32 + s * 11, 42.0 + i * 4.6, 32 + s * 6, 43.6 + i * 4.6, stripe(i * 1.0), 2.2);
+    }
+  }
+  p.arm(22, 45, .4 + p.hold * 1.3, coat, 9);
+  p.arm(42, 45, .4 + p.hold * 1.3, coat, 9);
+  p.head(() {
+    for (final s in [-1.0, 1.0]) {
+      p.oval(32 + s * 10.5, 11, 8, 13, coat, angle: s * .3);
+      p.oval(32 + s * 10.5, 11.6, 3.6, 8, const Color(0xFFFFB6C4), edge: null, angle: s * .3);
+    }
+    for (var i = 0; i < 4; i++) {
+      p.oval(32 + (i - 1.5) * 4.2, 8 - (i == 1 || i == 2 ? 2 : 0), 5.4, 10, stripe(3.0 + i));
+    }
+    p.oval(32, 23, 27, 25, coat);
+    for (final s in [-1.0, 1.0]) {
+      for (var i = 0; i < 3; i++) {
+        p.line(32 + s * 13.2, 17.0 + i * 4.4, 32 + s * (8.4 + i * .6), 18.4 + i * 4, stripe(4.0 + i), 2.2);
+      }
+    }
+    p.line(32, 11.8, 32, 17.4, stripe(5), 2.4);
+    p.oval(32, 31.5, 19, 12.5, const Color(0xFF6B708C));
+    p.eyes(26, 38, 22.4, 2.6);
+    p.oval(28.6, 30, 1.8, 2.4, _ink, edge: null);
+    p.oval(35.4, 30, 1.8, 2.4, _ink, edge: null);
+    p.mouth(32, 33.6, 5);
+    p.cheeks(21.6, 42.4, 27.6, const Color(0xFFFF9EB5));
+  });
+  if (p.hold > .3) {
+    for (final (x, y, s) in [(6.0, 20.0, 1.0), (56.0, 16.0, -1.0), (57.0, 42.0, -1.0)]) {
+      final o = math.sin(p.a * _tau * 2 + x) * 2;
+      p.poly([x, y + o, x + s * 5, y - 1 + o, x + s * 2.6, y + 4 + o, x + s * 7, y + 3.4 + o, x - s, y + 12 + o, x + s * 1.4, y + 6 + o, x - s * 2, y + 6.4 + o], volt);
+    }
+  }
+}
+
+/// Nas Nuvens: ganso aviador no monomotor.
+void _goose(PetPen p) {
+  const white = Color(0xFFFDFEFF), beak = Color(0xFFFFA43A), red = Color(0xFFE2584F);
+  const brown = Color(0xFF7A4E34), glass = Color(0xFFBDEBFA);
+  // Rasante: um looping inteiro.
+  final loop = p.playing ? Curves.easeInOut.transform(p.a) * _tau : 0.0;
+  final r = p.hold * 7;
+  p.around(32, 36, () {
+    p.poly([6, 38, 0, 24, 9, 25, 17, 37], red);
+    p.around(33, 21, () {
+      p.tube(
+          Path()
+            ..moveTo(32, 38)
+            ..quadraticBezierTo(29, 28, 33, 20),
+          white, 8);
+      p.oval(34, 17, 19, 17, white);
+      p.poly([41, 14.6, 53, 18, 41, 22], beak);
+      p.line(42, 18.4, 50, 18.2, _ink, 1);
+      p.shape(
+          Path()
+            ..moveTo(24.6, 18)
+            ..quadraticBezierTo(25, 6.4, 35, 7)
+            ..quadraticBezierTo(42, 8, 43, 13)
+            ..close(),
+          brown);
+      p.oval(26.4, 20, 5.6, 9, brown);
+      p.oval(38, 16.6, 9.6, 8.6, glass);
+      p.eye(38.4, 17, 2.1);
+      // Cachecol no vento.
+      final w = p.sway(6) * 3;
+      p.tube(
+          Path()
+            ..moveTo(28, 28)
+            ..quadraticBezierTo(18, 24 + w, 8, 27 - w),
+          const Color(0xFFFFD23F), 4);
+      p.box(26, 25.6, 12, 5, 2.4, const Color(0xFFFFD23F));
+    }, angle: p.sway(2) * .05);
+    p.shape(
+        Path()
+          ..moveTo(7, 38)
+          ..quadraticBezierTo(20, 33, 48, 34)
+          ..quadraticBezierTo(57, 37, 56, 44)
+          ..quadraticBezierTo(50, 53, 34, 52)
+          ..quadraticBezierTo(15, 50, 7, 38),
+        red);
+    p.line(14, 41.4, 50, 42.6, _white.withValues(alpha: .85), 2.4);
+    p.poly([26, 44, 42, 44, 33, 58, 19, 58], const Color(0xFFC23F38));
+    p.around(57, 42, () {
+      p.oval(57, 42 - 8, 3.6, 15, const Color(0xFF4A5A66));
+      p.oval(57, 42 + 8, 3.6, 15, const Color(0xFF4A5A66));
+    }, sy: .3 + .7 * math.cos(p.time * 22).abs());
+    p.oval(57, 42, 5, 6, const Color(0xFFFFD23F));
+  }, angle: -loop + p.sway(1.7) * .04, dx: math.sin(loop) * r, dy: (math.cos(loop) - 1) * r * .5,
+      sx: 1 - p.hold * .12, sy: 1 - p.hold * .12);
+}
+
+/// Farol: foca equilibrista.
+void _seal(PetPen p) {
+  const coat = Color(0xFF8FA6BE), light = Color(0xFFE2EBF3);
+  final show = p.hold;
+  final sway = p.sway(3) * .05 + math.sin(p.a * _tau * 3) * .1 * show;
+  p.poly([15, 52, 4, 46 - p.sway(4) * 2, 6, 54, 3, 59, 16, 58], coat);
+  p.around(30, 56, () {
+    p.shape(
+        Path()
+          ..moveTo(10, 57)
+          ..cubicTo(12, 46, 22, 44, 25, 32)
+          ..cubicTo(26, 22, 47, 22, 46, 34)
+          ..cubicTo(46, 46, 50, 52, 47, 58)
+          ..close(),
+        coat);
+    p.shape(
+        Path()
+          ..moveTo(24, 57)
+          ..cubicTo(28, 48, 30, 42, 33, 38)
+          ..cubicTo(44, 38, 46, 50, 44, 57)
+          ..close(),
+        light, edge: null);
+    p.oval(21, 57, 15, 5, coat, angle: -.12);
+    p.oval(48, 57, 14, 5, coat, angle: .12);
+    p.around(36, 34, () {
+      p.oval(36, 26, 27, 24, coat);
+      p.oval(32, 32, 8.6, 7, light, edge: null);
+      p.oval(40, 32, 8.6, 7, light, edge: null);
+      p.eyes(29, 43, 25, 3);
+      p.oval(36, 28.6, 5.4, 4, _ink, edge: null);
+      p.mouth(36, 32.6, 5);
+      for (final s in [-1.0, 1.0]) {
+        p.line(36 + s * 7, 31.6, 36 + s * 15, 30, _ink.withValues(alpha: .5), .9);
+        p.line(36 + s * 7, 33.4, 36 + s * 14.6, 34.2, _ink.withValues(alpha: .5), .9);
+      }
+      p.cheeks(25.6, 46.4, 30.4, const Color(0xFFFF9EB5));
+    }, angle: -show * .2);
+  }, angle: sway);
+  final live = Offset(33 + math.sin(p.a * _tau * 3) * 4, 8 - math.sin(p.a * _tau * 3).abs() * 2);
+  final o = Offset.lerp(const Offset(57, 50.5), live, show)!;
+  p.around(o.dx, o.dy, () {
+    p.oval(o.dx, o.dy, 14, 14, const Color(0xFFFFF6E8));
+    for (var i = 0; i < 3; i++) {
+      p.canvas.drawArc(Rect.fromCircle(center: o, radius: 6.2), i * _tau / 3, 1.05, true,
+          p.fill(const [Color(0xFFE2584F), Color(0xFFFFC93C), Color(0xFF4F9BD9)][i]));
+    }
+    p.oval(o.dx, o.dy, 3.4, 3.4, _white, edge: null);
+  }, angle: p.a * _tau * 3 + p.time * .2);
+}
+
+/// Faroeste: cavalinho laçador.
+void _horse(PetPen p) {
+  const coat = Color(0xFFB9723F), mane = Color(0xFF5A3420), light = Color(0xFFF6DDB8);
+  const hat = Color(0xFF8A5530), rope = Color(0xFFE9C98A);
+  final spin = p.hold;
+  p.tube(
+      Path()
+        ..moveTo(21, 50)
+        ..quadraticBezierTo(9, 48, 9 + p.sway(3) * 3, 59),
+      mane, 5);
+  p.torso(coat, light, w: 25);
+  p.poly([23, 40, 41, 40, 32, 49], const Color(0xFFD9503F));
+  p.arm(23, 45, .4, coat, 9);
+  p.head(() {
+    for (final s in [-1.0, 1.0]) {
+      p.poly([32 + s * 6, 14, 32 + s * 13, 3, 32 + s * 14, 15], coat);
+    }
+    p.oval(32, 22, 25, 24, coat);
+    p.poly([30, 11, 34, 11, 34.6, 23, 32, 27, 29.4, 23], light, edge: null);
+    p.oval(32, 31.6, 20, 13, light);
+    p.eyes(25.4, 38.6, 21.6, 2.6);
+    p.oval(28, 30, 2, 2.6, mane, edge: null);
+    p.oval(36, 30, 2, 2.6, mane, edge: null);
+    p.mouth(32, 33.6, 6);
+    p.cheeks(21, 43, 27, const Color(0xFFFF9B8A));
+    p.oval(32, 11, 37, 7.5, hat);
+    p.shape(
+        Path()
+          ..moveTo(22, 11)
+          ..cubicTo(21, -3, 29, -2, 32, 1)
+          ..cubicTo(35, -2, 43, -3, 42, 11)
+          ..close(),
+        hat);
+    p.box(21.8, 8, 20.4, 3, 1, const Color(0xFFD9503F));
+  }, angle: p.sway(2) * .03);
+  p.arm(42, 45, .8 - spin * 2.7, coat, 9);
+  if (spin > .05) {
+    final hand = Offset(47, 45 - spin * 9);
+    final v = p.a * _tau * 5;
+    p.tube(
+        Path()
+          ..moveTo(hand.dx, hand.dy)
+          ..quadraticBezierTo(54 + math.cos(v) * 3, 22, 44 + math.cos(v) * 10, 8 + math.sin(v) * 2),
+        rope, 1.6);
+    p.canvas.drawOval(
+        Rect.fromCenter(center: Offset(34, 5 + math.sin(v) * 1.2), width: 48 * spin, height: 10 * spin),
+        p.stroke(_ink, 3.6));
+    p.canvas.drawOval(
+        Rect.fromCenter(center: Offset(34, 5 + math.sin(v) * 1.2), width: 48 * spin, height: 10 * spin),
+        p.stroke(rope, 1.8));
+  } else {
+    for (var i = 0; i < 3; i++) {
+      p.canvas.drawOval(Rect.fromCenter(center: Offset(51, 52.0 + i * 1.8), width: 13, height: 7), p.stroke(_ink, 3));
+      p.canvas.drawOval(Rect.fromCenter(center: Offset(51, 52.0 + i * 1.8), width: 13, height: 7), p.stroke(rope, 1.6));
+    }
+  }
+}
+
+/// Área de Trabalho: pato de borracha, o melhor ouvinte de código.
+void _rubberDuck(PetPen p) {
+  const yellow = Color(0xFFFFD43B), shade = Color(0xFFF0B429), beak = Color(0xFFFF8A3D);
+  final squeeze = math.sin(p.a * _tau * 3).abs() * p.hold;
+  p.around(32, 58, () {
+    p.shape(
+        Path()
+          ..moveTo(6, 38)
+          ..cubicTo(6, 62, 56, 64, 57, 42)
+          ..cubicTo(50, 36, 40, 40, 32, 40)
+          ..cubicTo(20, 42, 14, 40, 6, 32)
+          ..close(),
+        yellow);
+    p.shape(
+        Path()
+          ..moveTo(15, 45)
+          ..cubicTo(22, 41, 34, 43, 36, 47)
+          ..cubicTo(32, 56, 20, 55, 15, 45),
+        shade);
+    p.head(() {
+      p.oval(40, 25, 29, 28, yellow);
+      p.tube(
+          Path()
+            ..moveTo(37, 11.4)
+            ..quadraticBezierTo(38, 5, 44, 6 + p.sway(3)),
+          shade, 2.6);
+      p.eye(36.6, 23, 3);
+      p.eye(47.4, 23, 2.8);
+      p.cheeks(31.6, 50.4, 28.6, const Color(0xFFFF9B6A));
+      final open = squeeze * 5;
+      p.shape(
+          Path()
+            ..moveTo(37, 29)
+            ..quadraticBezierTo(45, 25.4 - open * .3, 55, 29.4)
+            ..quadraticBezierTo(46, 32, 37, 29),
+          beak);
+      p.shape(
+          Path()
+            ..moveTo(38.6, 30.4)
+            ..quadraticBezierTo(45, 32.6 + open, 52, 30.8 + open * .4)
+            ..quadraticBezierTo(45, 36 + open, 38.6, 30.4),
+          beak);
+    });
+  }, sx: 1 + squeeze * .1, sy: 1 - squeeze * .15, angle: p.sway(1.8) * .03);
+  if (p.hold > .2) {
+    for (var i = 0; i < 4; i++) {
+      final k = (p.a * 2 + i / 4) % 1;
+      p.bubble(58 - i * 3 + math.sin(k * 6 + i) * 3, 24 - k * 22, 1.6 + i % 2 + k * 1.6);
+    }
+    for (final (x1, y1, x2, y2) in [(59.0, 27.0, 63.0, 25.0), (59.6, 31.0, 63.6, 31.0), (59.0, 35.0, 63.0, 37.0)]) {
+      p.line(x1, y1, x2, y2, _ink.withValues(alpha: squeeze), 1.5);
+    }
+  }
+}
+
+/// Fita Cassete: lêmure dançarino.
+void _lemur(PetPen p) {
+  const fur = Color(0xFFB7AEC2), white = Color(0xFFFCF8FF), dark = Color(0xFF3B3148);
+  const pink = Color(0xFFFF5F8F), teal = Color(0xFF3FE0D0);
+  final beat = math.sin(p.a * _tau * 4) * p.hold;
+  final wag = p.sway(2.4) * 3 + beat * 6;
+  // Rabo listrado, em anéis.
+  for (var i = 0; i < 9; i++) {
+    final k = i / 8;
+    final x = 44 + math.sin(k * 2.6) * 13 + wag * k * k, y = 52 - k * 42;
+    p.oval(x, y, 7.6 + k * 1.6, 7.4, i.isEven ? dark : white);
+  }
+  p.around(32, 57, () {
+    p.torso(fur, white, w: 22);
+    p.arm(23, 45, .4 + p.hold * 1.4 + beat, fur, 10);
+    p.arm(41, 45, .4 + p.hold * 1.4 - beat, fur, 10);
+    p.head(() {
+      for (final s in [-1.0, 1.0]) {
+        p.poly([32 + s * 5, 14, 32 + s * 14, 5, 32 + s * 14.4, 18], white);
+      }
+      p.oval(32, 24, 28, 23, white);
+      p.shape(
+          Path()
+            ..moveTo(20, 17)
+            ..quadraticBezierTo(32, 9, 44, 17)
+            ..quadraticBezierTo(32, 16, 20, 17),
+          fur, edge: null);
+      for (final s in [-1.0, 1.0]) {
+        p.oval(32 + s * 6.6, 23, 11, 11, dark, edge: null);
+        if (p.blinking || p.sleep > .5) {
+          p.line(32 + s * 6.6 - 2.6, 23.4, 32 + s * 6.6 + 2.6, 23.4, _white, 1.6);
+        } else {
+          p.oval(32 + s * 6.6, 23, 7, 7, const Color(0xFFFFB84D), edge: null);
+          p.oval(32 + s * 6.4, 23, 3.4, 4.4, _ink, edge: null);
+          p.oval(32 + s * 6.4 + 1, 21.8, 1.4, 1.4, _white, edge: null);
+        }
+      }
+      p.oval(32, 30, 5.4, 4, _ink, edge: null);
+      p.mouth(32, 32.4, 4.6);
+      p.cheeks(21.6, 42.4, 30, const Color(0xFFFF9EB5));
+      // Faixa na testa, bem anos 80.
+      p.box(18.4, 11.4, 27.2, 7, 2.6, pink);
+      p.box(19.4, 13.9, 25.2, 2, .8, teal, edge: null);
+    }, angle: beat * .16 + p.sway(2) * .03);
+  }, angle: -beat * .14, dy: -beat.abs() * 3);
+  if (p.hold > .3) {
+    for (var i = 0; i < 2; i++) {
+      final k = (p.a * 3 + i / 2) % 1, x = 6.0 + i * 5, y = 26 - k * 18;
+      final c = [teal, pink][i].withValues(alpha: 1 - k);
+      p.oval(x, y, 4, 3.2, c, edge: null);
+      p.line(x + 1.6, y, x + 1.6, y - 6.4, c, 1.3);
+    }
+  }
+}
+
+/// Papel Kraft: castor que não larga o lápis.
+void _beaver(PetPen p) {
+  const fur = Color(0xFF9A6640), light = Color(0xFFE9C79C), tail = Color(0xFF6B4630);
+  final chew = p.hold;
+  p.around(44, 52, () {
+    p.oval(52, 46, 13, 21, tail, angle: .5);
+    for (final d in [-5.0, 0.0, 5.0]) {
+      p.line(48 + d * .4, 46 + d, 57 + d * .4, 44 + d, const Color(0xFF8C6248), 1.1);
+    }
+  }, angle: p.sway(3) * .07 + math.sin(p.a * _tau * 6).abs() * .22 * chew);
+  p.torso(fur, light, w: 27);
+  p.head(() {
+    p.oval(20, 14, 8, 8, fur);
+    p.oval(44, 14, 8, 8, fur);
+    p.oval(32, 23, 31, 26, fur);
+    p.oval(26.6, 29, 13, 10, light, edge: null);
+    p.oval(37.4, 29, 13, 10, light, edge: null);
+    p.eyes(25, 39, 20.6, 2.6);
+    p.oval(32, 24.6, 7, 5, _ink, edge: null);
+    p.box(28.6, 31.4, 3.4, 5.6, .8, _white);
+    p.box(32, 31.4, 3.4, 5.6, .8, _white);
+    p.cheeks(20, 44, 28, const Color(0xFFFF9B8A));
+  }, dy: math.sin(p.a * _tau * 8).abs() * 1.6 * chew);
+  // O lápis encolhe enquanto ele rói; no fim aparece outro.
+  final left = p.playing ? (1 - (p.a * 1.25).clamp(0.0, .8)) : 1.0;
+  p.around(32, 42, () {
+    final start = 32 - 17 * left, end = 32 + 17 * left;
+    p.box(start + 3.4, 39.6, (end - start - 7) * 1.0, 6, .6, const Color(0xFFFFC93C));
+    p.line(start + 4, 42.6, end - 5, 42.6, const Color(0xFFE0A52B), 1);
+    p.poly([end - 4, 39.6, end + 3, 42.6, end - 4, 45.6], const Color(0xFFF2DDB4));
+    p.poly([end + .4, 41.4, end + 3, 42.6, end + .4, 43.8], _ink, edge: null);
+    p.box(start, 39.6, 4, 6, 1, const Color(0xFFFF8FA3));
+  }, angle: p.sway(2) * .03 - .06, dy: -chew * 4.6);
+  p.oval(23.4, 44.6 - chew * 4.6, 7, 6, fur);
+  p.oval(40.6, 44.6 - chew * 4.6, 7, 6, fur);
+  if (chew > .3) {
+    for (var i = 0; i < 6; i++) {
+      final k = (p.a * 4 + i / 6) % 1;
+      p.box(32 + (i - 2.5) * 6 * k, 38 + k * 18 - math.sin(k * math.pi) * 8, 2.6, 1.8, .4,
+          (i.isEven ? const Color(0xFFFFC93C) : const Color(0xFFF2DDB4)).withValues(alpha: 1 - k),
+          edge: null);
+    }
+  }
+}
+
+/// Quadro-negro: lhama professora.
+void _llama(PetPen p) {
+  const wool = Color(0xFFFFF7E6), face = Color(0xFFF2DDBB), pink = Color(0xFFFF9FB2);
+  final write = p.hold;
+  for (final x in [17.0, 23.0, 32.0, 37.0]) {
+    p.box(x - 2.4, 49, 4.8, 9.4, 2, face);
+  }
+  void fluff(double cx, double cy, double rx, double ry, int n) {
+    final path = Path();
+    for (var i = 0; i <= 60; i++) {
+      final v = i / 60 * _tau, k = 1 + .08 * math.cos(v * n);
+      final x = cx + math.cos(v) * rx * k, y = cy + math.sin(v) * ry * k;
+      i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+    }
+    p.shape(path..close(), wool);
+  }
+
+  fluff(11 + p.sway(3), 42, 4.4, 4.4, 5);
+  fluff(26, 45, 15.5, 9.5, 10);
+  p.box(17, 37.6, 17, 6.4, 1.6, const Color(0xFFE2584F));
+  p.line(18, 40.8, 33, 40.8, const Color(0xFFFFD777), 1.5);
+  fluff(33, 33, 7, 13, 9);
+  p.head(() {
+    for (final s in [-1.0, 1.0]) {
+      p.oval(34 + s * 6.6, 6.5, 5.4, 13, face, angle: s * .14);
+      p.oval(34 + s * 6.6, 7, 2.4, 8, pink, edge: null, angle: s * .14);
+    }
+    p.oval(34, 19, 21, 19, face);
+    fluff(34, 11.4, 9, 5, 7);
+    p.oval(36, 24, 13, 9, _white);
+    p.oval(36, 22.4, 4.4, 2.8, _ink, edge: null);
+    p.mouth(36, 25.4, 4.4);
+    p.eyes(29, 40.6, 18.4, 2.4);
+    p.cheeks(27, 43.4, 23, const Color(0xFFFF9B8A));
+    // Óculos de professora.
+    p.ring(29, 18.4, 4.6, const Color(0xFFD9503F), 1.4);
+    p.ring(40.6, 18.4, 4.6, const Color(0xFFD9503F), 1.4);
+    p.line(33.6, 18, 36, 18, const Color(0xFFD9503F), 1.4);
+  }, angle: p.sway(1.6) * .04 + write * .05);
+  // Coração de giz que se desenha no ar.
+  final heart = Path()
+    ..moveTo(53, 27)
+    ..cubicTo(42, 17, 47, 7, 53, 13)
+    ..cubicTo(59, 7, 64, 17, 53, 27);
+  if (write > .02) {
+    for (final m in heart.computeMetrics()) {
+      final part = m.extractPath(0, m.length * (p.a * 1.7).clamp(0.0, 1.0));
+      p.canvas.drawPath(part, p.stroke(pink.withValues(alpha: write), 2.6));
+    }
+  }
+  var tip = const Offset(52, 45);
+  if (p.playing) {
+    for (final m in heart.computeMetrics()) {
+      final at = m.getTangentForOffset(m.length * (p.a * 1.7).clamp(0.0, .999))!.position;
+      tip = Offset.lerp(tip, at.translate(1, 2), write)!;
+    }
+  }
+  p.around(tip.dx, tip.dy, () => p.box(tip.dx - 1.8, tip.dy, 3.6, 10, 1.4, _white), angle: -.5);
+}
+
+/// Carnaval: pavão destaque de escola.
+void _peacock(PetPen p) {
+  const body = Color(0xFF2F6FD0), light = Color(0xFF7CC4F5), gold = Color(0xFFFFD23F);
+  const feather = [Color(0xFF1FA97A), Color(0xFF8E3FC0), Color(0xFFE23B8E)];
+  // Leque fechado atrás; abre inteiro e treme na brincadeira.
+  final open = .28 + .72 * p.hold + p.sway(1.6) * .02;
+  for (var ring = 0; ring < 2; ring++) {
+    final n = 9 - ring * 2;
+    for (var i = 0; i < n; i++) {
+      final v = -math.pi / 2 + (i - (n - 1) / 2) * .36 * open + math.sin(p.a * _tau * 9 + i) * .02 * p.hold;
+      final len = 30.0 - ring * 8;
+      final end = Offset(32, 44) + Offset.fromDirection(v, len);
+      p.line(32, 44, end.dx, end.dy, feather[(i + ring) % 3], 3.4);
+      p.oval(end.dx, end.dy, 9.4, 11, feather[(i + ring) % 3], angle: v + math.pi / 2);
+      p.oval(end.dx, end.dy, 5, 6, gold, edge: null, angle: v + math.pi / 2);
+      p.oval(end.dx, end.dy, 2.4, 3, body, edge: null);
+    }
+  }
+  p.line(28, 54, 27, 59, const Color(0xFFD98B2B), 2.2);
+  p.line(36, 54, 37, 59, const Color(0xFFD98B2B), 2.2);
+  p.around(32, 56, () {
+    p.oval(32, 47, 20, 21, body);
+    p.oval(32, 50, 12, 13, light, edge: null);
+    p.around(22, 44, () => p.oval(20, 48, 8, 14, const Color(0xFF1FA97A), angle: .2), angle: p.hold * .9);
+    p.around(42, 44, () => p.oval(44, 48, 8, 14, const Color(0xFF1FA97A), angle: -.2), angle: -p.hold * .9);
+    p.head(() {
+      for (var i = -1; i <= 1; i++) {
+        p.line(32 + i * 2.0, 21, 32 + i * 5.4, 11.4 + i.abs() * 1.6, gold, 1.5);
+        p.oval(32 + i * 5.4, 10.6 + i.abs() * 1.6, 4.2, 4.2, feather[i + 1]);
+      }
+      p.oval(32, 29, 22, 20, body);
+      p.eyes(27, 37, 28, 2.5);
+      p.poly([29, 31.4, 35, 31.4, 32, 36], gold);
+      p.cheeks(24, 40, 32.4, const Color(0xFFFF8FB5));
+    }, angle: math.sin(p.a * _tau * 3) * .1 * p.hold);
+  }, angle: math.sin(p.a * _tau * 3) * .06 * p.hold + p.sway(1.8) * .02);
+}
+
+/// Aniversário: miquinho com chapéu de festa.
+void _monkey(PetPen p) {
+  const fur = Color(0xFF9A6A48), face = Color(0xFFFFE0BF), hat = Color(0xFF8E6BE0);
+  const horn = Color(0xFFFF5F8F);
+  final blow = p.hold;
+  p.tube(
+      Path()
+        ..moveTo(42, 53)
+        ..cubicTo(56, 56, 60, 42, 53, 38)
+        ..cubicTo(47, 36, 47, 45, 52, 44 + p.sway(3)),
+      fur, 3);
+  p.torso(fur, face, w: 23);
+  p.arm(23, 45, .4 + blow * 1.1, fur, 9);
+  p.head(() {
+    for (final s in [-1.0, 1.0]) {
+      p.oval(32 + s * 15, 24, 11, 12, fur);
+      p.oval(32 + s * 15, 24, 6, 7, face, edge: null);
+    }
+    p.oval(32, 24, 28, 25, fur);
+    p.shape(
+        Path()
+          ..moveTo(32, 17)
+          ..cubicTo(37, 11.6, 45, 17, 42, 24)
+          ..cubicTo(46, 33, 38, 36, 32, 36)
+          ..cubicTo(26, 36, 18, 33, 22, 24)
+          ..cubicTo(19, 17, 27, 11.6, 32, 17),
+        face, edge: null);
+    p.eyes(26.6, 37.4, 23.4, 2.6);
+    p.oval(32, 27.4, 3.6, 2.2, fur, edge: null);
+    if (blow < .3) p.mouth(32, 30, 5);
+    p.cheeks(23.4, 40.6, 28.6, const Color(0xFFFF9B8A));
+    p.around(32, 13, () {
+      p.poly([24, 13.4, 40, 13.4, 32, -3], hat);
+      p.oval(29.4, 9, 2.6, 2.6, const Color(0xFFFFC24D), edge: null);
+      p.oval(34, 5.6, 2.6, 2.6, const Color(0xFF5CC6C0), edge: null);
+      p.oval(35, 10.6, 2.4, 2.4, horn, edge: null);
+      p.oval(32, -2.6, 5, 5, const Color(0xFFFFC24D));
+    }, angle: .12);
+  }, angle: p.sway(2) * .03);
+  // Língua de sogra: estica com o sopro e enrola de novo.
+  if (blow > .02) {
+    final puff = blow * (.72 + .28 * math.sin(p.a * _tau * 4));
+    p.box(34, 30, 6, 3.6, 1.4, const Color(0xFFFFC24D));
+    p.around(40, 31.8, () {
+      p.box(40, 29.8, 4 + 17 * puff, 4.4, 1.6, horn);
+      for (var i = 0; i < 3; i++) {
+        if (puff > .3 + i * .2) p.box(44.0 + i * 5, 30.4, 2, 3.2, .4, _white, edge: null);
+      }
+      p.ring(45 + 17 * puff, 30, 3 * (1.3 - puff), horn, 2.4);
+    }, angle: math.sin(p.a * _tau * 4) * .1);
+    p.arm(42, 45, -1.1, fur, 8);
+    for (var i = 0; i < 6; i++) {
+      final k = (p.a * 2 + i / 6) % 1;
+      p.around(8.0 + i * 10, 4 + k * 40, () => p.box(6.6 + i * 10, 3 + k * 40, 3, 2, .4,
+          [hat, horn, const Color(0xFF5CC6C0)][i % 3].withValues(alpha: 1 - k), edge: null), angle: k * 9);
+    }
+  } else {
+    p.arm(41, 45, .4, fur, 9);
+  }
 }

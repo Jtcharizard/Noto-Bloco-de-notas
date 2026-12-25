@@ -933,7 +933,7 @@ class _HomeShellState extends State<HomeShell> {
     final list = _active.where((note) {
       if (scope == _NoteScope.favorites && !note.favorite) return false;
       if (scope == _NoteScope.pinned && !note.pinned) return false;
-      if (folder != null && note.folder != folder) return false;
+      if (folder != null && !_inFolder(note.folder, folder!)) return false;
       if (tag != null &&
           !note.tags.any((item) => item.toLowerCase() == tag!.toLowerCase())) {
         return false;
@@ -993,9 +993,11 @@ class _HomeShellState extends State<HomeShell> {
       if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
       if (sortOrder == 1) return a.updatedAt.compareTo(b.updatedAt);
       if (sortOrder == 2)
-        return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+        return foldForSearch(displayTitle(a))
+            .compareTo(foldForSearch(displayTitle(b)));
       if (sortOrder == 3)
-        return b.title.toLowerCase().compareTo(a.title.toLowerCase());
+        return foldForSearch(displayTitle(b))
+            .compareTo(foldForSearch(displayTitle(a)));
       if (sortOrder == 4) return b.createdAt.compareTo(a.createdAt);
       if (sortOrder == 6) {
         final ad = a.dueAt, bd = b.dueAt;
@@ -1008,6 +1010,17 @@ class _HomeShellState extends State<HomeShell> {
       return b.updatedAt.compareTo(a.updatedAt);
     });
     return list;
+  }
+
+  /// Quantas arquivadas têm o que a pessoa procurou: a busca não olha lá, e
+  /// parecia que a nota tinha sumido.
+  int _archivedMatches() {
+    final wanted = foldForSearch(query.trim());
+    if (wanted.isEmpty) return 0;
+    return widget.store.notes
+        .where((n) => n.archived && n.deletedAt == null && !n.locked)
+        .where((n) => foldForSearch('${n.title} ${n.body}').contains(wanted))
+        .length;
   }
 
   bool get _hasFilters =>
@@ -1273,8 +1286,10 @@ class _HomeShellState extends State<HomeShell> {
     savedFolders.add(targetFolder);
     savedTags.addAll(targetTags);
     await _saveCollections();
-    // A fonte é confirmada aqui, antes de criar: sem ela, não cria nada.
-    final confirmedFont = await _confirmNewNoteFont();
+    // Só pergunta a fonte para quem ligou isso nos Ajustes.
+    final confirmedFont = widget.store.askNoteFont
+        ? await _confirmNewNoteFont()
+        : widget.store.defaultNoteFont;
     if (confirmedFont == null || !mounted) return;
 
     final note = Note(
@@ -2722,6 +2737,8 @@ class _HomeShellState extends State<HomeShell> {
                         filtered: _hasFilters || query.trim().isNotEmpty,
                         query: query.trim(),
                         onCreate: _createNote,
+                        archived: _archivedMatches(),
+                        onArchive: _openArchive,
                         onClear: () {
                           _searchController.clear();
                           setState(() => query = '');
@@ -3594,7 +3611,11 @@ class _EmptyNotes extends StatelessWidget {
     required this.query,
     required this.onCreate,
     required this.onClear,
+    this.archived = 0,
+    this.onArchive,
   });
+  final int archived;
+  final VoidCallback? onArchive;
   final bool filtered;
   final String query;
   final VoidCallback onCreate;
@@ -3623,6 +3644,18 @@ class _EmptyNotes extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 16),
+          if (filtered && archived > 0) ...[
+            FilledButton.icon(
+              onPressed: onArchive,
+              icon: const Icon(Icons.archive_outlined),
+              label: Text(
+                archived == 1
+                    ? 'Tem 1 nas arquivadas'
+                    : 'Tem $archived nas arquivadas',
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           if (filtered)
             OutlinedButton(
               onPressed: onClear,

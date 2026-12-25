@@ -25,6 +25,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'noto_features.dart';
 import 'noto_formatting.dart';
 import 'noto_gallery.dart';
+import 'noto_pet_names.dart';
 import 'noto_models.dart';
 import 'noto_power_tools.dart';
 import 'noto_store.dart';
@@ -735,6 +736,12 @@ class _EditorPageState extends State<EditorPage>
         break;
       case 'dictate':
         _dictate();
+        break;
+      case 'wiki':
+        _linkNote();
+        break;
+      case 'study-card':
+        _insertText('Pergunta :: Resposta');
         break;
       case 'color':
         _pickTextColor(false);
@@ -1752,6 +1759,8 @@ class _EditorPageState extends State<EditorPage>
             _MenuAction('code', Icons.code_rounded, 'Código'),
             _MenuAction('divider', Icons.horizontal_rule_rounded, 'Separador'),
             _MenuAction('datetime', Icons.today_outlined, 'Data e hora'),
+            _MenuAction('wiki', Icons.add_link_rounded, 'Ligar a outra nota'),
+            _MenuAction('study-card', Icons.school_outlined, 'Cartão de estudo'),
           ],
         ),
       ],
@@ -1986,6 +1995,8 @@ class _EditorPageState extends State<EditorPage>
               _MenuAction('divider', Icons.horizontal_rule_rounded, 'Separador'),
             ],
             const _MenuAction('datetime', Icons.today_outlined, 'Data e hora'),
+            const _MenuAction('wiki', Icons.add_link_rounded, 'Ligar a outra nota'),
+            const _MenuAction('study-card', Icons.school_outlined, 'Cartão de estudo'),
             if (widget.note.checklist)
               const _MenuAction('add-many', Icons.playlist_add_rounded, 'Várias tarefas'),
           ],
@@ -3003,6 +3014,13 @@ class _EditorPageState extends State<EditorPage>
     var repeat = widget.note.reminderRepeat;
     final typed = TextEditingController();
     String? understood;
+    bool past() => !DateTime(
+          date.year,
+          date.month,
+          date.day,
+          time.hour,
+          time.minute,
+        ).isAfter(DateTime.now());
 
     final action = await _noteSheet<String>(
       useSafeArea: true,
@@ -3106,6 +3124,16 @@ class _EditorPageState extends State<EditorPage>
                 ],
                 onChanged: (value) => setModalState(() => repeat = value ?? 0),
               ),
+              if (repeat == 0 && past()) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Esse horário já passou. Escolha outro dia ou hora.',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
               const SizedBox(height: 18),
               Row(
                 children: [
@@ -3117,7 +3145,9 @@ class _EditorPageState extends State<EditorPage>
                     ),
                   const Spacer(),
                   FilledButton(
-                    onPressed: () => Navigator.pop(sheetContext, 'save'),
+                    onPressed: repeat == 0 && past()
+                        ? null
+                        : () => Navigator.pop(sheetContext, 'save'),
                     child: const Text('Salvar'),
                   ),
                 ],
@@ -3152,9 +3182,9 @@ class _EditorPageState extends State<EditorPage>
         );
         return;
       }
-      // Repetido: começa na próxima vez que esse horário chegar.
-      selected = selected.add(const Duration(days: 1));
     }
+    // Repetido: começa na próxima vez que vale, sem trocar o dia da semana.
+    selected = firstReminder(selected, repeat, DateTime.now());
 
     _syncModel();
     await widget.store.scheduleReminder(widget.note, selected, repeat);
@@ -4077,6 +4107,76 @@ class _EditorPageState extends State<EditorPage>
     tagsController.dispose();
   }
 
+  /// Notas que podem ser ligadas a esta, em ordem alfabética.
+  List<Note> _linkable() => widget.store.notes
+      .where(
+        (item) =>
+            item.deletedAt == null &&
+            !item.locked &&
+            item.id != widget.note.id &&
+            item.title.trim().isNotEmpty,
+      )
+      .toList()
+    ..sort(
+      (a, b) => foldForSearch(a.title).compareTo(foldForSearch(b.title)),
+    );
+
+  /// Escolhe outra nota, com busca.
+  Future<Note?> _pickNote() {
+    var wanted = '';
+    return _noteSheet<Note>(
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (ctx) => SizedBox(
+        height: MediaQuery.sizeOf(ctx).height * .74,
+        child: StatefulBuilder(
+          builder: (context, redraw) {
+            final found = [
+              for (final note in _linkable())
+                if (foldForSearch(note.title).contains(foldForSearch(wanted.trim())))
+                  note,
+            ];
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+              children: [
+                const NotoSheetTitle('Ligar a outra nota'),
+                TextField(
+                  decoration: notoSearchDecoration(
+                    context,
+                    hint: 'Buscar pelo título',
+                    prefix: const Icon(Icons.search_rounded),
+                  ),
+                  onChanged: (value) => redraw(() => wanted = value),
+                ),
+                const SizedBox(height: 8),
+                if (found.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Text(
+                      'Nenhuma nota com título para ligar.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                for (final note in found)
+                  NotoListTile(
+                    leading: const Icon(Icons.note_alt_outlined),
+                    title: Text(note.title),
+                    subtitle: Text(note.folder),
+                    onTap: () => Navigator.pop(ctx, note),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _linkNote() async {
+    final target = await _pickNote();
+    if (target != null && mounted) _insertText('[[${target.title.trim()}]]');
+  }
+
   Future<void> _showConnections() async {
     await _noteSheet<void>(
       isScrollControlled: true,
@@ -4089,20 +4189,7 @@ class _EditorPageState extends State<EditorPage>
                 .where((item) => !item.locked || widget.note.locked)
                 .toList(),
           );
-          final candidates =
-              widget.store.notes
-                  .where(
-                    (item) =>
-                        item.deletedAt == null &&
-                        !item.locked &&
-                        item.id != widget.note.id &&
-                        item.title.trim().isNotEmpty,
-                  )
-                  .toList()
-                ..sort(
-                  (a, b) =>
-                      a.title.toLowerCase().compareTo(b.title.toLowerCase()),
-                );
+          final candidates = _linkable();
 
           return SafeArea(
             child: SizedBox(
@@ -4127,29 +4214,7 @@ class _EditorPageState extends State<EditorPage>
                         onPressed: candidates.isEmpty
                             ? null
                             : () async {
-                                final target = await _noteSheet<Note>(
-                                  builder: (pickerContext) => SafeArea(
-                                    child: ListView.builder(
-                                      shrinkWrap: true,
-                                      padding: const EdgeInsets.all(16),
-                itemCount: candidates.length,
-                                      itemBuilder: (_, index) {
-                                        final target = candidates[index];
-                                        return NotoListTile(
-                                          leading: const Icon(
-                                            Icons.note_alt_outlined,
-                                          ),
-                                          title: Text(target.title),
-                                          subtitle: Text(target.folder),
-                                          onTap: () => Navigator.pop(
-                                            pickerContext,
-                                            target,
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                );
+                                final target = await _pickNote();
                                 if (target == null) return;
                                 final marker = '[[${target.title.trim()}]]';
                                 if (!extractWikiLinks(body.text).any(
@@ -4279,7 +4344,7 @@ class _EditorPageState extends State<EditorPage>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           NotoSheetTitle(
-                            'Histórico',
+                            'Versões antigas',
                             subtitle: history.length == 1
                                 ? '1 versão guardada (até 20)'
                                 : '${history.length} versões guardadas (até 20)',
@@ -4292,6 +4357,27 @@ class _EditorPageState extends State<EditorPage>
                         tooltip: 'Limpar histórico',
                         icon: const Icon(Icons.delete_sweep_outlined),
                         onPressed: () async {
+                          final ok = await showDialog<bool>(
+                            context: sheetContext,
+                            builder: (ctx) => AlertDialog(
+                              title: const Text('Limpar as versões antigas?'),
+                              content: const Text(
+                                'A nota continua como está. As versões '
+                                'anteriores dela somem de vez.',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx, false),
+                                  child: const Text('Cancelar'),
+                                ),
+                                FilledButton(
+                                  onPressed: () => Navigator.pop(ctx, true),
+                                  child: const Text('Limpar'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (ok != true) return;
                           await widget.store.clearHistory(widget.note);
                           if (sheetContext.mounted) Navigator.pop(sheetContext);
                         },
@@ -4339,35 +4425,23 @@ class _EditorPageState extends State<EditorPage>
                                   widget.note,
                                   revision,
                                 );
-                                title.text = widget.note.title;
-                                body.restore(
-                                  widget.note.body,
-                                  widget.note.editor['styles'] as List? ?? [],
-                                  0,
-                                );
-                                codeBlocks
-                                  ..clear()
-                                  ..addAll(
-                                    ((widget.note.editor['code'] as List?) ??
-                                            [])
-                                        .map(
-                                          (e) => Map<String, dynamic>.from(
-                                            e as Map,
-                                          ),
-                                        ),
-                                  );
-                                tables
-                                  ..clear()
-                                  ..addAll(
-                                    ((widget.note.editor['tables'] as List?) ??
-                                            [])
-                                        .map(
-                                          (e) => NotoTable.fromJson(
-                                            Map<String, dynamic>.from(e as Map),
-                                          ),
-                                        ),
-                                  );
-                                tableEpoch++;
+                                // Pelo mesmo caminho do desfazer: volta tudo,
+                                // inclusive fotos, tabelas e alinhamento.
+                                final old = widget.note.editor;
+                                undoStack.add(_snapshot());
+                                redoStack.clear();
+                                _restoreSnapshot(jsonEncode({
+                                  'title': widget.note.title,
+                                  'body': widget.note.body,
+                                  'checklist': old['checklist'] is bool
+                                      ? old['checklist']
+                                      : widget.note.checklist,
+                                  'code': old['code'] ?? const [],
+                                  'photos': old['photos'] ?? const [],
+                                  'styles': old['styles'] ?? const [],
+                                  'tables': old['tables'] ?? const [],
+                                  'align': old['align'] is int ? old['align'] : 0,
+                                }));
                                 if (sheetContext.mounted)
                                   Navigator.pop(sheetContext);
                                 if (mounted) {
@@ -4839,6 +4913,11 @@ class _EditorPageState extends State<EditorPage>
                   skin: _noteSkin,
                   typing: writingFx,
                   style: widget.store.mascotStyle,
+                  name: widget.store.petNameOf(_noteSkin),
+                  onRename: () async {
+                    await askPetName(context, widget.store, _noteSkin);
+                    if (mounted) setState(() {});
+                  },
                 ),
               ),
             // Tela estreita ou teclado aberto: o sumário flutua por cima
@@ -4896,18 +4975,70 @@ class _MenuList extends StatelessWidget {
   final ValueChanged<String> onPick;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      for (final item in items)
-        NotoListTile(
-          leading: Icon(item.icon),
-          title: Text(item.label),
-          danger: item.danger,
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => onPick(item.id),
-        ),
-    ],
-  );
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) {
+          // Duas colunas cabem o dobro sem rolar; letra grande usa uma só.
+          final two = notoTextGrowth(context) < 1.25 && box.maxWidth >= 300;
+          final cs = Theme.of(context).colorScheme;
+          Widget tile(_MenuAction item) {
+            final color = item.danger ? cs.error : cs.onSurface;
+            return Semantics(
+              button: true,
+              child: NotoTapScale(
+                scale: .97,
+                child: NotoPanel(
+                  danger: item.danger,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  onTap: () => onPick(item.id),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 36),
+                    child: Row(
+                      children: [
+                        Icon(item.icon, size: 21, color: color),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            item.label,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              height: 1.2,
+                              fontWeight: FontWeight.w600,
+                              color: color,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+
+          if (!two) return Column(children: [for (final i in items) tile(i)]);
+          return Column(
+            children: [
+              for (var i = 0; i < items.length; i += 2)
+                Row(
+                  children: [
+                    Expanded(child: tile(items[i])),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: i + 1 < items.length
+                          ? tile(items[i + 1])
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+            ],
+          );
+        },
+      );
 }
 
 /// Folha "Aparência da nota", aberta pela paleta ao lado da barra de
@@ -5009,7 +5140,7 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
     await _save(() => widget.note.coverImage = path);
   }
 
-  /// Galeria das 57 skins do app, com a miniatura de cada uma. A escolha
+  /// Galeria das 71 skins do app, com a miniatura de cada uma. A escolha
   /// vale só para esta nota; -1 é "seguir a skin do app" (a nota volta a
   /// não ter skin própria).
   Future<void> _openSkinGallery() async {
@@ -5019,15 +5150,15 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
       builder: (_) =>
           ThemeGallery(
         current: widget.note.skin,
-        title: 'Skins',
+        title: 'Temas',
         subtitle: 'Vale só para esta nota: editor, popup e o card dela na '
             'tela inicial.',
         top: Builder(
           builder: (context) => NotoListTile(
             leading: const Icon(Icons.auto_awesome_outlined),
-            title: const Text('Seguir a skin do app'),
+            title: const Text('Seguir o tema do app'),
             subtitle: const Text(
-              'A nota acompanha a skin escolhida nos Ajustes.',
+              'A nota acompanha o tema escolhido nos Ajustes.',
             ),
             selected: widget.note.skin == null,
             onTap: () => Navigator.pop(context, -1),
@@ -5118,16 +5249,16 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
             const NotoSheetTitle(
               'Aparência da nota',
               subtitle: 'Tudo o que muda a cara desta nota — o popup herda tudo. '
-                  'A skin vale só para esta nota.',
+                  'O tema vale só para esta nota.',
             ),
             const SizedBox(height: 16),
-            const _SheetSectionTitle('Skin e fundo'),
+            const _SheetSectionTitle('Tema e fundo'),
             NotoListTile(
               leading: const Icon(Icons.palette_outlined),
-              title: const Text('Skin da nota'),
+              title: const Text('Tema da nota'),
               subtitle: Text(
                 note.skin == null
-                    ? '${skin.name} — seguindo a skin do app'
+                    ? '${skin.name} — seguindo o tema do app'
                     : '${skin.name} — ${skin.description}',
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
@@ -5294,7 +5425,7 @@ class _SheetSectionTitle extends StatelessWidget {
   Widget build(BuildContext context) => SectionTitle(label);
 }
 
-/// Grade com as 57 skins do app (miniatura + nome). Tocar numa aplica a
+/// Grade com as 71 skins do app (miniatura + nome). Tocar numa aplica a
 /// skin só nesta nota e fecha; "Seguir a skin do app" tira a skin própria
 /// da nota (ela volta a acompanhar os Ajustes). A escolha em si é feita
 /// por quem abriu a galeria.
