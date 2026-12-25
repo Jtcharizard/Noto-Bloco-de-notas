@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'noto_scenes.dart';
 import 'noto_skins.dart';
 import 'noto_code_block.dart';
@@ -27,6 +28,7 @@ import 'noto_models.dart';
 import 'noto_power_tools.dart';
 import 'noto_store.dart';
 import 'noto_theme.dart';
+import 'noto_tiles.dart';
 import 'noto_dictation.dart';
 import 'noto_drawing.dart';
 import 'noto_vault.dart';
@@ -34,6 +36,11 @@ import 'noto_extras.dart';
 import 'noto_smart.dart';
 import 'noto_vivo.dart';
 import 'noto_typing_fx.dart';
+import 'noto_mascot.dart';
+
+/// Tema de uma nota: a skin que ela escolheu ou, sem skin própria, a do app.
+ThemeData noteThemeFor(AppStore store, Note note, Brightness brightness) =>
+    notoTheme(store, brightness, skinIndex: note.skin ?? store.skin);
 
 class EditorPage extends StatefulWidget {
   const EditorPage({
@@ -319,7 +326,9 @@ class _EditorPageState extends State<EditorPage>
     if (typed > _titleChars + _bodyChars) {
       if (title.text.length > _titleChars) _lastTypedField = 1;
       if (body.text.length > _bodyChars) _lastTypedField = 0;
-      if (widget.store.writingFx) writingFx.pulse();
+      // O pulso sempre avisa: a marca ao escrever só aparece se estiver
+      // ligada, e o pet do tema usa o mesmo aviso para se animar.
+      writingFx.pulse();
       if (widget.store.livingBackground) _bgKick.value++;
     }
     _titleChars = title.text.length;
@@ -739,25 +748,21 @@ class _EditorPageState extends State<EditorPage>
       (TextAlign.right, 'À direita', Icons.format_align_right_rounded),
       (TextAlign.justify, 'Justificado', Icons.format_align_justify_rounded),
     ];
-    final picked = await showModalBottomSheet<TextAlign>(
-      context: context,
+    final picked = await _noteSheet<TextAlign>(
       useSafeArea: true,
-      builder: (ctx) => SafeArea(
-        child: Wrap(
-          children: [
-            const ListTile(title: Text('Alinhamento')),
+      builder: (ctx) => NotoSheetBody(
+ title: 'Alinhamento',
+ children: [
+            
             for (final option in options)
-              ListTile(
+              NotoListTile(
                 leading: Icon(option.$3),
                 title: Text(option.$2),
-                trailing: alignment == option.$1
-                    ? const Icon(Icons.check_rounded)
-                    : null,
+                selected: alignment == option.$1,
                 onTap: () => Navigator.pop(ctx, option.$1),
               ),
           ],
-        ),
-      ),
+),
     );
     if (picked == null || !mounted) return;
     setState(() => alignment = picked);
@@ -818,7 +823,7 @@ class _EditorPageState extends State<EditorPage>
     tableEpoch++;
     _editorChanged();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(duration: const Duration(seconds: 2),
+      SnackBar(duration: const Duration(seconds: 6), persist: false,
         content: Text(
           remove
               ? (changed == 1 ? '1 tarefa apagada' : '$changed tarefas apagadas')
@@ -836,7 +841,7 @@ class _EditorPageState extends State<EditorPage>
 
   void _undoSnack(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(duration: const Duration(seconds: 2),
+      SnackBar(duration: const Duration(seconds: 6), persist: false,
         content: Text(message),
         action: SnackBarAction(
           label: 'Desfazer',
@@ -895,31 +900,29 @@ class _EditorPageState extends State<EditorPage>
       );
       return;
     }
-    final mode = await showModalBottomSheet<int>(
-      context: context,
+    final mode = await _noteSheet<int>(
       useSafeArea: true,
-      builder: (ctx) => SafeArea(
-        child: Wrap(
-          children: [
-            ListTile(
+      builder: (ctx) => NotoSheetBody(
+ title: 'Maiúsculas e minúsculas',
+ children: [
+            NotoListTile(
               title: const Text('MAIÚSCULAS'),
               onTap: () => Navigator.pop(ctx, 0),
             ),
-            ListTile(
+            NotoListTile(
               title: const Text('minúsculas'),
               onTap: () => Navigator.pop(ctx, 1),
             ),
-            ListTile(
+            NotoListTile(
               title: const Text('Primeira Letra De Cada Palavra'),
               onTap: () => Navigator.pop(ctx, 2),
             ),
-            ListTile(
+            NotoListTile(
               title: const Text('Primeira letra da frase'),
               onTap: () => Navigator.pop(ctx, 3),
             ),
           ],
-        ),
-      ),
+),
     );
     if (mode == null || !mounted) return;
     final text = selection.textInside(body.text);
@@ -1005,7 +1008,7 @@ class _EditorPageState extends State<EditorPage>
     tableEpoch++;
     _editorChanged();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(duration: const Duration(seconds: 2),
+      SnackBar(duration: const Duration(seconds: 6), persist: false,
         content: const Text('Tudo feito! 🎉'),
         action: SnackBarAction(
           label: 'Desfazer',
@@ -1061,24 +1064,15 @@ class _EditorPageState extends State<EditorPage>
         ('Prazo', DateFormat('dd/MM/yyyy').format(widget.note.dueAt!)),
       ('Versões guardadas', '${widget.store.historyFor(widget.note).length}'),
     ];
-    await showModalBottomSheet<void>(
-      context: context,
+    await _noteSheet<void>(
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(4, 12, 4, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const ListTile(
-                title: Text(
-                  'Informações da nota',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20),
-                ),
-              ),
+      builder: (sheetContext) => NotoSheetBody(
+ title: 'Informações da nota',
+ children: [
+              
               for (final row in rows)
-                ListTile(
+                NotoListTile(
                   dense: true,
                   title: Text(row.$1),
                   trailing: Text(
@@ -1087,9 +1081,7 @@ class _EditorPageState extends State<EditorPage>
                   ),
                 ),
             ],
-          ),
-        ),
-      ),
+),
     );
   }
 
@@ -1102,7 +1094,7 @@ class _EditorPageState extends State<EditorPage>
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(duration: const Duration(seconds: 2),
+        SnackBar(duration: const Duration(seconds: 6), persist: false,
           content: const Text('Tarefa apagada'),
           action: SnackBarAction(
             label: 'Desfazer',
@@ -1127,7 +1119,7 @@ class _EditorPageState extends State<EditorPage>
     tableEpoch++;
     _editorChanged();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(duration: const Duration(seconds: 2),
+      SnackBar(duration: const Duration(seconds: 6), persist: false,
         content: const Text('Lista excluída da nota'),
         action: SnackBarAction(
           label: 'Desfazer',
@@ -1435,8 +1427,7 @@ class _EditorPageState extends State<EditorPage>
 
   /// Links, e-mails e telefones da nota, para abrir com um toque.
   void _showLinks(List<NoteLink> links) {
-    showModalBottomSheet<void>(
-      context: context,
+    _noteSheet<void>(
       useSafeArea: true,
       isScrollControlled: true,
       showDragHandle: true,
@@ -1447,21 +1438,18 @@ class _EditorPageState extends State<EditorPage>
         child: ListView(
           shrinkWrap: true,
           padding: EdgeInsets.fromLTRB(
-            8,
-            0,
-            8,
+            16,
+            20,
+            16,
             MediaQuery.viewPaddingOf(ctx).bottom + 12,
           ),
           children: [
-            const ListTile(
-              title: Text(
-                'Links da nota',
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20),
-              ),
-              subtitle: Text('Toque para abrir. Segure para copiar.'),
+            const NotoSheetTitle(
+              'Links da nota',
+              subtitle: 'Toque para abrir. Segure para copiar.',
             ),
             for (final link in links)
-              ListTile(
+              NotoListTile(
                 leading: Icon(switch (link.kind) {
                   'email' => Icons.mail_outline_rounded,
                   'phone' => Icons.call_outlined,
@@ -1511,7 +1499,7 @@ class _EditorPageState extends State<EditorPage>
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
-      SnackBar(duration: const Duration(seconds: 2),
+      SnackBar(duration: const Duration(seconds: 6), persist: false,
         content: const Text('Tudo feito! 🎉'),
         action: resetDaily
             ? null
@@ -1559,6 +1547,7 @@ class _EditorPageState extends State<EditorPage>
           'Blocos',
           [
             _MenuAction('checklist', Icons.checklist_rounded, 'Tarefas'),
+            _MenuAction('photo', Icons.add_photo_alternate_outlined, 'Foto da galeria'),
             _MenuAction('table', Icons.table_chart_outlined, 'Tabela'),
             _MenuAction('code', Icons.code_rounded, 'Código'),
             _MenuAction('divider', Icons.horizontal_rule_rounded, 'Separador'),
@@ -1594,7 +1583,21 @@ class _EditorPageState extends State<EditorPage>
       );
       bodyFocus.requestFocus();
     } else {
-      _tool(value);
+      await _runInsertAction(value);
+    }
+  }
+
+  /// O que cada item dos menus de inserir faz. A barra ("Adicionar") e o
+  /// "/" passam por aqui, então os dois caminhos inserem as mesmas coisas,
+  /// do mesmo jeito — foto, tabela, código e o resto.
+  Future<void> _runInsertAction(String value) async {
+    switch (value) {
+      case 'photo':
+        await _addPhoto();
+      case 'add-many':
+        await _addManyTasks();
+      default:
+        _tool(value);
     }
   }
 
@@ -1687,6 +1690,37 @@ class _EditorPageState extends State<EditorPage>
     if (on) _maybeShowTaskTip();
   }
 
+  /// Tema desta nota. As folhas abrem numa rota nova e herdam o tema de
+  /// quem as abre; como [context] fica acima do Theme do editor, sem isto
+  /// os menus saíam com a skin do app mesmo dentro de uma nota com skin
+  /// própria (fundo, texto, ícones e fonte trocados).
+  ThemeData get _noteTheme =>
+      noteThemeFor(widget.store, widget.note, Theme.of(context).brightness);
+
+  /// Folha com a cara da nota aberta, não a do app.
+  Future<T?> _noteSheet<T>({
+    required WidgetBuilder builder,
+    bool isScrollControlled = false,
+    bool useSafeArea = false,
+    bool showDragHandle = false,
+  }) {
+    final theme = _noteTheme;
+    return showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: isScrollControlled,
+      useSafeArea: useSafeArea,
+      showDragHandle: showDragHandle,
+      backgroundColor: theme.bottomSheetTheme.modalBackgroundColor,
+      builder: (ctx) => Theme(
+        data: theme,
+        child: DefaultTextStyle(
+          style: theme.textTheme.bodyMedium!,
+          child: builder(ctx),
+        ),
+      ),
+    );
+  }
+
   /// Folha com linhas de lista, usada nos menus da nota. É o mesmo
   /// estilo dos seletores e das outras folhas do redesign (ícone à
   /// esquerda e nome); a grade antiga de botões redondos deixava esses
@@ -1697,69 +1731,40 @@ class _EditorPageState extends State<EditorPage>
     Widget? top,
     required List<(String, List<_MenuAction>)> sections,
   }) {
-    return showModalBottomSheet<String>(
-      context: context,
+    return _noteSheet<String>(
       useSafeArea: true,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (ctx) {
-        final cs = Theme.of(ctx).colorScheme;
         return ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.sizeOf(ctx).height * .86,
           ),
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              0,
-              16,
-              MediaQuery.viewPaddingOf(ctx).bottom + 18,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                if (subtitle != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: cs.onSurface.withValues(alpha: .6),
+          child: NotoSheetMotion(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                0,
+                16,
+                MediaQuery.viewPaddingOf(ctx).bottom + 18,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  NotoSheetTitle(title, subtitle: subtitle),
+                  if (top != null) top,
+                  for (final section in sections)
+                    if (section.$2.isNotEmpty) ...[
+                      const SizedBox(height: 18),
+                      SectionTitle(section.$1),
+                      _MenuList(
+                        items: section.$2,
+                        onPick: (id) => Navigator.pop(ctx, id),
                       ),
-                    ),
-                  ),
-                if (top != null) ...[const SizedBox(height: 14), top],
-                for (final section in sections)
-                  if (section.$2.isNotEmpty) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 18, 4, 6),
-                      child: Text(
-                        section.$1.toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          letterSpacing: .8,
-                          fontWeight: FontWeight.w800,
-                          color: cs.primary,
-                        ),
-                      ),
-                    ),
-                    _MenuList(
-                      items: section.$2,
-                      onPick: (id) => Navigator.pop(ctx, id),
-                      skin: _noteSkin,
-                    ),
-                  ],
-              ],
+                    ],
+                ],
+              ),
             ),
           ),
         );
@@ -1769,12 +1774,13 @@ class _EditorPageState extends State<EditorPage>
 
   Future<void> _showInsertMenu() async {
     final value = await _menuSheet(
-      title: 'Inserir',
+      title: 'Adicionar',
       sections: [
         (
           'Na nota',
           [
             if (!widget.note.checklist) ...const [
+              _MenuAction('photo', Icons.add_photo_alternate_outlined, 'Foto da galeria'),
               _MenuAction('table', Icons.table_chart_outlined, 'Tabela'),
               _MenuAction('code', Icons.code_rounded, 'Bloco de código'),
               _MenuAction('divider', Icons.horizontal_rule_rounded, 'Separador'),
@@ -1787,11 +1793,7 @@ class _EditorPageState extends State<EditorPage>
       ],
     );
     if (value == null || !mounted) return;
-    if (value == 'add-many') {
-      await _addManyTasks();
-    } else {
-      _tool(value);
-    }
+    await _runInsertAction(value);
   }
 
   /// Formatação do trecho de texto (título, lista, cor...).
@@ -1831,44 +1833,55 @@ class _EditorPageState extends State<EditorPage>
     final note = widget.note;
     final checklist = note.checklist;
     final notified = widget.store.pinnedNotificationNoteId == note.id;
-    final cs = Theme.of(context).colorScheme;
+    // As cores vêm da nota, não do app: antes os botões rápidos apareciam
+    // com o azul do app sobre o verde da folha.
+    final cs = _noteTheme.colorScheme;
 
-    Widget quick(String id, IconData icon, String label, {bool on = false}) =>
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Material(
-              color: on ? cs.primaryContainer : cs.surfaceContainerHighest,
-              borderRadius: skinRadiusFor(_noteSkin, 16),
-              child: InkWell(
-                borderRadius: skinRadiusFor(_noteSkin, 16),
-                onTap: () => Navigator.pop(context, id),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Column(
-                    children: [
-                      Icon(
-                        icon,
-                        color: on ? cs.onPrimaryContainer : cs.onSurface,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
+    Widget quick(String id, IconData icon, String label, {bool on = false}) {
+      final color = on ? cs.onPrimary : cs.onSurface;
+      final radius = skinRadiusFor(_noteSkin, 14);
+      return Expanded(
+        child: NotoTapScale(
+          child: Material(
+            color: on ? cs.primary : notoButtonFill(cs),
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: radius,
+              side: BorderSide(color: on ? cs.primary : notoButtonLine(cs)),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => Navigator.pop(context, id),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+                child: Column(
+                  children: [
+                    Icon(icon, color: color),
+                    const SizedBox(height: 4),
+                    // Fonte larga (a pixelada) encolhe em vez de cortar.
+                    SizedBox(
+                      height: MediaQuery.textScalerOf(context).scale(12) * 1.45,
+                      child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
                         label,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: on ? cs.onPrimaryContainer : cs.onSurface,
+                          color: color,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-        );
+        ),
+      );
+    }
 
     final value = await _menuSheet(
       title: title.text.trim().isEmpty ? 'Nota sem título' : title.text.trim(),
@@ -1876,6 +1889,7 @@ class _EditorPageState extends State<EditorPage>
           'Editada ${DateFormat("dd/MM 'às' HH:mm").format(note.updatedAt)} · '
           '$words ${words == 1 ? 'palavra' : 'palavras'}',
       top: Row(
+        spacing: 8,
         children: [
           quick(
             'pin',
@@ -1946,12 +1960,6 @@ class _EditorPageState extends State<EditorPage>
               ),
             const _MenuAction('focus', Icons.fullscreen_rounded, 'Modo foco'),
             const _MenuAction('draw', Icons.brush_outlined, 'Desenhar'),
-            if (!checklist)
-              const _MenuAction(
-                'photo',
-                Icons.add_photo_alternate_outlined,
-                'Foto na nota',
-              ),
             _MenuAction(
               'protect',
               protectedNote ? Icons.lock_open_rounded : Icons.edit_off_outlined,
@@ -2067,8 +2075,6 @@ class _EditorPageState extends State<EditorPage>
         await _saveAsTemplate();
       case 'draw':
         await _openDrawing();
-      case 'photo':
-        await _addPhoto();
       case 'duplicate':
         await _duplicate();
       case 'vault':
@@ -2094,7 +2100,7 @@ class _EditorPageState extends State<EditorPage>
         await widget.store.save();
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(duration: const Duration(seconds: 2),
+          SnackBar(duration: const Duration(seconds: 6), persist: false,
             content: const Text('Cópia criada com tudo desmarcado'),
             action: SnackBarAction(
               label: 'Abrir',
@@ -2392,6 +2398,25 @@ class _EditorPageState extends State<EditorPage>
     });
   }
 
+  /// Letra do corpo da nota. O campo e a medida das etiquetinhas usam a
+  /// mesma: antes a medida ignorava o espaço entre letras do tema, e em
+  /// texto comprido a etiqueta podia cair na linha errada.
+  TextStyle _bodyStyle(BuildContext context, String? family) {
+    final style = TextStyle(
+      fontFamily: family,
+      fontSize: widget.store.fontSize,
+      height: widget.store.editorLineHeight,
+      letterSpacing: .5,
+      fontWeight:
+          MediaQuery.boldTextOf(context) ? FontWeight.bold : FontWeight.w400,
+    );
+    return widget.store.roomyText
+        ? notoRoomy(style.copyWith(
+            height: math.max(1.8, widget.store.editorLineHeight),
+          ))
+        : style;
+  }
+
   /// Etiquetinhas do texto vivo do lado de cada linha da nota comum,
   /// igual à lista de tarefas. São desenhadas por cima do texto, na
   /// altura da linha de cada uma, sem entrar no texto salvo.
@@ -2399,11 +2424,7 @@ class _EditorPageState extends State<EditorPage>
     final chips = vivoLineChips(body.text, DateTime.now());
     if (chips.isEmpty) return const SizedBox.shrink();
     final lines = body.text.split('\n');
-    final style = TextStyle(
-      fontFamily: family,
-      fontSize: widget.store.fontSize,
-      height: widget.store.editorLineHeight,
-    );
+    final style = _bodyStyle(context, family);
     final scaler = MediaQuery.textScalerOf(context);
     return Positioned.fill(
       child: LayoutBuilder(
@@ -2588,7 +2609,7 @@ class _EditorPageState extends State<EditorPage>
                             readOnly ? null : _dictate,
                           ),
                           button(
-                            'Inserir',
+                            'Adicionar',
                             Icons.add_box_outlined,
                             readOnly ? null : _showInsertMenu,
                           ),
@@ -2770,29 +2791,23 @@ class _EditorPageState extends State<EditorPage>
     final typed = TextEditingController();
     String? understood;
 
-    final action = await showModalBottomSheet<String>(
-      context: context,
+    final action = await _noteSheet<String>(
       useSafeArea: true,
       isScrollControlled: true,
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setModalState) => SingleChildScrollView(
           child: Padding(
           padding: EdgeInsets.fromLTRB(
+            16,
             20,
-            14,
-            20,
+            16,
             24 + MediaQuery.viewInsetsOf(context).bottom,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Lembrete',
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 10),
+              const NotoSheetTitle('Lembrete'),
               TextField(
                 controller: typed,
                 textInputAction: TextInputAction.done,
@@ -2839,8 +2854,7 @@ class _EditorPageState extends State<EditorPage>
                     ),
                 ],
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
+              NotoListTile(
                 leading: const Icon(Icons.event_outlined),
                 title: const Text('Dia'),
                 subtitle: Text(DateFormat("EEEE, dd 'de' MMMM", 'pt_BR').format(date)),
@@ -2854,8 +2868,7 @@ class _EditorPageState extends State<EditorPage>
                   if (picked != null) setModalState(() => date = picked);
                 },
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
+              NotoListTile(
                 leading: const Icon(Icons.schedule_rounded),
                 title: const Text('Hora'),
                 subtitle: Text(time.format(context)),
@@ -2868,6 +2881,7 @@ class _EditorPageState extends State<EditorPage>
                 },
               ),
               DropdownButtonFormField<int>(
+                isExpanded: true,
                 initialValue: repeat,
                 decoration: const InputDecoration(labelText: 'Repetir'),
                 items: [
@@ -2946,8 +2960,7 @@ class _EditorPageState extends State<EditorPage>
   }
 
   void openStyleSheet() {
-    showModalBottomSheet<void>(
-      context: context,
+    _noteSheet<void>(
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => NoteAppearanceSheet(
@@ -3017,7 +3030,7 @@ class _EditorPageState extends State<EditorPage>
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(duration: const Duration(seconds: 2),
+        SnackBar(duration: const Duration(seconds: 6), persist: false,
           content: Text(message),
           action: SnackBarAction(
             label: 'Desfazer',
@@ -3057,7 +3070,7 @@ class _EditorPageState extends State<EditorPage>
     if (!persisted || !mounted) return;
     final copy = widget.store.duplicate(widget.note);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(duration: const Duration(seconds: 2),
+      SnackBar(duration: const Duration(seconds: 6), persist: false,
         content: const Text('Cópia criada'),
         action: SnackBarAction(
           label: 'Abrir',
@@ -3080,23 +3093,18 @@ class _EditorPageState extends State<EditorPage>
     var priority = widget.note.priority;
     var due = widget.note.dueAt;
     var remindBefore = false;
-    final apply = await showModalBottomSheet<bool>(
-      context: context,
+    final apply = await _noteSheet<bool>(
       useSafeArea: true,
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setModalState) => Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Prioridade e prazo',
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 12),
+              const NotoSheetTitle('Prioridade e prazo'),
               DropdownButtonFormField<int>(
+                isExpanded: true,
                 initialValue: priority,
                 decoration: const InputDecoration(labelText: 'Prioridade'),
                 items: const [
@@ -3109,8 +3117,7 @@ class _EditorPageState extends State<EditorPage>
                     setModalState(() => priority = value ?? 0),
               ),
               const SizedBox(height: 12),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
+              NotoListTile(
                 leading: const Icon(Icons.event_outlined),
                 title: const Text('Prazo'),
                 subtitle: Text(
@@ -3140,8 +3147,7 @@ class _EditorPageState extends State<EditorPage>
                       .subtract(const Duration(days: 1))
                       .add(const Duration(hours: 9))
                       .isAfter(DateTime.now()))
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
+                NotoSwitchTile(
                   title: const Text('Lembrar um dia antes, às 9h'),
                   subtitle: widget.note.reminderAt != null
                       ? const Text('Troca o lembrete que a nota já tem')
@@ -3194,8 +3200,7 @@ class _EditorPageState extends State<EditorPage>
   }
 
   Future<void> _showAttachments() async {
-    await showModalBottomSheet<void>(
-      context: context,
+    await _noteSheet<void>(
       isScrollControlled: true,
       useSafeArea: true,
       builder: (ctx) => StatefulBuilder(
@@ -3209,7 +3214,7 @@ class _EditorPageState extends State<EditorPage>
               MediaQuery.viewInsetsOf(ctx).bottom + 16,
             ),
             children: [
-              const ListTile(title: Text('Tabelas e código')),
+              const NotoSheetTitle('Tabelas e código'),
               for (final code in codeBlocks)
                 NotoCodeBlock(
                   key: ValueKey(code['id']),
@@ -3327,6 +3332,7 @@ class _EditorPageState extends State<EditorPage>
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<int>(
+                isExpanded: true,
                   initialValue: columns,
                   decoration: const InputDecoration(labelText: 'Colunas'),
                   items: List.generate(
@@ -3338,6 +3344,7 @@ class _EditorPageState extends State<EditorPage>
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<int>(
+                isExpanded: true,
                   initialValue: rows,
                   decoration: const InputDecoration(
                     labelText: 'Linhas (além do cabeçalho)',
@@ -3379,33 +3386,29 @@ class _EditorPageState extends State<EditorPage>
   }
 
   Future<void> _showExport() async {
-    final choice = await showModalBottomSheet<String>(
-      context: context,
+    final choice = await _noteSheet<String>(
       useSafeArea: true,
-      builder: (sheetContext) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 22),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
+      builder: (sheetContext) => NotoSheetBody(
+ title: 'Exportar arquivo',
+ children: [
+            NotoListTile(
               leading: const Icon(Icons.description_outlined),
               title: const Text('Exportar TXT'),
               onTap: () => Navigator.pop(sheetContext, 'txt'),
             ),
-            ListTile(
+            NotoListTile(
               leading: const Icon(Icons.picture_as_pdf_outlined),
               title: const Text('Exportar PDF'),
               subtitle: const Text('Bom para enviar ou imprimir'),
               onTap: () => Navigator.pop(sheetContext, 'pdf'),
             ),
-            ListTile(
+            NotoListTile(
               leading: const Icon(Icons.code_rounded),
               title: const Text('Exportar Markdown'),
               onTap: () => Navigator.pop(sheetContext, 'md'),
             ),
           ],
-        ),
-      ),
+),
     );
     if (choice == null) return;
     await _saveDraft();
@@ -3737,27 +3740,21 @@ class _EditorPageState extends State<EditorPage>
           item.folder.trim(),
     }.toList()..sort();
 
-    final shouldSave = await showModalBottomSheet<bool>(
-      context: context,
+    final shouldSave = await _noteSheet<bool>(
       isScrollControlled: true,
       useSafeArea: true,
       builder: (sheetContext) => Padding(
         padding: EdgeInsets.fromLTRB(
-          18,
-          8,
-          18,
+          16,
+          20,
+          16,
           MediaQuery.viewInsetsOf(sheetContext).bottom + 18,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Organizar',
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w900),
-            ),
-            const SizedBox(height: 5),
+            const NotoSheetTitle('Organizar'),
             const Text('Use / para criar subpastas. Ex.: Escola/Química.'),
             const SizedBox(height: 16),
             TextField(
@@ -3868,8 +3865,7 @@ class _EditorPageState extends State<EditorPage>
   }
 
   Future<void> _showConnections() async {
-    await showModalBottomSheet<void>(
-      context: context,
+    await _noteSheet<void>(
       isScrollControlled: true,
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setModalState) {
@@ -3899,7 +3895,7 @@ class _EditorPageState extends State<EditorPage>
             child: SizedBox(
               height: MediaQuery.sizeOf(context).height * .76,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(18, 8, 18, 22),
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 22),
                 children: [
                   Row(
                     children: [
@@ -3907,12 +3903,10 @@ class _EditorPageState extends State<EditorPage>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            const NotoSheetTitle(
                               'Conexões',
-                              style: Theme.of(context).textTheme.headlineSmall
-                                  ?.copyWith(fontWeight: FontWeight.w900),
+                              subtitle: 'Ligue notas usando [[Nome da nota]].',
                             ),
-                            const Text('Ligue notas usando [[Nome da nota]].'),
                           ],
                         ),
                       ),
@@ -3920,15 +3914,15 @@ class _EditorPageState extends State<EditorPage>
                         onPressed: candidates.isEmpty
                             ? null
                             : () async {
-                                final target = await showModalBottomSheet<Note>(
-                                  context: context,
+                                final target = await _noteSheet<Note>(
                                   builder: (pickerContext) => SafeArea(
                                     child: ListView.builder(
                                       shrinkWrap: true,
-                                      itemCount: candidates.length,
+                                      padding: const EdgeInsets.all(16),
+                itemCount: candidates.length,
                                       itemBuilder: (_, index) {
                                         final target = candidates[index];
-                                        return ListTile(
+                                        return NotoListTile(
                                           leading: const Icon(
                                             Icons.note_alt_outlined,
                                           ),
@@ -3968,15 +3962,10 @@ class _EditorPageState extends State<EditorPage>
                     ],
                   ),
                   const SizedBox(height: 22),
-                  Text(
-                    'LINKS NESTA NOTA',
-                    style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(fontWeight: FontWeight.w900),
-                  ),
+                  const SectionTitle('Links nesta nota'),
                   const SizedBox(height: 6),
                   if (outbound.isEmpty)
-                    const ListTile(
-                      contentPadding: EdgeInsets.zero,
+                    const NotoListTile(
                       leading: Icon(Icons.link_off_rounded),
                       title: Text('Nenhum link ainda'),
                       subtitle: Text(
@@ -3986,8 +3975,7 @@ class _EditorPageState extends State<EditorPage>
                   else
                     ...outbound.map((linkTitle) {
                       final target = noteByTitle(widget.store.notes, linkTitle);
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
+                      return NotoListTile(
                         leading: Icon(
                           target == null
                               ? Icons.link_off_rounded
@@ -4019,22 +4007,16 @@ class _EditorPageState extends State<EditorPage>
                       );
                     }),
                   const Divider(height: 28),
-                  Text(
-                    'NOTAS QUE APONTAM PARA ESTA',
-                    style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(fontWeight: FontWeight.w900),
-                  ),
+                  const SectionTitle('Notas que apontam para esta'),
                   const SizedBox(height: 6),
                   if (backlinks.isEmpty)
-                    const ListTile(
-                      contentPadding: EdgeInsets.zero,
+                    const NotoListTile(
                       leading: Icon(Icons.call_received_rounded),
                       title: Text('Nenhuma nota aponta para esta ainda'),
                     )
                   else
                     ...backlinks.map(
-                      (source) => ListTile(
-                        contentPadding: EdgeInsets.zero,
+                      (source) => NotoListTile(
                         leading: const Icon(Icons.call_received_rounded),
                         title: Text(
                           displayTitle(source),
@@ -4068,8 +4050,7 @@ class _EditorPageState extends State<EditorPage>
 
   Future<void> _showHistory() async {
     final history = widget.store.historyFor(widget.note);
-    await showModalBottomSheet<void>(
-      context: context,
+    await _noteSheet<void>(
       isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
         child: SizedBox(
@@ -4077,20 +4058,16 @@ class _EditorPageState extends State<EditorPage>
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 12, 10, 8),
+                padding: const EdgeInsets.fromLTRB(16, 20, 8, 0),
                 child: Row(
                   children: [
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          NotoSheetTitle(
                             'Histórico',
-                            style: Theme.of(context).textTheme.headlineSmall
-                                ?.copyWith(fontWeight: FontWeight.w900),
-                          ),
-                          Text(
-                            history.length == 1
+                            subtitle: history.length == 1
                                 ? '1 versão guardada (até 20)'
                                 : '${history.length} versões guardadas (até 20)',
                           ),
@@ -4122,12 +4099,12 @@ class _EditorPageState extends State<EditorPage>
                         ),
                       )
                     : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 18),
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
                         itemCount: history.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        separatorBuilder: (_, __) => const SizedBox.shrink(),
                         itemBuilder: (_, index) {
                           final revision = history[index];
-                          return ListTile(
+                          return NotoListTile(
                             leading: const Icon(Icons.restore_page_outlined),
                             title: Text(
                               revision.title.trim().isEmpty
@@ -4141,7 +4118,6 @@ class _EditorPageState extends State<EditorPage>
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            isThreeLine: true,
                             trailing: IconButton(
                               tooltip: 'Restaurar esta versão',
                               icon: const Icon(Icons.history_rounded),
@@ -4238,13 +4214,7 @@ class _EditorPageState extends State<EditorPage>
     // nota não tiver uma): cantos, bordas e cores da paleta. A skin do app
     // não muda — só esta tela usa outro tema, por cima do tema global.
     return Theme(
-      data: notoTheme(
-        widget.store,
-        Theme.of(context).brightness,
-        skinIndex: NotoSkin.safeIndex(
-          widget.note.skin ?? widget.store.skin,
-        ),
-      ),
+      data: _noteTheme,
       child: Builder(
         builder: (context) {
     final selectedWallpaper = noteWallpaper(widget.note);
@@ -4567,13 +4537,10 @@ class _EditorPageState extends State<EditorPage>
                                           focusedBorder: InputBorder.none,
                                           contentPadding: EdgeInsets.zero,
                                         ),
-                                            style: TextStyle(
-                                              fontFamily: bodyFamily,
-                                              fontSize: widget.store.fontSize,
-                                              height:
-                                                  widget.store.editorLineHeight,
-                                              color: fg,
-                                            ),
+                                            style: _bodyStyle(
+                                              context,
+                                              bodyFamily,
+                                            ).copyWith(color: fg),
                                           ),
                                           _vivoOverlay(context, bodyFamily),
                                         ],
@@ -4645,6 +4612,19 @@ class _EditorPageState extends State<EditorPage>
                 ],
               ),
             ),
+            // Pet do tema (4.12): fica no canto, acima da barra de edição, e
+            // faz a brincadeira dele enquanto a pessoa escreve.
+            if (widget.store.mascotEnabled && !readOnly && !focusMode)
+              Positioned(
+                right: 6,
+                bottom: 78,
+                child: NotoMascot(
+                  key: const ValueKey('noto-mascot'),
+                  skin: _noteSkin,
+                  typing: writingFx,
+                  style: widget.store.mascotStyle,
+                ),
+              ),
             // Tela estreita ou teclado aberto: o sumário flutua por cima
             // do texto, com altura limitada, sem roubar a largura da nota.
             if (summaryOpen && !focusMode && _summaryFloats(context))
@@ -4691,74 +4671,27 @@ class _MenuAction {
   final bool danger;
 }
 
-/// Linhas de lista para os menus: ícone num quadrado à esquerda e o
-/// nome ao lado, no mesmo estilo dos seletores e das outras folhas do
-/// redesign. O nome já diz o estado quando a ação liga/desliga alguma
-/// coisa (ex.: "Esconder feitas" vira "Mostrar feitas").
+/// Linhas de lista para os menus. O nome já diz o estado quando a ação
+/// liga/desliga alguma coisa (ex.: "Esconder feitas" vira "Mostrar feitas").
 class _MenuList extends StatelessWidget {
-  const _MenuList({required this.items, required this.onPick, this.skin});
+  const _MenuList({required this.items, required this.onPick});
 
   final List<_MenuAction> items;
   final ValueChanged<String> onPick;
 
-  /// Skin que desenha as linhas: a da nota aberta; sem ela, a do app.
-  final NotoSkin? skin;
-
   @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final radius = skin ?? NotoSkin.current;
-    return Column(
-      children: [
-        for (final item in items)
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: skinRadiusFor(radius, 12),
-              onTap: () => onPick(item.id),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 5,
-                  horizontal: 4,
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: item.danger
-                            ? cs.errorContainer
-                            : cs.surfaceContainerHighest,
-                        borderRadius: skinRadiusFor(radius, 12),
-                      ),
-                      child: Icon(
-                        item.icon,
-                        size: 20,
-                        color: item.danger
-                            ? cs.onErrorContainer
-                            : cs.onSurface,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        item.label,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: item.danger ? cs.error : cs.onSurface,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (final item in items)
+        NotoListTile(
+          leading: Icon(item.icon),
+          title: Text(item.label),
+          danger: item.danger,
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => onPick(item.id),
+        ),
+    ],
+  );
 }
 
 /// Folha "Aparência da nota", aberta pela paleta ao lado da barra de
@@ -4799,6 +4732,33 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
     super.dispose();
   }
 
+  /// Tema desta nota (a skin dela ou a herdada dos Ajustes), o mesmo
+  /// usado pela folha. Os seletores abertos daqui herdam este tema.
+  ThemeData get _noteTheme =>
+      noteThemeFor(widget.store, widget.note, Theme.of(context).brightness);
+
+  /// Abre um seletor com a cara desta nota, não a do app.
+  Future<T?> _noteSheet<T>({
+    required WidgetBuilder builder,
+    bool isScrollControlled = false,
+    bool useSafeArea = false,
+  }) {
+    final theme = _noteTheme;
+    return showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: isScrollControlled,
+      useSafeArea: useSafeArea,
+      backgroundColor: theme.bottomSheetTheme.modalBackgroundColor,
+      builder: (ctx) => Theme(
+        data: theme,
+        child: DefaultTextStyle(
+          style: theme.textTheme.bodyMedium!,
+          child: builder(ctx),
+        ),
+      ),
+    );
+  }
+
   /// Aplica a mudança na hora, salva e avisa o editor para ele se
   /// redesenhar (é o mesmo caminho da folha antiga).
   Future<void> _save(VoidCallback change) async {
@@ -4811,8 +4771,7 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
     final current = title
         ? (widget.note.titleFont ?? widget.note.font)
         : (widget.note.bodyFont ?? widget.note.font);
-    final selected = await showModalBottomSheet<int>(
-      context: context,
+    final selected = await _noteSheet<int>(
       isScrollControlled: true,
       builder: (_) => FontPickerSheet(
         selected: NotoAppearance.safeFontIndex(current),
@@ -4834,12 +4793,11 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
     await _save(() => widget.note.coverImage = path);
   }
 
-  /// Galeria das 33 skins do app, com a miniatura de cada uma. A escolha
+  /// Galeria das 47 skins do app, com a miniatura de cada uma. A escolha
   /// vale só para esta nota; -1 é "seguir a skin do app" (a nota volta a
   /// não ter skin própria).
   Future<void> _openSkinGallery() async {
-    final picked = await showModalBottomSheet<int>(
-      context: context,
+    final picked = await _noteSheet<int>(
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) =>
@@ -4875,8 +4833,7 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
 
   /// Papel de parede da nota: os 41 prontos + foto da galeria.
   Future<void> _openWallpaper() async {
-    await showModalBottomSheet<void>(
-      context: context,
+    await _noteSheet<void>(
       isScrollControlled: true,
       builder: (_) =>
           WallpaperSheet(store: widget.store, note: widget.note),
@@ -4910,17 +4867,8 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
     final skin = NotoSkin.skinForNote(note.skin, widget.store.skin);
     // O brilho segue a skin da nota, não o tema do app: uma skin clara
     // com o app escuro deixava o título branco no papel creme.
-    final theme = notoTheme(
-      widget.store,
-      skin.palette == null
-          ? Theme.of(context).brightness
-          : skin.palette!.dark
-          ? Brightness.dark
-          : Brightness.light,
-      skinIndex: note.skin ?? widget.store.skin,
-    );
+    final theme = _noteTheme;
     final cs = theme.colorScheme;
-    final textTheme = theme.textTheme;
     return Theme(
       data: theme,
       child: Material(
@@ -4933,26 +4881,16 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * .82,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
           children: [
-            Text(
+            const NotoSheetTitle(
               'Aparência da nota',
-              style: textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Tudo o que muda a cara desta nota — o popup herda tudo. '
-              'A skin vale só para esta nota.',
-              style: textTheme.bodyMedium?.copyWith(
-                color: cs.onSurface.withValues(alpha: .75),
-              ),
+              subtitle: 'Tudo o que muda a cara desta nota — o popup herda tudo. '
+                  'A skin vale só para esta nota.',
             ),
             const SizedBox(height: 16),
             const _SheetSectionTitle('Skin e fundo'),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
+            NotoListTile(
               leading: const Icon(Icons.palette_outlined),
               title: const Text('Skin da nota'),
               subtitle: Text(
@@ -4963,8 +4901,7 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: _openSkinGallery,
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
+            NotoListTile(
               leading: const Icon(Icons.wallpaper_outlined),
               title: const Text('Papel de parede'),
               subtitle: Text(_wallpaperName),
@@ -5024,8 +4961,7 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
             ),
             const SizedBox(height: 18),
             const _SheetSectionTitle('Texto da nota'),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
+            NotoListTile(
               leading: const Icon(Icons.title_rounded),
               title: const Text('Fonte do título'),
               subtitle: Text(
@@ -5035,10 +4971,10 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
                     )]
                     .name,
               ),
+              trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _pickFont(title: true),
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
+            NotoListTile(
               leading: const Icon(Icons.notes_rounded),
               title: const Text('Fonte do corpo'),
               subtitle: Text(
@@ -5048,6 +4984,7 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
                     )]
                     .name,
               ),
+              trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _pickFont(title: false),
             ),
             const SizedBox(height: 18),
@@ -5092,8 +5029,7 @@ class _NoteAppearanceSheetState extends State<NoteAppearanceSheet> {
               ),
               onChanged: (value) => _save(() => note.emoji = value.trim()),
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
+            NotoListTile(
               leading: const Icon(Icons.image_outlined),
               title: const Text('Capa no card'),
               subtitle: Text(
@@ -5123,13 +5059,10 @@ class _SheetSectionTitle extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Text(
-    label.toUpperCase(),
-    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900),
-  );
+  Widget build(BuildContext context) => SectionTitle(label);
 }
 
-/// Grade com as 33 skins do app (miniatura + nome). Tocar numa aplica a
+/// Grade com as 47 skins do app (miniatura + nome). Tocar numa aplica a
 /// skin só nesta nota e fecha; "Seguir a skin do app" tira a skin própria
 /// da nota (ela volta a acompanhar os Ajustes). A escolha em si é feita
 /// por quem abriu a galeria.
@@ -5147,35 +5080,24 @@ class _NoteSkinGallery extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 6),
-              child: Text(
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 20, 16, 0),
+              child: NotoSheetTitle(
                 'Skins',
-                style: Theme.of(context).textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w900),
+                subtitle: 'Cada uma com fonte, cores e cantos próprios. '
+                    'Vale só para esta nota: editor, popup e o card '
+                    'dela na tela inicial.',
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-              child: Text(
-                'As 33 skins do app, cada uma com fonte, cores e cantos '
-                'próprios. Vale só para esta nota: editor, popup e o card '
-                'dela na tela inicial.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: NotoListTile(
                 leading: const Icon(Icons.auto_awesome_outlined),
                 title: const Text('Seguir a skin do app'),
                 subtitle: const Text(
                   'A nota acompanha a skin escolhida nos Ajustes.',
                 ),
-                trailing: current == null
-                    ? const Icon(Icons.check_rounded)
-                    : null,
+                selected: current == null,
                 onTap: () => Navigator.pop(context, -1),
               ),
             ),
@@ -5230,6 +5152,14 @@ class _NoteSkinGallery extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Altura do cartão de foto para uma largura de texto e o formato da
+/// imagem (largura ÷ altura). Sem teto: a foto aparece inteira e ocupa
+/// toda a largura do texto, seja vertical ou panorâmica.
+double notoPhotoCardHeight(double width, double? ratio) {
+  if (ratio == null || !ratio.isFinite || ratio <= 0) return 200.0;
+  return width / ratio;
 }
 
 /// Cartão de uma foto no meio do texto: mostra a foto inteira, com a
@@ -5298,10 +5228,11 @@ class _InlinePhotoState extends State<_InlinePhoto> {
               ? constraints.maxWidth
               : MediaQuery.sizeOf(context).width;
           final ratio = _ratio;
-          // Sem o formato da imagem ainda: altura padrão. Depois, a
-          // altura acompanha a foto, para ela caber inteira na largura.
-          final height = exists && ratio != null
-              ? (width / ratio).clamp(120.0, 360.0)
+          // A altura acompanha o formato da foto, sem teto: a imagem
+          // ocupa a largura inteira do texto e aparece inteira, seja
+          // vertical, quadrada ou panorâmica.
+          final height = exists
+              ? notoPhotoCardHeight(width, ratio)
               : 200.0;
           return SizedBox(
             width: double.infinity,

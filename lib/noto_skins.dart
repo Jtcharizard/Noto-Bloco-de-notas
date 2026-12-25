@@ -641,6 +641,232 @@ class NotoSkin {
       ),
       preview: [Color(0xFF121214), Color(0xFFB9B9C2), Color(0xFFEDEDF0)],
     ),
+    // 4.13: temas de festa e um claro. Entram no fim para não trocar o
+    // número das skins que já estão salvas.
+    NotoSkin(
+      name: 'Natal',
+      description: 'Pinheirinho, neve e pisca-pisca',
+      radius: 1.1,
+      border: 1,
+      glow: true,
+      font: 'Bitter',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF3A0D16),
+        raised: Color(0xFF4E1621),
+        text: Color(0xFFFFF4E6),
+        muted: Color(0xFFE3B9B3),
+        line: Color(0xFF7A2C38),
+        accent: Color(0xFFFFC857),
+      ),
+      preview: [Color(0xFF3A0D16), Color(0xFFFFC857), Color(0xFFFFF4E6)],
+    ),
+    NotoSkin(
+      name: 'Festa Junina',
+      description: 'Bandeirinhas, fogueira e noite de São João',
+      radius: 1.2,
+      border: 1,
+      font: 'Baloo2',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF14213D),
+        raised: Color(0xFF1F2F54),
+        text: Color(0xFFFFF3DC),
+        muted: Color(0xFFC3C7DC),
+        line: Color(0xFF3A4E7E),
+        accent: Color(0xFFFF9F1C),
+      ),
+      preview: [Color(0xFF14213D), Color(0xFFFF9F1C), Color(0xFFFFF3DC)],
+    ),
+    NotoSkin(
+      name: 'Jardim',
+      description: 'Flores e borboletas num dia claro',
+      radius: 1.5,
+      border: 1,
+      font: 'Mulish',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFF1F8E4),
+        raised: Color(0xFFFFFFFF),
+        text: Color(0xFF2B4020),
+        muted: Color(0xFF55694A),
+        line: Color(0xFFC9DDB4),
+        accent: Color(0xFFD6336C),
+      ),
+      preview: [Color(0xFFF1F8E4), Color(0xFFD6336C), Color(0xFF2B4020)],
+    ),
+    // 4.14: mais cinco, sem festa. Também no fim, pelo mesmo motivo.
+    NotoSkin(
+      name: 'Cogumelos',
+      description: 'Bosque encantado com cogumelos que brilham',
+      radius: 1.3,
+      border: 1,
+      glow: true,
+      font: 'Dosis',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF14302E),
+        raised: Color(0xFF1D423F),
+        text: Color(0xFFEAFBF3),
+        muted: Color(0xFFA9CFC4),
+        line: Color(0xFF2F5F59),
+        accent: Color(0xFF7CF2C4),
+      ),
+      preview: [Color(0xFF14302E), Color(0xFF7CF2C4), Color(0xFFEAFBF3)],
+    ),
+    NotoSkin(
+      name: 'Savana',
+      description: 'Sol enorme, acácias e girafas ao longe',
+      radius: 0.9,
+      border: 1,
+      font: 'Kanit',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF47200F),
+        raised: Color(0xFF5E2D17),
+        text: Color(0xFFFFF0D6),
+        muted: Color(0xFFEBC09A),
+        line: Color(0xFF85492A),
+        accent: Color(0xFFFFB627),
+      ),
+      preview: [Color(0xFF47200F), Color(0xFFFFB627), Color(0xFFFFF0D6)],
+    ),
+    NotoSkin(
+      name: 'Vinil',
+      description: 'Quarto à noite, vitrola e música baixinha',
+      radius: 1.4,
+      border: 1,
+      font: 'Sora',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF2A2342),
+        raised: Color(0xFF382F57),
+        text: Color(0xFFF8EFFF),
+        muted: Color(0xFFC3B5DD),
+        line: Color(0xFF51457A),
+        accent: Color(0xFFFF9E7A),
+      ),
+      preview: [Color(0xFF2A2342), Color(0xFFFF9E7A), Color(0xFFF8EFFF)],
+    ),
+    NotoSkin(
+      name: 'Mapa do Tesouro',
+      description: 'Pergaminho, bússola e um X marcado',
+      radius: 0.5,
+      border: 1,
+      font: 'Merriweather',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFEBD8AE),
+        raised: Color(0xFFF7ECCF),
+        text: Color(0xFF3D2A14),
+        muted: Color(0xFF6B5030),
+        line: Color(0xFFC4A56F),
+        accent: Color(0xFFA93424),
+      ),
+      preview: [Color(0xFFEBD8AE), Color(0xFFA93424), Color(0xFF3D2A14)],
+    ),
+    NotoSkin(
+      name: 'Origami',
+      description: 'Papel dobrado, limpo e geométrico',
+      radius: 0.3,
+      border: 1,
+      font: 'Urbanist',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFE8EDF7),
+        raised: Color(0xFFFFFFFF),
+        text: Color(0xFF243049),
+        muted: Color(0xFF55617F),
+        line: Color(0xFFC0CAE0),
+        accent: Color(0xFFD9431E),
+      ),
+      preview: [Color(0xFFE8EDF7), Color(0xFFD9431E), Color(0xFF243049)],
+    ),
+    NotoSkin(
+      name: 'Jurássico',
+      description: 'Selva pré-histórica, vulcão e pescoços compridos',
+      radius: 1.1,
+      border: 1,
+      font: 'Ubuntu',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF1F3A2A),
+        raised: Color(0xFF2B4E38),
+        text: Color(0xFFF4F9E2),
+        muted: Color(0xFFB7CFAE),
+        line: Color(0xFF44705A),
+        accent: Color(0xFFFFA24C),
+      ),
+      preview: [Color(0xFF1F3A2A), Color(0xFFFFA24C), Color(0xFFF4F9E2)],
+    ),
+    NotoSkin(
+      name: 'Relojoaria',
+      description: 'Engrenagens de latão girando no compasso',
+      radius: 0.8,
+      border: 1,
+      font: 'RobotoSlab',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF1B2A35),
+        raised: Color(0xFF273B49),
+        text: Color(0xFFF7EEDC),
+        muted: Color(0xFFB9C3C8),
+        line: Color(0xFF41586A),
+        accent: Color(0xFFE9B95F),
+      ),
+      preview: [Color(0xFF1B2A35), Color(0xFFE9B95F), Color(0xFFF7EEDC)],
+    ),
+    NotoSkin(
+      name: 'Biblioteca',
+      description: 'Estantes antigas, velas e livros que voam',
+      radius: 0.6,
+      border: 1,
+      font: 'CrimsonPro',
+      palette: SkinPalette(
+        dark: true,
+        surface: Color(0xFF3B1B24),
+        raised: Color(0xFF502733),
+        text: Color(0xFFFBEEDC),
+        muted: Color(0xFFD9B7AE),
+        line: Color(0xFF75414D),
+        accent: Color(0xFFEFC66A),
+      ),
+      preview: [Color(0xFF3B1B24), Color(0xFFEFC66A), Color(0xFFFBEEDC)],
+    ),
+    NotoSkin(
+      name: 'Trem',
+      description: 'Viaduto nas montanhas e fumaça no céu da manhã',
+      radius: 0.7,
+      border: 1,
+      font: 'Oswald',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFDCEDF2),
+        raised: Color(0xFFFFFFFF),
+        text: Color(0xFF1C333F),
+        muted: Color(0xFF4C6673),
+        line: Color(0xFFAECAD4),
+        accent: Color(0xFFC22F2A),
+      ),
+      preview: [Color(0xFFDCEDF2), Color(0xFFC22F2A), Color(0xFF1C333F)],
+    ),
+    NotoSkin(
+      name: 'Zen',
+      description: 'Areia penteada, pedras, bambu e carpas',
+      radius: 1.2,
+      border: 1,
+      font: 'Lexend',
+      palette: SkinPalette(
+        dark: false,
+        surface: Color(0xFFEFEBDD),
+        raised: Color(0xFFFBF9F1),
+        text: Color(0xFF2C382C),
+        muted: Color(0xFF5B6857),
+        line: Color(0xFFCFCBB6),
+        accent: Color(0xFF3E6B39),
+      ),
+      preview: [Color(0xFFEFEBDD), Color(0xFF3E6B39), Color(0xFF2C382C)],
+    ),
   ];
 
   static int safeIndex(int index) =>
@@ -728,6 +954,32 @@ class NotoSkin {
         return const SkinBackground(SkinScene.swamp, 14.0);
       case 'Balões':
         return const SkinBackground(SkinScene.balloons, 24.0);
+      case 'Natal':
+        return const SkinBackground(SkinScene.christmas, 14.0);
+      case 'Festa Junina':
+        return const SkinBackground(SkinScene.juneFest, 10.0);
+      case 'Jardim':
+        return const SkinBackground(SkinScene.garden, 16.0);
+      case 'Cogumelos':
+        return const SkinBackground(SkinScene.mushrooms, 14.0);
+      case 'Savana':
+        return const SkinBackground(SkinScene.savanna, 18.0);
+      case 'Vinil':
+        return const SkinBackground(SkinScene.vinyl, 12.0);
+      case 'Mapa do Tesouro':
+        return const SkinBackground(SkinScene.treasure, 16.0);
+      case 'Origami':
+        return const SkinBackground(SkinScene.origami, 18.0);
+      case 'Jurássico':
+        return const SkinBackground(SkinScene.jurassic, 18.0);
+      case 'Relojoaria':
+        return const SkinBackground(SkinScene.clockwork, 16.0);
+      case 'Biblioteca':
+        return const SkinBackground(SkinScene.library, 14.0);
+      case 'Trem':
+        return const SkinBackground(SkinScene.train, 16.0);
+      case 'Zen':
+        return const SkinBackground(SkinScene.zen, 18.0);
       // Sem cena: fundo liso, só a cor do tema.
       case 'Neutra':
         return const SkinBackground(SkinScene.none, 10.0);
@@ -786,6 +1038,19 @@ enum SkinScene {
   beach,
   swamp,
   balloons,
+  christmas,
+  juneFest,
+  garden,
+  mushrooms,
+  savanna,
+  vinyl,
+  treasure,
+  origami,
+  jurassic,
+  clockwork,
+  library,
+  train,
+  zen,
 }
 
 class SkinPalette {
@@ -885,6 +1150,8 @@ class SkinPreview extends StatelessWidget {
         children: [
           Text(
             'Aa',
+            // Amostra de tamanho fixo: não cresce com a letra do sistema.
+            textScaler: TextScaler.noScaling,
             style: TextStyle(
               fontFamily: skin.font,
               color: ink,

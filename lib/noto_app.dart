@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'noto_extras.dart';
 import 'noto_home.dart';
+import 'noto_opening.dart';
 import 'noto_store.dart';
 import 'noto_theme.dart';
 import 'noto_tutorial.dart';
@@ -87,6 +89,17 @@ class _NotoAppState extends State<NotoApp> with WidgetsBindingObserver {
     }
   }
 
+  MediaQueryData _accessible(MediaQueryData data) {
+    NotoHaptics.on = store.haptics;
+    final scale = AppStore.uiTextScales[store.uiTextSize];
+    return data.copyWith(
+      textScaler: scale == 1 ? null : _BoostTextScaler(data.textScaler, scale),
+      boldText: data.boldText || store.boldText,
+      highContrast: data.highContrast || store.highContrast,
+      disableAnimations: data.disableAnimations || store.reduceMotion,
+    );
+  }
+
   void _leaveVault() {
     notoNavigatorKey.currentState?.popUntil((route) => route.isFirst);
     store.releaseVaultLock();
@@ -100,19 +113,30 @@ class _NotoAppState extends State<NotoApp> with WidgetsBindingObserver {
       title: 'Noto',
       navigatorKey: notoNavigatorKey,
       builder: (context, child) => MediaQuery(
-        // Acessibilidade: "Letras maiores" aumenta o texto do app inteiro
-        // sem perder o tamanho que a pessoa já escolheu no sistema.
-        data: store.largeText
-            ? MediaQuery.of(context).copyWith(
-                textScaler: _BoostTextScaler(
-                  MediaQuery.textScalerOf(context),
-                  1.15,
-                ),
-              )
-            : MediaQuery.of(context),
+        // Acessibilidade: os ajustes do Noto somam com os do Android, nunca
+        // desligam o que a pessoa já escolheu no sistema.
+        data: _accessible(MediaQuery.of(context)),
         child: Stack(
         children: [
-          NotoSafeFrame(child: child ?? const SizedBox()),
+          // A barra de navegação do Android acompanha a cor da skin.
+          Builder(
+            builder: (context) {
+              final theme = Theme.of(context);
+              final light = theme.brightness == Brightness.dark
+                  ? Brightness.light
+                  : Brightness.dark;
+              return AnnotatedRegion<SystemUiOverlayStyle>(
+                value: SystemUiOverlayStyle(
+                  statusBarColor: Colors.transparent,
+                  statusBarIconBrightness: light,
+                  statusBarBrightness: theme.brightness,
+                  systemNavigationBarColor: theme.colorScheme.surface,
+                  systemNavigationBarIconBrightness: light,
+                ),
+                child: NotoSafeFrame(child: child ?? const SizedBox()),
+              );
+            },
+          ),
           if (store.vaultLockRequested && store.vaultScreensOpen > 0)
             Positioned.fill(
               // Overlay próprio: o campo de senha precisa de um para funcionar
@@ -151,9 +175,12 @@ class _NotoAppState extends State<NotoApp> with WidgetsBindingObserver {
               ),
             )
           : store.onboardingDone
-          ? GlobalWallpaper(
+          ? NotoOpening(
               store: store,
-              child: HomeShell(store: store),
+              child: GlobalWallpaper(
+                store: store,
+                child: HomeShell(store: store),
+              ),
             )
           : TutorialPage(
               onName: (value) => store.userName = value,
@@ -174,6 +201,15 @@ class _BoostTextScaler extends TextScaler {
 
   @override
   double scale(double fontSize) => base.scale(fontSize) * factor;
+
+  // Iguais quando a conta é a mesma: sem isso, o app inteiro se refazia a
+  // cada atualização, mesmo sem mudar o tamanho.
+  @override
+  bool operator ==(Object other) =>
+      other is _BoostTextScaler && other.base == base && other.factor == factor;
+
+  @override
+  int get hashCode => Object.hash(base, factor);
 
   @override
   double get textScaleFactor => base.textScaleFactor * factor;

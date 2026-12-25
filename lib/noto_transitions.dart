@@ -1,0 +1,1255 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import 'noto_skins.dart';
+import 'noto_tiles.dart';
+
+/// Transições de tela dos temas (4.13): cada skin abre as telas do seu
+/// jeito (onda no Oceano, pixels na Pixelada, virar a página no Caderno).
+/// A tela nova aparece dentro de uma forma que cresce até cobrir tudo; ao
+/// voltar, a forma encolhe. É só recorte e contorno, sem filtro pesado.
+
+/// Forma que já apareceu no momento [t] (0 = nada, 1 = tela inteira).
+typedef RevealShape = Path Function(Size s, double t);
+
+class NotoReveal {
+  const NotoReveal(
+    this.shape, {
+    this.edge = 3,
+    this.front,
+    this.milliseconds = 480,
+  });
+
+  final RevealShape shape;
+
+  /// Espessura do contorno na cor de destaque (0 = sem contorno).
+  final double edge;
+
+  /// Desenho por cima das duas telas (as folhas do Outono, por exemplo).
+  final void Function(Canvas canvas, Size s, double t)? front;
+
+  /// Duração da ida; a volta leva dois terços disso.
+  final int milliseconds;
+}
+
+/// Transição da skin. Sem forma própria (Neutra), a tela só esmaece.
+NotoReveal? revealFor(NotoSkin skin) => notoReveals[skin.name];
+
+const notoReveals = <String, NotoReveal>{
+  'Padrão': NotoReveal(_iris),
+  'Pixelada': NotoReveal(_pixels, edge: 0),
+  'Game Boy': NotoReveal(_scanlines, edge: 0),
+  'Terminal': NotoReveal(_crt),
+  'Neon': NotoReveal(_tubes, edge: 2.5),
+  'Brutalista': NotoReveal(_slabs, edge: 6),
+  'Caderno': NotoReveal(_pageTurn, edge: 2),
+  'Bolha': NotoReveal(_bubbles, edge: 2),
+  'Oceano': NotoReveal(_tide, edge: 5),
+  'Pôr do Sol': NotoReveal(_sunrise, edge: 5),
+  'Floresta': NotoReveal(_pines),
+  'Espaço': NotoReveal(_warp, edge: 2),
+  'Noite Estrelada': NotoReveal(_star),
+  'Meia-noite': NotoReveal(_moon),
+  'Chiclete': NotoReveal(_gum, edge: 6),
+  'Código': NotoReveal(_typedLines, edge: 0),
+  'Lavanda': NotoReveal(_sprigs, edge: 2),
+  'Café': NotoReveal(_pour, edge: 4),
+  'Menta': NotoReveal(_leaf),
+  'Cidade': NotoReveal(_skyline, edge: 2),
+  'Gelo': NotoReveal(_crystal, edge: 2.5),
+  'Grafite': NotoReveal(_hatch, edge: 1.5),
+  'Limão': NotoReveal(_slices),
+  'Vulcão': NotoReveal(_eruption, edge: 5),
+  'Aurora Boreal': NotoReveal(_curtain, edge: 4),
+  'Deserto': NotoReveal(_dune, edge: 4),
+  'Sakura': NotoReveal(_blossom),
+  'Chuva': NotoReveal(_drops, edge: 2),
+  'Inverno': NotoReveal(_snowPile, edge: 4),
+  'Outono': NotoReveal(_leafCover,
+      edge: 0, front: _paintLeaves, milliseconds: 820),
+  'Praia': NotoReveal(_shore, edge: 6),
+  'Pântano': NotoReveal(_lilyPads, edge: 0),
+  'Balões': NotoReveal(_balloon),
+  'Natal': NotoReveal(_gift, edge: 5),
+  'Festa Junina': NotoReveal(_pennants, edge: 0),
+  'Jardim': NotoReveal(_butterfly),
+  'Cogumelos': NotoReveal(_sprouts, edge: 0),
+  'Savana': NotoReveal(_patches, edge: 0),
+  'Vinil': NotoReveal(_grooves, edge: 1.5),
+  'Mapa do Tesouro':
+      NotoReveal(_scroll, edge: 0, front: _paintRollers, milliseconds: 560),
+  'Origami': NotoReveal(_unfold, edge: 0),
+  'Jurássico': NotoReveal(_claws, edge: 0),
+  'Relojoaria':
+      NotoReveal(_clockHand, edge: 0, front: _paintHand, milliseconds: 620),
+  'Biblioteca': NotoReveal(_shelves, edge: 0),
+  'Trem':
+      NotoReveal(_trains, edge: 0, front: _paintTrains, milliseconds: 760),
+  'Zen': NotoReveal(_enso, edge: 0, milliseconds: 620),
+};
+
+const _tau = math.pi * 2;
+
+/// Sorteio fixo do item [i], entre 0 e 1.
+double _rnd(int i, [int salt = 0]) {
+  final v = math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
+  return v - v.floorToDouble();
+}
+
+/// Progresso de um item que começa em [from] e leva [span] do tempo.
+double _part(double t, double from, double span) =>
+    ((t - from) / span).clamp(0.0, 1.0);
+
+double _diag(Size s) => math.sqrt(s.width * s.width + s.height * s.height);
+
+/// Polígono em volta de [c]: [radius] recebe o ângulo, de 0 a 1.
+Path _around(Offset c, int points, double Function(double k) radius,
+    {double turn = 0}) {
+  final p = Path();
+  for (var i = 0; i < points; i++) {
+    final k = i / points;
+    final v = turn + k * _tau - math.pi / 2;
+    final r = radius(k);
+    final x = c.dx + math.cos(v) * r, y = c.dy + math.sin(v) * r;
+    i == 0 ? p.moveTo(x, y) : p.lineTo(x, y);
+  }
+  return p..close();
+}
+
+/// Tudo abaixo da linha [y], que recebe a posição de 0 a 1 na largura.
+Path _below(Size s, double Function(double k) y, {int steps = 40}) {
+  final p = Path()
+    ..moveTo(-20, s.height + 60)
+    ..lineTo(-20, y(0));
+  for (var i = 0; i <= steps; i++) {
+    p.lineTo(s.width * i / steps, y(i / steps));
+  }
+  return p
+    ..lineTo(s.width + 20, y(1))
+    ..lineTo(s.width + 20, s.height + 60)
+    ..close();
+}
+
+/// Tudo à esquerda da linha [x], que recebe a posição de 0 a 1 na altura.
+Path _leftOf(Size s, double Function(double k) x, {int steps = 50}) {
+  final p = Path()
+    ..moveTo(-60, -20)
+    ..lineTo(x(0), -20);
+  for (var i = 0; i <= steps; i++) {
+    p.lineTo(x(i / steps), s.height * i / steps);
+  }
+  return p
+    ..lineTo(x(1), s.height + 20)
+    ..lineTo(-60, s.height + 20)
+    ..close();
+}
+
+/// Padrão: círculo que nasce no botão +.
+Path _iris(Size s, double t) => Path()
+  ..addOval(Rect.fromCircle(
+    center: Offset(s.width / 2, s.height * (.94 - .3 * t)),
+    radius: _diag(s) * t,
+  ));
+
+/// Pixelada: quadradinhos aparecendo fora de ordem.
+Path _pixels(Size s, double t) {
+  final p = Path();
+  const cols = 9;
+  final cell = s.width / cols;
+  final rows = (s.height / cell).ceil();
+  for (var i = 0; i < cols * rows; i++) {
+    final k = _part(t, _rnd(i) * .72, .24);
+    if (k <= 0) continue;
+    // Cresce em três passos, sem suavizar: é pixel.
+    final side = cell * (k * 3).ceil() / 3 + .6;
+    p.addRect(Rect.fromCenter(
+      center: Offset((i % cols + .5) * cell, (i ~/ cols + .5) * cell),
+      width: side,
+      height: side,
+    ));
+  }
+  return p;
+}
+
+/// Game Boy: linhas da tela entrando, uma de cada lado.
+Path _scanlines(Size s, double t) {
+  final p = Path();
+  const rows = 26;
+  final h = s.height / rows;
+  for (var i = 0; i < rows; i++) {
+    // Oito passos, como a tela antiga.
+    final k = (_part(t, i / rows * .45, .5) * 8).ceil() / 8;
+    final w = s.width * k;
+    p.addRect(Rect.fromLTWH(i.isEven ? 0 : s.width - w, i * h, w, h + .6));
+  }
+  return p;
+}
+
+/// Terminal: monitor de tubo ligando.
+Path _crt(Size s, double t) {
+  final w = s.width * Curves.easeOut.transform(_part(t, 0, .4));
+  final h = 5 + (s.height - 5) * _part(t, .38, .6);
+  return Path()
+    ..addRect(Rect.fromCenter(
+        center: s.center(Offset.zero), width: w, height: t == 0 ? 0 : h));
+}
+
+/// Neon: tubos que acendem do meio para os lados.
+Path _tubes(Size s, double t) {
+  final p = Path();
+  const n = 7;
+  final w = s.width / n;
+  for (var i = 0; i < n; i++) {
+    final k = _part(t, (i - n ~/ 2).abs() * .12, .62);
+    final side = (w + 14) * k;
+    p.addRRect(RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset((i + .5) * w, s.height / 2),
+        width: side,
+        height: (s.height + 60) * (.25 + .75 * k) * (k > 0 ? 1 : 0),
+      ),
+      Radius.circular(12 * (1 - k)),
+    ));
+  }
+  return p;
+}
+
+/// Brutalista: quatro blocos que batem, um de cada lado.
+Path _slabs(Size s, double t) {
+  final p = Path();
+  final h = s.height / 4;
+  for (var i = 0; i < 4; i++) {
+    final k = Curves.easeInExpo.transform(_part(t, i * .18, .36));
+    final w = s.width * k;
+    p.addRect(Rect.fromLTWH(i.isEven ? 0 : s.width - w, i * h, w, h + .6));
+  }
+  return p;
+}
+
+/// Caderno: a folha vira a partir do canto de baixo.
+Path _pageTurn(Size s, double t) {
+  final reach = (s.width + s.height) * 1.12 * t;
+  // Curva da folha dobrando no meio da diagonal.
+  final bend = math.sin(t * math.pi) * s.width * .22;
+  final a = Offset(s.width, s.height - reach);
+  final b = Offset(s.width - reach, s.height);
+  final mid = Offset((a.dx + b.dx) / 2 + bend, (a.dy + b.dy) / 2 + bend);
+  return Path()
+    ..moveTo(s.width, s.height)
+    ..lineTo(a.dx, a.dy)
+    ..quadraticBezierTo(mid.dx, mid.dy, b.dx, b.dy)
+    ..close();
+}
+
+/// Bolha: bolhas crescendo até se juntarem.
+Path _bubbles(Size s, double t) {
+  final p = Path();
+  for (var i = 0; i < 15; i++) {
+    final k = _part(t, _rnd(i, 3) * .35, .65);
+    if (k <= 0) continue;
+    p.addOval(Rect.fromCircle(
+      center: Offset(
+        s.width * ((i % 3) + .2 + .6 * _rnd(i, 1)) / 3,
+        s.height * ((i ~/ 3) + .2 + .6 * _rnd(i, 2)) / 5,
+      ),
+      radius: s.longestSide * .34 * k,
+    ));
+  }
+  return p;
+}
+
+/// Oceano: a maré sobe com a onda na frente.
+Path _tide(Size s, double t) => _below(
+      s,
+      (k) =>
+          s.height * 1.08 -
+          s.height * 1.2 * t +
+          math.sin(k * _tau * 1.5 + t * 9) * 22 +
+          math.sin(k * _tau * 3 - t * 6) * 8,
+    );
+
+/// Pôr do Sol: o sol nasce atrás do horizonte.
+Path _sunrise(Size s, double t) => Path()
+  ..addOval(Rect.fromCircle(
+    center: Offset(s.width / 2, s.height * (1.12 - .62 * t)),
+    radius: s.width * .18 * (t * 4).clamp(0.0, 1.0) +
+        _diag(s) * .56 * t * t,
+  ));
+
+/// Floresta: pinheiros crescendo de baixo para cima.
+Path _pines(Size s, double t) => _below(
+      s,
+      (k) {
+        final saw = (k * 7) % 1;
+        final peak = 1 - (saw - .5).abs() * 2;
+        final tall = 70 + 60 * _rnd((k * 7).floor(), 4);
+        return s.height * 1.02 + 60 - (s.height * 1.2 + 60) * t - peak * tall * (t * 5).clamp(0, 1);
+      },
+      steps: 70,
+    );
+
+/// Espaço: salto na velocidade da luz.
+Path _warp(Size s, double t) => _around(
+      s.center(Offset.zero),
+      48,
+      (k) {
+        final ray = (k * 48).round().isEven ? 1.0 : .45;
+        final far = .6 + .8 * _rnd((k * 48).round(), 5);
+        return _diag(s) * (1.35 * t * t + ray * far * .55 * t * (1 - t) * 2);
+      },
+    );
+
+/// Noite Estrelada: uma estrela de quatro pontas gira e toma a tela.
+Path _star(Size s, double t) => _around(
+      s.center(Offset.zero),
+      8,
+      (k) => _diag(s) * t * ((k * 8).round().isEven ? 1.9 : .3 + .7 * t),
+      turn: (1 - t) * 1.2,
+    );
+
+/// Meia-noite: a lua cresce de minguante a cheia.
+Path _moon(Size s, double t) {
+  final c = Offset(s.width * (.7 - .2 * t), s.height * (.3 + .2 * t));
+  final r = _diag(s) * .72 * t;
+  final full = Path()..addOval(Rect.fromCircle(center: c, radius: r));
+  if (t > .92 || t == 0) return full;
+  final bite = Path()
+    ..addOval(Rect.fromCircle(
+      center: c.translate(-r * (.45 + 1.7 * t), -r * .15),
+      radius: r * .95,
+    ));
+  return Path.combine(PathOperation.difference, full, bite);
+}
+
+/// Chiclete: a bola incha molenga.
+Path _gum(Size s, double t) => _around(
+      Offset(s.width / 2, s.height * .55),
+      60,
+      (k) =>
+          _diag(s) * .68 * t *
+          (1 + .13 * (1 - t) * math.sin(k * _tau * 5 + t * 10)),
+    );
+
+/// Código: linhas sendo digitadas, com recuo.
+Path _typedLines(Size s, double t) {
+  final p = Path();
+  const rows = 20;
+  final h = s.height / rows;
+  for (var i = 0; i < rows; i++) {
+    final k = _part(t, i / rows * .6, .38);
+    if (k <= 0) continue;
+    // O recuo some no fim, para a linha fechar inteira.
+    final indent = s.width * const [0, .08, .16, .08][i % 4] * (1 - k);
+    p.addRect(Rect.fromLTWH(indent, i * h, (s.width - indent) * k, h + .6));
+  }
+  return p;
+}
+
+/// Lavanda: o campo floresce, florzinha por florzinha.
+Path _sprigs(Size s, double t) {
+  final p = Path();
+  const cols = 5, rows = 9;
+  final w = s.width / cols, h = s.height / rows;
+  for (var i = 0; i < cols * rows; i++) {
+    final row = i ~/ cols;
+    final k = _part(t, (rows - row) / rows * .5 + _rnd(i, 6) * .1, .38);
+    if (k <= 0) continue;
+    p.addOval(Rect.fromCenter(
+      center: Offset((i % cols + .5) * w, (row + .5) * h),
+      width: w * 1.6 * k,
+      height: h * 1.75 * k,
+    ));
+  }
+  return p;
+}
+
+/// Café: o fio cai e a xícara enche.
+Path _pour(Size s, double t) {
+  final fall = _part(t, 0, .3);
+  final level = _part(t, .24, .76);
+  final p = _below(
+    s,
+    (k) =>
+        s.height * 1.04 -
+        s.height * 1.14 * level +
+        math.sin(k * _tau * 2 + t * 14) * 9 * (1 - level),
+  );
+  final w = s.width * (.09 + .05 * math.sin(t * 20).abs());
+  p.addRect(Rect.fromLTWH(
+      s.width / 2 - w / 2, -4, w, (s.height + 8) * fall));
+  return p;
+}
+
+/// Menta: uma folha se abre.
+Path _leaf(Size s, double t) {
+  final l = _diag(s) * 1.75 * t;
+  final w = l * (.42 + .4 * t);
+  final m = Matrix4.identity()
+    ..translateByDouble(s.width / 2, s.height / 2, 0, 1)
+    ..rotateZ(-.9 + .5 * t);
+  return (Path()
+        ..moveTo(-l / 2, 0)
+        ..quadraticBezierTo(0, -w, l / 2, 0)
+        ..quadraticBezierTo(0, w, -l / 2, 0)
+        ..close())
+      .transform(m.storage);
+}
+
+/// Cidade: os prédios sobem até tampar o céu.
+Path _skyline(Size s, double t) {
+  final p = Path();
+  const n = 8;
+  final w = s.width / n;
+  for (var i = 0; i < n; i++) {
+    final k = Curves.easeOutCubic.transform(_part(t, _rnd(i, 7) * .38, .6));
+    final h = s.height * 1.01 * k;
+    p.addRect(Rect.fromLTWH(i * w, s.height - h, w + .6, h));
+  }
+  return p;
+}
+
+/// Gelo: um cristal de seis pontas congela a tela.
+Path _crystal(Size s, double t) {
+  final p = Path();
+  final c = s.center(Offset.zero);
+  p.addPath(_around(c, 6, (_) => _diag(s) * .66 * t), Offset.zero);
+  for (var i = 0; i < 6; i++) {
+    final v = i * _tau / 6 + .52;
+    final far = _diag(s) * .5 * (t * 1.5).clamp(0.0, 1.0);
+    p.addPath(
+      _around(
+        c + Offset(math.cos(v), math.sin(v)) * far,
+        6,
+        (_) => s.width * .5 * t,
+        turn: .3 * i,
+      ),
+      Offset.zero,
+    );
+  }
+  return p;
+}
+
+/// Grafite: hachura de lápis engrossando.
+Path _hatch(Size s, double t) {
+  final p = Path();
+  const n = 13;
+  final span = s.width + s.height;
+  final gap = span / n;
+  for (var i = 0; i < n; i++) {
+    final draw = _part(t, i / n * .35, .4);
+    final thick = gap * 1.02 * (.12 + .88 * _part(t, .35 + i / n * .2, .42));
+    if (draw <= 0) continue;
+    final x = i * gap + (gap - thick) / 2;
+    final h = s.height * draw;
+    // Faixa inclinada: desce indo para a esquerda.
+    p.addPolygon([
+      Offset(x, 0),
+      Offset(x + thick, 0),
+      Offset(x + thick - h, h),
+      Offset(x - h, h),
+    ], true);
+  }
+  return p;
+}
+
+/// Limão: os gomos se abrem.
+Path _slices(Size s, double t) {
+  final p = Path();
+  final c = s.center(Offset.zero);
+  final r = _diag(s) * .8;
+  for (var i = 0; i < 8; i++) {
+    final from = i * _tau / 8 + t * .4;
+    final sweep = _tau / 8 * math.min(1.004, t * 1.04);
+    p
+      ..moveTo(c.dx, c.dy)
+      ..arcTo(Rect.fromCircle(center: c, radius: r * (t * 2.2).clamp(0, 1)),
+          from, math.max(sweep, .001), false)
+      ..close();
+  }
+  return p;
+}
+
+/// Vulcão: a lava jorra do meio e escorre para os lados.
+Path _eruption(Size s, double t) => _below(
+      s,
+      (k) {
+        final side = (k - .5).abs() * 2;
+        final jet = math.exp(-side * side * (9 - 8 * t));
+        final rough = math.sin(k * 34) * 12 + math.sin(k * 61 + 2) * 7;
+        return s.height * 1.03 -
+            s.height * (1.1 * t * t + jet * 1.1 * t * (1 - t) * 1.9) +
+            rough * (1 - t);
+      },
+      steps: 60,
+    );
+
+/// Aurora Boreal: a cortina de luz desce ondulando.
+Path _curtain(Size s, double t) {
+  final p = Path()..moveTo(-20, -60);
+  for (var i = -2; i <= 42; i++) {
+    final k = i / 40;
+    p.lineTo(
+      s.width * k,
+      -s.height * .16 +
+          s.height * 1.34 * t +
+          math.sin(k * _tau * 1.2 + t * 5) * s.height * .1 * (1 - t) +
+          math.sin(k * _tau * 2.7 - t * 4) * s.height * .04,
+    );
+  }
+  return p
+    ..lineTo(s.width + 20, -60)
+    ..close();
+}
+
+/// Deserto: a duna avança com o vento.
+Path _dune(Size s, double t) => _leftOf(
+      s,
+      (k) =>
+          -s.width * .55 +
+          s.width * 1.62 * t +
+          s.width * .5 * k * (1 - t * .5) +
+          math.sin(k * _tau * .9 + .6) * s.width * .1 * (1 - t),
+    );
+
+/// Sakura: a flor de cinco pétalas abre girando.
+Path _blossom(Size s, double t) => _around(
+      s.center(Offset.zero),
+      100,
+      (k) {
+        final petal = math.cos((k * 5 % 1 - .5) * math.pi).abs();
+        final notch = (k * 5 % 1 - .5).abs() < .06 ? .9 : 1.0;
+        return _diag(s) * t * (.25 + .5 * t + .55 * math.sqrt(petal) * notch);
+      },
+      turn: (1 - t) * .9,
+    );
+
+/// Chuva: pingos escorrem em colunas.
+Path _drops(Size s, double t) {
+  final p = Path();
+  const n = 12;
+  final w = s.width / n;
+  for (var i = 0; i < n; i++) {
+    final k = Curves.easeIn.transform(_part(t, _rnd(i, 8) * .4, .58));
+    if (k <= 0) continue;
+    final h = (s.height + w * 2) * k;
+    p.addRRect(RRect.fromRectAndCorners(
+      Rect.fromLTWH(i * w, -w, w + .8, h),
+      bottomLeft: Radius.circular(w / 2),
+      bottomRight: Radius.circular(w / 2),
+    ));
+  }
+  return p;
+}
+
+/// Inverno: a neve acumula em montinhos.
+Path _snowPile(Size s, double t) => _below(
+      s,
+      (k) {
+        final bump = math.sin((k * 5 % 1) * math.pi);
+        final tall = 26 + 26 * _rnd((k * 5).floor(), 9);
+        return s.height * 1.02 -
+            s.height * 1.08 * t -
+            bump * tall * (t * 4).clamp(0, 1);
+      },
+      steps: 60,
+    );
+
+/// Outono: as folhas chegam no vento, lotam a tela e vão embora.
+Path _leafCover(Size s, double t) {
+  // A tela troca escondida atrás das folhas, quando elas cobrem tudo.
+  if (t >= .54) return Path()..addRect(Offset.zero & s);
+  if (t <= .3) return Path();
+  final p = Path();
+  final grow = _part(t, .3, .24);
+  for (final leaf in _leaves(s, t)) {
+    if (leaf.inside) p.addPath(_leafPath(leaf, .3 + .6 * grow), Offset.zero);
+  }
+  return p;
+}
+
+typedef _Leaf = ({Offset at, double turn, double size, int i, bool inside});
+
+const _leafCols = 5, _leafRows = 9;
+
+/// Onde está cada folha no momento [t]. Entram de um lado, pousam em
+/// cima umas das outras e saem voando pelo outro.
+Iterable<_Leaf> _leaves(Size s, double t) sync* {
+  final w = s.width / _leafCols, h = s.height / _leafRows;
+  for (var i = 0; i < _leafCols * _leafRows; i++) {
+    // Fora de ordem, para a pilha não formar fileiras.
+    final slot = (i * 17) % (_leafCols * _leafRows);
+    final col = slot % _leafCols, row = slot ~/ _leafCols;
+    final order = (col / _leafCols + (1 - row / _leafRows)) / 2;
+    final into = Curves.easeOutCubic
+        .transform(_part(t, order * .16 + _rnd(i, 10) * .06, .28));
+    final away = Curves.easeInCubic
+        .transform(_part(t, .54 + order * .1 + _rnd(i, 11) * .06, .28));
+    final drift = -(1 - into) + away;
+    yield (
+      at: Offset(
+        (col + .5 + (_rnd(i, 12) - .5) * .4) * w + drift * s.width * 1.5,
+        (row + .5 + (_rnd(i, 13) - .5) * .4) * h -
+            drift.abs() * s.height * (.12 + .3 * _rnd(i, 14)) +
+            math.sin(drift * 5 + i) * 26 * drift.abs(),
+      ),
+      turn: _rnd(i, 15) * _tau + drift * (2 + 3 * _rnd(i, 16)),
+      size: math.max(w * 1.55, h * 1.3) * (.95 + .3 * _rnd(i, 17)),
+      i: i,
+      inside: into > .97 && away == 0,
+    );
+  }
+}
+
+/// Folha de cinco pontas com cabinho.
+Path _leafPath(_Leaf leaf, [double scale = 1]) {
+  const outline = [
+    (0.0, -1.0), (.17, -.62), (.42, -.70), (.40, -.36), (.92, -.38), //
+    (.70, -.06), (.86, .16), (.44, .26), (.50, .54), (.10, .44), (.05, .95),
+  ];
+  final cos = math.cos(leaf.turn), sin = math.sin(leaf.turn);
+  Offset at(double x, double y) =>
+      leaf.at +
+      Offset(x * cos - y * sin, x * sin + y * cos) * leaf.size * scale;
+  final p = Path()..moveTo(at(0, -1).dx, at(0, -1).dy);
+  for (final (x, y) in outline.skip(1)) {
+    p.lineTo(at(x, y).dx, at(x, y).dy);
+  }
+  for (final (x, y) in outline.reversed.take(outline.length - 1)) {
+    p.lineTo(at(-x, y).dx, at(-x, y).dy);
+  }
+  return p..close();
+}
+
+void _paintLeaves(Canvas canvas, Size s, double t) {
+  if (t <= 0 || t >= 1) return;
+  const colors = [
+    Color(0xFFD9480F), Color(0xFFF08C00), Color(0xFFB5341A), //
+    Color(0xFFE8A33D), Color(0xFF9C4A1A), Color(0xFFF2B84B),
+  ];
+  for (final leaf in _leaves(s, t)) {
+    final reach = leaf.size * 1.1;
+    if (leaf.at.dx < -reach || leaf.at.dx > s.width + reach) continue;
+    final color = colors[leaf.i % colors.length];
+    final path = _leafPath(leaf);
+    canvas.drawPath(path, Paint()..color = color);
+    // Contorno e nervuras num tom mais escuro da própria folha.
+    final dark = Paint()
+      ..color = Color.lerp(color, const Color(0xFF3B1505), .42)!
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(path, dark);
+    final cos = math.cos(leaf.turn), sin = math.sin(leaf.turn);
+    Offset at(double x, double y) =>
+        leaf.at + Offset(x * cos - y * sin, x * sin + y * cos) * leaf.size;
+    canvas.drawLine(at(0, .9), at(0, -.72), dark);
+    for (final side in [-1.0, 1.0]) {
+      canvas.drawLine(at(0, .22), at(side * .62, -.2), dark);
+      canvas.drawLine(at(0, -.1), at(side * .3, -.48), dark);
+    }
+  }
+}
+
+/// Cogumelos: brotam do chão e os chapéus se juntam.
+Path _sprouts(Size s, double t) {
+  final p = Path();
+  void join(Path piece) => p.addPath(piece, Offset.zero);
+  const n = 9;
+  for (var i = 0; i < n; i++) {
+    final k = Curves.easeOut.transform(_part(t, _rnd(i, 18) * .3, .68));
+    if (k <= 0) continue;
+    final x = s.width * ((i * 4 % n) + .5) / n;
+    // Os de trás sobem mais alto, para fechar o topo da tela.
+    final top = s.height * (1.04 - k * (.5 + .16 * (i % 4)) * 1.12);
+    final r = s.width * (.1 + .4 * k * k) + s.height * .12 * k * k;
+    join(Path()
+      ..addRect(Rect.fromLTRB(x - r * .4, top, x + r * .4, s.height + 20)));
+    join(Path()
+      ..moveTo(x - r, top + r * .35)
+      ..cubicTo(x - r, top - r, x + r, top - r, x + r, top + r * .35)
+      ..close());
+  }
+  // O chão sobe por último e tapa o que sobrou entre os pés.
+  final ground = _part(t, .5, .46);
+  if (ground > 0) {
+    join(Path()
+      ..addRect(Rect.fromLTWH(-10, s.height * (1.02 - 1.06 * ground),
+          s.width + 20, s.height * 1.1)));
+  }
+  return p;
+}
+
+/// Savana: as manchas da girafa se espalham.
+Path _patches(Size s, double t) {
+  final p = Path();
+  const cols = 5;
+  final w = s.width / cols, h = w * .9;
+  final rows = (s.height / h).ceil() + 1;
+  final reach = _diag(s) / 2;
+  for (var row = 0; row <= rows; row++) {
+    for (var col = -1; col <= cols; col++) {
+      final i = row * 11 + col + 1;
+      final c = Offset((col + (row.isEven ? .5 : 1)) * w, row * h);
+      final far = (c - s.center(Offset.zero)).distance / reach;
+      final k = _part(t, far * .42 + _rnd(i, 19) * .1, .44);
+      if (k <= 0) continue;
+      // Pontas tortas que se acertam quando as manchas encostam.
+      p.addPath(
+        _around(
+          c + Offset(_rnd(i, 21) - .5, _rnd(i, 22) - .5) * w * .55 * (1 - k),
+          6,
+          (v) =>
+              w * .74 * (.35 + .65 * k) * math.min(1, k * 5) *
+              (1 - .62 * (1 - k) * _rnd(i * 7 + (v * 6).round(), 20)),
+          turn: (_rnd(i, 23) - .5) * 1.6 * (1 - k),
+        ),
+        Offset.zero,
+      );
+    }
+  }
+  return p;
+}
+
+/// Vinil: os sulcos do disco se preenchem, de dentro para fora.
+Path _grooves(Size s, double t) {
+  final p = Path()..fillType = PathFillType.evenOdd;
+  final c = s.center(Offset.zero);
+  const n = 9;
+  final step = _diag(s) * .53 / n;
+  for (var i = 0; i < n; i++) {
+    final k = _part(t, i / n * .5, .46);
+    if (k <= 0) continue;
+    final outer = (i + 1) * step;
+    p.addOval(Rect.fromCircle(center: c, radius: outer));
+    final inner = outer - step * k;
+    if (inner > .5) p.addOval(Rect.fromCircle(center: c, radius: inner));
+  }
+  return p;
+}
+
+/// Mapa do Tesouro: o pergaminho se desenrola do meio.
+Path _scroll(Size s, double t) => Path()
+  ..addRect(Rect.fromCenter(
+    center: s.center(Offset.zero),
+    width: (s.width + 70) * t,
+    height: t == 0 ? 0 : s.height + 10,
+  ));
+
+void _paintRollers(Canvas canvas, Size s, double t) {
+  if (t <= 0 || t >= 1) return;
+  final half = (s.width + 70) * t / 2;
+  // O rolo afina conforme o papel sai dele.
+  final w = 38 - 18 * t;
+  for (final side in [-1.0, 1.0]) {
+    final box = Rect.fromCenter(
+      center: Offset(s.width / 2 + side * half, s.height / 2),
+      width: w,
+      height: s.height + 10,
+    );
+    canvas.drawRect(
+      box,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [
+            Color(0xFF9C7440), Color(0xFFF3E1B6), //
+            Color(0xFFD9BC82), Color(0xFF8A6334),
+          ],
+          stops: [0, .35, .7, 1],
+        ).createShader(box),
+    );
+    final edge = Paint()
+      ..color = const Color(0xFF6B4A24)
+      ..strokeWidth = 1.6;
+    canvas
+      ..drawLine(box.topLeft, box.bottomLeft, edge)
+      ..drawLine(box.topRight, box.bottomRight, edge);
+  }
+}
+
+/// Origami: o papel se desdobra em triângulos.
+Path _unfold(Size s, double t) {
+  final p = Path();
+  const cols = 4;
+  final side = s.width / cols;
+  final rows = (s.height / side).ceil();
+  for (var row = 0; row < rows; row++) {
+    for (var col = 0; col < cols; col++) {
+      final x = col * side, y = row * side;
+      final order = (row / rows + col / cols) / 2;
+      for (var half = 0; half < 2; half++) {
+        final k = Curves.easeOut
+            .transform(_part(t, order * .5 + half * .1, .38));
+        if (k <= 0) continue;
+        final len = side * k + .8;
+        // Cada metade abre a partir do canto reto dela.
+        p.addPolygon(
+          half == 0
+              ? [Offset(x, y), Offset(x + len, y), Offset(x, y + len)]
+              : [
+                  Offset(x + side, y + side),
+                  Offset(x + side - len, y + side),
+                  Offset(x + side, y + side - len),
+                ],
+          true,
+        );
+      }
+    }
+  }
+  return p;
+}
+
+/// Jurássico: três garras rasgam a tela.
+Path _claws(Size s, double t) {
+  final p = Path();
+  final c = s.center(Offset.zero);
+  // Rasgo inclinado, de cima à direita para baixo à esquerda.
+  final along = Offset(-.42, 1) / math.sqrt(1 + .42 * .42);
+  final across = Offset(along.dy, -along.dx);
+  final reach = _diag(s) * .62, gap = _diag(s) * .19;
+  for (var i = 0; i < 3; i++) {
+    final cut = Curves.easeOut.transform(_part(t, i * .07, .32));
+    if (cut <= 0) continue;
+    final wide = _part(t, .22, .74);
+    final half = 7 * cut + gap * 2.4 * wide * wide;
+    final o = c + across * ((i - 1) * gap);
+    // As pontas só engrossam no fim, para o rasgo continuar afiado.
+    final blunt = half * _part(t, .4, .55);
+    final a = o - along * reach, b = o + along * (reach * (2 * cut - 1));
+    final m = Offset.lerp(a, b, .5)!;
+    Offset off(Offset at, double k) => at + across * k;
+    p.addPolygon([
+      off(a, -blunt), off(m, -half), off(b, -blunt), //
+      off(b, blunt), off(m, half), off(a, blunt),
+    ], true);
+  }
+  return p;
+}
+
+/// Relojoaria: o ponteiro dá a volta e troca a tela.
+Path _clockHand(Size s, double t) {
+  if (t <= 0) return Path();
+  final turn = _part(t, 0, .96);
+  if (turn >= .999) return Path()..addRect(Offset.zero & s);
+  final c = s.center(Offset.zero);
+  return Path()
+    ..moveTo(c.dx, c.dy)
+    ..arcTo(Rect.fromCircle(center: c, radius: _diag(s)), -math.pi / 2,
+        _tau * turn, false)
+    ..close();
+}
+
+void _paintHand(Canvas canvas, Size s, double t) {
+  if (t <= 0 || t >= 1) return;
+  // O ponteiro encolhe para o eixo no fim da volta.
+  final k = math.min(1.0, math.min(t * 8, (1 - t) * 8));
+  final brass = Paint()..color = const Color(0xFFE9B95F);
+  final dark = Paint()..color = const Color(0xFF6B4A1C);
+  canvas
+    ..save()
+    ..translate(s.width / 2, s.height / 2)
+    ..rotate(_tau * _part(t, 0, .96));
+  final len = _diag(s) * .55 * k;
+  for (final (grow, paint) in [(2.0, dark), (0.0, brass)]) {
+    canvas.drawPath(
+      Path()
+        ..moveTo(-5 - grow, 34 * k)
+        ..lineTo(-3 - grow, -len)
+        ..lineTo(3 + grow, -len)
+        ..lineTo(5 + grow, 34 * k)
+        ..close(),
+      paint,
+    );
+  }
+  for (var i = 0; i < 10; i++) {
+    canvas
+      ..save()
+      ..rotate(i * _tau / 10)
+      ..drawRect(Rect.fromLTWH(-4.5 * k, -31 * k, 9 * k, 14 * k), brass)
+      ..restore();
+  }
+  canvas
+    ..drawCircle(Offset.zero, 24 * k, brass)
+    ..drawCircle(Offset.zero, 13 * k, dark)
+    ..drawCircle(Offset.zero, 6 * k, brass)
+    ..restore();
+}
+
+/// Biblioteca: os livros enchem as prateleiras, de pé, um a um.
+Path _shelves(Size s, double t) {
+  final p = Path();
+  const rows = 5, books = 8;
+  final h = s.height / rows, w = s.width / books;
+  for (var row = 0; row < rows; row++) {
+    for (var i = 0; i < books; i++) {
+      final order = row.isEven ? i : books - 1 - i;
+      final k = Curves.easeOutCubic
+          .transform(_part(t, order / books * .4 + row * .05, .38));
+      if (k <= 0) continue;
+      // Lombadas de alturas diferentes, que só se igualam no fim.
+      final tall = h * k * (1 - .3 * _rnd(row * 9 + i, 24) * (1 - _part(t, .6, .36)));
+      p.addRect(Rect.fromLTWH(
+          i * w - .4, (row + 1) * h - tall - .4, w + .8, tall + .8));
+    }
+  }
+  return p;
+}
+
+const _trainRows = 3;
+
+/// Até onde a frente do trem da faixa [i] já andou.
+double _trainHead(Size s, double t, int i) =>
+    Curves.easeInOut.transform(_part(t, i * .09, .8)) * s.width * 2.1;
+
+/// Trem: três trens cruzam a tela e trazem a página nova atrás.
+Path _trains(Size s, double t) {
+  final p = Path();
+  final h = s.height / _trainRows;
+  for (var i = 0; i < _trainRows; i++) {
+    // A troca acontece escondida atrás dos vagões.
+    final edge = (_trainHead(s, t, i) - s.width * .5).clamp(0.0, s.width);
+    if (edge <= 0) continue;
+    p.addRect(Rect.fromLTWH(
+        i.isEven ? 0 : s.width - edge, i * h - .5, edge, h + 1));
+  }
+  return p;
+}
+
+void _paintTrains(Canvas canvas, Size s, double t) {
+  if (t <= 0 || t >= 1) return;
+  const bodies = [Color(0xFFC22F2A), Color(0xFF2F6F73), Color(0xFFD99A2B)];
+  final h = s.height / _trainRows;
+  final iron = Paint()..color = const Color(0xFF2A3338);
+  final brass = Paint()..color = const Color(0xFFE7B84E);
+  final glass = Paint()..color = const Color(0xFFFFF1C4);
+  for (var i = 0; i < _trainRows; i++) {
+    final head = _trainHead(s, t, i);
+    if (head <= 0 || head >= s.width * 2.1) continue;
+    canvas
+      ..save()
+      ..translate(i.isEven ? 0 : s.width, i * h);
+    if (i.isOdd) canvas.scale(-1, 1);
+    final car = s.width * .52;
+    final body = Paint()..color = bodies[i];
+    for (var k = 0; k < 2; k++) {
+      final x = head - (k + 1) * car;
+      final box = Rect.fromLTWH(x, 0, car + 1, h);
+      canvas
+        ..drawRect(box, body)
+        ..drawRect(Rect.fromLTWH(x, 0, car + 1, h * .09), iron)
+        ..drawRect(Rect.fromLTWH(x, h * .62, car + 1, h * .035), brass)
+        ..drawRect(Rect.fromLTWH(x, h * .8, car + 1, h * .2 + 1), iron)
+        ..drawRect(Rect.fromLTWH(x, 0, 3, h), iron);
+      for (var n = 0; n < 2; n++) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x + car * (.12 + n * .42), h * .2, car * .32, h * .32),
+            const Radius.circular(8),
+          ),
+          glass,
+        );
+        final o = Offset(x + car * (.28 + n * .44), h * .86);
+        canvas
+          ..drawCircle(o, h * .12, brass)
+          ..drawCircle(o, h * .095, iron);
+        final spoke = Offset.fromDirection(head / (h * .12)) * h * .085;
+        canvas.drawLine(o - spoke, o + spoke, Paint()
+          ..color = brass.color
+          ..strokeWidth = 3);
+      }
+    }
+    // Frente arredondada com o farol.
+    canvas
+      ..drawRRect(
+        RRect.fromRectAndCorners(Rect.fromLTWH(head - 1, h * .06, h * .16, h * .8),
+            topRight: Radius.circular(h * .14), bottomRight: Radius.circular(h * .05)),
+        iron,
+      )
+      ..drawCircle(Offset(head + h * .09, h * .34), h * .05, brass)
+      ..restore();
+  }
+}
+
+/// Zen: uma pincelada fecha o círculo e a tinta se espalha.
+Path _enso(Size s, double t) {
+  final p = Path();
+  if (t <= 0) return p;
+  final c = s.center(Offset.zero);
+  final sweep = Curves.easeInOut.transform(_part(t, 0, .6));
+  final spread = _part(t, .4, .56);
+  final r = s.width * .33, ink = s.width * .055;
+  final flow = spread * spread;
+  const steps = 72;
+  final outer = <Offset>[], inner = <Offset>[];
+  for (var i = 0; i <= steps; i++) {
+    final u = i / steps * sweep;
+    final d = Offset.fromDirection(-2.1 + u * _tau);
+    // O traço engrossa e afina, como pincel de verdade.
+    final brush = ink * (.55 + .45 * math.sin(u * math.pi) + .12 * math.sin(u * 40));
+    outer.add(c + d * (r + brush + flow * _diag(s) * .56));
+    inner.add(c + d * math.max(0, r - brush - math.min(1, flow * 2.2) * r));
+  }
+  return p..addPolygon([...outer, ...inner.reversed], true);
+}
+
+/// Praia: a onda vem, recua um pouco e cobre a areia.
+Path _shore(Size s, double t) {
+  final push = t + .16 * math.sin(t * _tau) * (1 - t);
+  return _leftOf(
+    s,
+    (k) =>
+        -s.width * .14 +
+        s.width * 1.26 * push +
+        math.sin(k * _tau * 2 + 1) * s.width * .07 * (1 - t) +
+        math.sin(k * _tau * 5) * 7,
+  );
+}
+
+/// Pântano: vitórias-régias se abrem na água.
+Path _lilyPads(Size s, double t) {
+  final p = Path();
+  const spots = [
+    Offset(.2, .84), Offset(.78, .7), Offset(.36, .52), //
+    Offset(.84, .34), Offset(.18, .2), Offset(.66, .06), Offset(.6, .98),
+  ];
+  for (var i = 0; i < spots.length; i++) {
+    final k = Curves.easeOut.transform(_part(t, i * .08, .52));
+    if (k <= 0) continue;
+    final r = s.longestSide * .4 * k;
+    // Folha com o cortezinho, que fecha no fim.
+    final gap = .5 * (1 - k);
+    final c = Offset(spots[i].dx * s.width, spots[i].dy * s.height);
+    p
+      ..moveTo(c.dx, c.dy)
+      ..arcTo(Rect.fromCenter(center: c, width: r * 2, height: r * 1.7),
+          i * 1.3 + gap / 2, _tau - gap - .001, false)
+      ..close();
+  }
+  return p;
+}
+
+/// Balões: um balão sobe e chega perto.
+Path _balloon(Size s, double t) {
+  final r = s.width * .12 + _diag(s) * .74 * t * t;
+  final c = Offset(s.width / 2, s.height * (1.15 - .65 * t));
+  final p = Path()
+    ..addOval(Rect.fromCenter(center: c, width: r * 2, height: r * 2.3));
+  final basket = r * .32;
+  p.addRect(Rect.fromCenter(
+      center: c.translate(0, r * 1.45), width: basket * 1.3, height: basket));
+  return p;
+}
+
+/// Natal: a fita cruza o presente e o embrulho abre.
+Path _gift(Size s, double t) {
+  final ribbon = _part(t, 0, .4), open = _part(t, .34, .66);
+  final w = s.width * (.12 + .9 * open), h = s.width * .12 + s.height * .96 * open;
+  return Path()
+    ..addRect(Rect.fromCenter(
+        center: s.center(Offset.zero),
+        width: w,
+        height: (s.height + 20) * ribbon))
+    ..addRect(Rect.fromCenter(
+        center: s.center(Offset.zero),
+        width: (s.width + 20) * ribbon,
+        height: ribbon == 0 ? 0 : h));
+}
+
+/// Festa Junina: varais de bandeirinhas se desenrolam.
+Path _pennants(Size s, double t) {
+  final p = Path();
+  const cols = 6, rows = 8;
+  final w = s.width / cols, h = s.height / rows;
+  for (var i = 0; i < cols * rows; i++) {
+    final row = i ~/ cols, col = i % cols;
+    final k = _part(t, row / rows * .42 + col / cols * .12, .44);
+    if (k <= 0) continue;
+    final x = col * w, y = row * h, len = h * 1.3 * k + .6;
+    // Recorte em V da bandeirinha, coberto pela fileira de baixo no fim.
+    final notch = math.min(h * .3 * (1 - k * .98), len * .7);
+    p.addPolygon([
+      Offset(x, y),
+      Offset(x + w + .6, y),
+      Offset(x + w + .6, y + len),
+      Offset(x + w / 2, y + len - notch),
+      Offset(x, y + len),
+    ], true);
+  }
+  return p;
+}
+
+/// Jardim: a borboleta abre as asas.
+Path _butterfly(Size s, double t) => _around(
+      s.center(Offset.zero),
+      120,
+      (k) {
+        final v = k * _tau - math.pi / 2;
+        final wings = .32 +
+            .62 * math.pow(math.cos(v).abs(), .7) *
+                (1 + .28 * math.sin(v * 2 + (math.cos(v) < 0 ? math.pi : 0)).abs());
+        final flap = 1 + .12 * math.sin(t * 16) * (1 - t);
+        return _diag(s) * t * (wings * (1 - t) * flap + 1.05 * t);
+      },
+    );
+
+// ---------------------------------------------------------------------
+
+class _RevealClipper extends CustomClipper<Path> {
+  _RevealClipper(this.reveal, this.animation) : super(reclip: animation);
+  final NotoReveal reveal;
+  final Animation<double> animation;
+
+  @override
+  Path getClip(Size size) => animation.value >= 1
+      ? (Path()..addRect(Offset.zero & size))
+      : reveal.shape(size, animation.value);
+
+  @override
+  bool shouldReclip(_RevealClipper old) =>
+      old.reveal != reveal || old.animation != animation;
+}
+
+class _RevealEdge extends CustomPainter {
+  _RevealEdge(this.reveal, this.animation, this.color, this.glow)
+      : super(repaint: animation);
+  final NotoReveal reveal;
+  final Animation<double> animation;
+  final Color color;
+  final bool glow;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = animation.value;
+    if (t <= 0 || t >= 1) return;
+    if (reveal.front != null) {
+      canvas.save();
+      canvas.clipRect(Offset.zero & size);
+      reveal.front!(canvas, size, t);
+      canvas.restore();
+    }
+    if (reveal.edge == 0) return;
+    // O contorno some antes de encostar nas bordas da tela.
+    final alpha = ((1 - t) * 2.6).clamp(0.0, 1.0);
+    final path = reveal.shape(size, t);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round;
+    canvas.clipRect(Offset.zero & size);
+    if (glow) {
+      canvas.drawPath(
+        path,
+        paint
+          ..color = color.withValues(alpha: alpha * .3)
+          ..strokeWidth = reveal.edge * 4,
+      );
+    }
+    canvas.drawPath(
+      path,
+      paint
+        ..color = color.withValues(alpha: alpha)
+        ..strokeWidth = reveal.edge,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RevealEdge old) =>
+      old.reveal != reveal || old.color != color || old.glow != glow;
+}
+
+/// Mostra [child] pela forma da [skin], de acordo com [animation].
+class NotoRevealTransition extends StatelessWidget {
+  const NotoRevealTransition({
+    super.key,
+    required this.skin,
+    required this.animation,
+    required this.child,
+  });
+
+  final NotoSkin skin;
+  final Animation<double> animation;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final reveal = revealFor(skin);
+    if (reveal == null) return FadeTransition(opacity: animation, child: child);
+    return CustomPaint(
+      foregroundPainter: _RevealEdge(
+        reveal,
+        animation,
+        skin.palette?.accent ?? Theme.of(context).colorScheme.primary,
+        skin.glow,
+      ),
+      child: ClipPath(
+        clipper: _RevealClipper(reveal, animation),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Tela com a transição de uma skin específica: a nota com tema próprio
+/// abre com a transição dela, não a do app.
+class NotoPageRoute<T> extends MaterialPageRoute<T> {
+  NotoPageRoute({required super.builder, this.skin, super.settings});
+
+  final NotoSkin? skin;
+}
+
+/// Ligada ao tema: toda tela do app passa por aqui.
+class NotoPageTransitions extends PageTransitionsBuilder {
+  const NotoPageTransitions({
+    required this.themed,
+    required this.still,
+    this.milliseconds = 480,
+  });
+
+  /// Duração da transição do tema em uso.
+  final int milliseconds;
+
+  /// Transição do tema; desligada, a tela só cresce de leve e aparece.
+  final bool themed;
+
+  /// "Menos movimento": a tela troca na hora.
+  final bool still;
+
+  @override
+  Duration get transitionDuration => still
+      ? Duration.zero
+      : Duration(milliseconds: themed ? milliseconds : 280);
+
+  @override
+  Duration get reverseTransitionDuration => still
+      ? Duration.zero
+      : Duration(milliseconds: themed ? milliseconds * 2 ~/ 3 : 200);
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    // Também respeita o "remover animações" do Android.
+    if (still || MediaQuery.disableAnimationsOf(context)) return child;
+    if (!themed) {
+      final curved =
+          animation.drive(CurveTween(curve: Curves.easeOutCubic));
+      return FadeTransition(
+        opacity: curved,
+        child: ScaleTransition(
+          scale: curved.drive(Tween(begin: .94, end: 1)),
+          child: child,
+        ),
+      );
+    }
+    final own = route is NotoPageRoute<T> ? route.skin : null;
+    return NotoRevealTransition(
+      skin: own ?? NotoSkinTheme.of(context),
+      animation: animation.drive(CurveTween(curve: Curves.easeInOutCubic)),
+      child: child,
+    );
+  }
+}

@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'noto_models.dart';
 import 'noto_skins.dart';
 import 'noto_store.dart';
+import 'noto_tiles.dart';
+import 'noto_transitions.dart';
 
 class NotoPalette {
   // Neutros sem cor própria: o tom do app vem da cor de destaque escolhida.
@@ -58,62 +60,76 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
   final brightness = pal == null
       ? requested
       : pal.dark
-      ? Brightness.dark
-      : Brightness.light;
-  final userAccent =
-      NotoAppearance.accents[NotoAppearance.safeAccentIndex(store.accent)]
-          .color;
+          ? Brightness.dark
+          : Brightness.light;
+  final userAccent = NotoAppearance
+      .accents[NotoAppearance.safeAccentIndex(store.accent)].color;
   // A cor escolhida em "Cor de destaque" vence sempre que o usuário já
   // escolheu uma (store.accentCustom). Até lá, a skin manda na cor — é o
   // padrão dela que aparece. A skin continua mandando em fundo, superfície,
   // texto, bordas, fonte e cantos; só o destaque (primary) troca de dono.
-  final selectedAccent = store.accentCustom ? userAccent : (pal?.accent ?? userAccent);
+  final selectedAccent =
+      store.accentCustom ? userAccent : (pal?.accent ?? userAccent);
   final dark = brightness == Brightness.dark;
+  // Alto contraste (acessibilidade): fundo puro, texto e bordas fortes. A
+  // skin continua dando a cor de destaque, a fonte e os cantos.
+  final strong = store.highContrast;
   // Preto puro vence a paleta da skin, não só o tema padrão: em qualquer
   // skin escura o fundo vira preto de verdade. Skin clara continua clara.
-  final black = dark && store.pureBlack;
+  final black = dark && (store.pureBlack || strong);
   final surface = black
       ? Colors.black
+      : strong
+      ? Colors.white
       : pal != null
-      ? pal.surface
-      : dark
-      ? Color.alphaBlend(selectedAccent.withValues(alpha: .05), const Color(0xFF121216))
-      : Color.alphaBlend(selectedAccent.withValues(alpha: .035), NotoPalette.paper);
+          ? pal.surface
+          : dark
+              ? Color.alphaBlend(selectedAccent.withValues(alpha: .05),
+                  const Color(0xFF121216))
+              : Color.alphaBlend(
+                  selectedAccent.withValues(alpha: .035), NotoPalette.paper);
   final raised = black
-      ? const Color(0xFF0D0D0F)
+      ? (strong ? const Color(0xFF141414) : const Color(0xFF0D0D0F))
+      : strong
+      ? const Color(0xFFF4F4F4)
       : pal != null
-      ? pal.raised
-      : dark
-      ? Color.alphaBlend(selectedAccent.withValues(alpha: .08), const Color(0xFF1D1D23))
-      : NotoPalette.paperSoft;
+          ? pal.raised
+          : dark
+              ? Color.alphaBlend(selectedAccent.withValues(alpha: .08),
+                  const Color(0xFF1D1D23))
+              : NotoPalette.paperSoft;
   // Ajuste mínimo de cor e, depois, o mínimo para ler: no claro, cores
   // luminosas escurecem 10% e o que ainda ficar fraco escurece mais; no
   // escuro, clareia 8%. O vermelho (0xFFEF4444) quase não muda.
   final baseAccent = dark
       ? Color.lerp(selectedAccent, Colors.white, .08)!
       : selectedAccent.computeLuminance() > .55
-      ? Color.lerp(selectedAccent, Colors.black, .10)!
-      : selectedAccent;
-  final accent = _readableOn(baseAccent, surface);
-  final text = _readableOn(
+          ? Color.lerp(selectedAccent, Colors.black, .10)!
+          : selectedAccent;
+  final accent = _readableOn(baseAccent, surface, min: strong ? 7 : 4.5);
+  final text = strong
+      ? (dark ? Colors.white : Colors.black)
+      : _readableOn(
     pal?.text ?? (dark ? const Color(0xFFF4F4F7) : NotoPalette.ink),
     surface,
     min: 7,
   );
-  final muted = _readableOn(
+  final muted = strong ? text.withValues(alpha: .86) : _readableOn(
     pal?.muted ?? (dark ? const Color(0xFFB4B4BE) : const Color(0xFF5E5E68)),
     surface,
   );
   Color tint(Color base, double amount) =>
       Color.alphaBlend(accent.withValues(alpha: amount), base);
   // Pixel e brutalista: bordas na cor do texto, bem marcadas.
-  final line = pal != null
+  final line = strong
+      ? text
+      : pal != null
       ? pal.line
       : skin.hardShadow
-      ? text.withValues(alpha: .85)
-      : dark
-      ? tint(const Color(0xFF34343C), .12)
-      : tint(const Color(0xFFDCDCE2), .10);
+          ? text.withValues(alpha: .85)
+          : dark
+              ? tint(const Color(0xFF34343C), .12)
+              : tint(const Color(0xFFDCDCE2), .10);
 
   final generated = ColorScheme.fromSeed(
     seedColor: accent,
@@ -136,13 +152,17 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
     ),
   );
 
-  final skinFont = skin.font;
+  // Fonte fácil de ler (acessibilidade): vence a da skin e a das notas.
+  NotoAppearance.readingFamily = store.readingFont ? 'Lexend' : null;
+  final skinFont = NotoAppearance.readingFamily ?? skin.font;
   final readableFont = NotoAppearance.familyAt(store.font);
   // Nas skins de letra decorativa, o texto pequeno (corpo, rótulos, menus)
   // usa a fonte legível; o título fica com a letra da skin.
   final smallFont = skinFont != null && _decorativeFonts.contains(skinFont)
       ? readableFont
       : null;
+  // Botões, chips e avisos: a letra dos rótulos da skin.
+  final labelFont = smallFont ?? skinFont ?? readableFont;
   final base = ThemeData(
     useMaterial3: true,
     brightness: brightness,
@@ -150,8 +170,7 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
     fontFamily: skinFont ?? readableFont,
   );
 
-  return base.copyWith(
-    textTheme: base.textTheme.copyWith(
+  final textTheme = base.textTheme.copyWith(
       bodyLarge: base.textTheme.bodyLarge?.copyWith(fontFamily: smallFont),
       bodyMedium: base.textTheme.bodyMedium?.copyWith(fontFamily: smallFont),
       bodySmall: base.textTheme.bodySmall?.copyWith(fontFamily: smallFont),
@@ -159,6 +178,19 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
       labelMedium: base.textTheme.labelMedium?.copyWith(fontFamily: smallFont),
       labelSmall: base.textTheme.labelSmall?.copyWith(fontFamily: smallFont),
       titleSmall: base.textTheme.titleSmall?.copyWith(fontFamily: smallFont),
+    );
+
+  return base.copyWith(
+    textTheme: store.roomyText ? _roomyTheme(textTheme) : textTheme,
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: {
+        for (final platform in TargetPlatform.values)
+          platform: NotoPageTransitions(
+            themed: store.themeTransitions,
+            still: store.reduceMotion,
+            milliseconds: revealFor(skin)?.milliseconds ?? 280,
+          ),
+      },
     ),
     scaffoldBackgroundColor: surface,
     canvasColor: surface,
@@ -170,6 +202,7 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
       centerTitle: false,
       foregroundColor: text,
       titleTextStyle: TextStyle(
+        fontFamily: skinFont ?? readableFont,
         color: text,
         fontSize: 21,
         fontWeight: FontWeight.w800,
@@ -187,6 +220,25 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
       ),
     ),
     dividerTheme: DividerThemeData(color: line, thickness: 1, space: 1),
+    // Os itens de menu leem a skin daqui (ver noto_tiles.dart).
+    extensions: [
+      NotoSkinTheme(
+        skin,
+        roomy: store.roomyText,
+        plain: store.plainBackground || strong,
+      ),
+    ],
+    listTileTheme: ListTileThemeData(iconColor: text, textColor: text),
+    popupMenuTheme: PopupMenuThemeData(
+      color: raised,
+      surfaceTintColor: Colors.transparent,
+      elevation: 6,
+      menuPadding: const EdgeInsets.symmetric(vertical: 7),
+      shape: RoundedRectangleBorder(
+        borderRadius: skinRadiusFor(skin, 16),
+        side: BorderSide(color: line),
+      ),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: false,
       hintStyle: TextStyle(color: muted),
@@ -205,8 +257,9 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
       shape: RoundedRectangleBorder(borderRadius: skinRadiusFor(skin, 7)),
       padding: const EdgeInsets.symmetric(horizontal: 4),
       labelStyle: TextStyle(
+        fontFamily: labelFont,
         color: text,
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: FontWeight.w600,
       ),
     ),
@@ -227,10 +280,17 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
         (states) =>
-            states.contains(WidgetState.selected) ? scheme.onPrimary : null,
+            states.contains(WidgetState.selected) ? scheme.onPrimary : muted,
       ),
       trackColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected) ? accent : null,
+        (states) => states.contains(WidgetState.selected)
+            ? accent
+            : text.withValues(alpha: .08),
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? accent
+            : text.withValues(alpha: .45),
       ),
     ),
     sliderTheme: SliderThemeData(
@@ -244,8 +304,14 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: accent,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        minimumSize: const Size(48, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        shape: RoundedRectangleBorder(borderRadius: skinRadiusFor(skin, 12)),
+        textStyle: TextStyle(
+          fontFamily: labelFont,
+          fontSize: 14.5,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -253,9 +319,28 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
         backgroundColor: accent,
         foregroundColor: scheme.onPrimary,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: skinRadiusFor(skin, 8)),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        minimumSize: const Size(48, 48),
+        shape: RoundedRectangleBorder(borderRadius: skinRadiusFor(skin, 12)),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        textStyle: TextStyle(
+          fontFamily: labelFont,
+          fontSize: 14.5,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: text,
+        minimumSize: const Size(48, 48),
+        side: BorderSide(color: text.withValues(alpha: .35)),
+        shape: RoundedRectangleBorder(borderRadius: skinRadiusFor(skin, 12)),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        textStyle: TextStyle(
+          fontFamily: labelFont,
+          fontSize: 14.5,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
@@ -281,7 +366,10 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: dark ? const Color(0xFFEAE3DB) : NotoPalette.ink,
-      contentTextStyle: TextStyle(color: dark ? NotoPalette.ink : Colors.white),
+      contentTextStyle: TextStyle(
+        fontFamily: labelFont,
+        color: dark ? NotoPalette.ink : Colors.white,
+      ),
       shape: RoundedRectangleBorder(borderRadius: skinRadiusFor(skin, 8)),
       // Toasts (SnackBars) dispensam arrastando para o lado, não para
       // baixo. Vale para todos os SnackBars do app: nenhum deles define
@@ -290,6 +378,41 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
     ),
   );
 }
+
+/// Texto espaçado em todos os estilos do app.
+TextTheme _roomyTheme(TextTheme t) {
+  TextStyle? f(TextStyle? s) => s == null ? null : notoRoomy(s);
+  return TextTheme(
+    displayLarge: f(t.displayLarge),
+    displayMedium: f(t.displayMedium),
+    displaySmall: f(t.displaySmall),
+    headlineLarge: f(t.headlineLarge),
+    headlineMedium: f(t.headlineMedium),
+    headlineSmall: f(t.headlineSmall),
+    titleLarge: f(t.titleLarge),
+    titleMedium: f(t.titleMedium),
+    titleSmall: f(t.titleSmall),
+    bodyLarge: f(t.bodyLarge),
+    bodyMedium: f(t.bodyMedium),
+    bodySmall: f(t.bodySmall),
+    labelLarge: f(t.labelLarge),
+    labelMedium: f(t.labelMedium),
+    labelSmall: f(t.labelSmall),
+  );
+}
+
+/// Fundo de um botão de menu: um véu do texto sobre a superfície da nota.
+/// Assim o item se destaca do fundo da folha em qualquer skin, clara ou
+/// escura, sem depender da cor de destaque.
+Color notoButtonFill(ColorScheme cs, {double amount = .10}) =>
+    Color.alphaBlend(cs.onSurface.withValues(alpha: amount), cs.surface);
+
+/// Borda de um botão de menu, visível em todas as skins.
+Color notoButtonLine(ColorScheme cs) =>
+    // No alto contraste a linha do tema já é a cor do texto.
+    cs.outlineVariant == cs.onSurface
+        ? cs.onSurface.withValues(alpha: .7)
+        : cs.onSurface.withValues(alpha: .22);
 
 ImageProvider? noteWallpaper(Note note) {
   final custom = note.customWallpaper;
@@ -314,8 +437,7 @@ class GlobalWallpaper extends StatelessWidget {
     final custom = store.customWallpaper;
     final file = custom == null ? null : File(custom);
     final hasCustom = file != null && FileCache.exists(custom);
-    final hasBuiltIn =
-        store.wallpaper > 0 &&
+    final hasBuiltIn = store.wallpaper > 0 &&
         store.wallpaper < NotoAppearance.wallpaperPaths.length;
     if (!hasCustom && !hasBuiltIn) return child;
 
@@ -394,24 +516,26 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            title.toUpperCase(),
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.1,
-              color: Theme.of(context).colorScheme.onSurface
-                  .withValues(alpha: .62),
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                title.toUpperCase(),
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.1,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: .62),
+                    ),
+              ),
             ),
-          ),
+            if (trailing != null) trailing!,
+          ],
         ),
-        if (trailing != null) trailing!,
-      ],
-    ),
-  );
+      );
 }
 
 class NotoTile extends StatelessWidget {
@@ -433,53 +557,61 @@ class NotoTile extends StatelessWidget {
   final Color? iconColor;
 
   @override
+  Widget build(BuildContext context) => NotoListTile(
+        leading: Icon(icon),
+        iconColor: iconColor,
+        title: Text(title),
+        subtitle: subtitle == null ? null : Text(subtitle!),
+        trailing: trailing ?? const Icon(Icons.chevron_right_rounded),
+        onTap: onTap,
+      );
+}
+
+/// Item de menu em popup (três pontos da linha, menu da tabela): a mesma
+/// cara dos botões dos outros menus — fundo, borda, cantos da skin e ícone
+/// na cor do texto.
+class NotoMenuAction extends StatelessWidget {
+  const NotoMenuAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.danger = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool danger;
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 13),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+    final color = danger ? cs.error : cs.onSurface;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: danger
+            ? Color.alphaBlend(cs.error.withValues(alpha: .12), cs.surface)
+            : notoButtonFill(cs),
+        borderRadius: skinRadiusFor(NotoSkinTheme.of(context), 12),
+        border: Border.all(
+          color: danger ? cs.error.withValues(alpha: .40) : notoButtonLine(cs),
         ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 20,
-              color: iconColor ?? cs.onSurface.withValues(alpha: .70),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle!,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: cs.onSurface.withValues(alpha: .58),
-                      ),
-                    ),
-                  ],
-                ],
+      ),
+      child: Row(
+        children: [
+          NotoIconBox(size: 32, color: color, child: Icon(icon)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14.5,
+                color: color,
               ),
             ),
-            if (trailing != null)
-              trailing!
-            else
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 19,
-                color: cs.onSurface.withValues(alpha: .38),
-              ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -491,33 +623,16 @@ class NotoSafeFrame extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: Theme.of(context).colorScheme.surface,
-    child: SafeArea(
-      top: false,
-      maintainBottomViewPadding: true,
-      child: Padding(padding: const EdgeInsets.only(bottom: 12), child: child),
-    ),
-  );
+        color: Theme.of(context).colorScheme.surface,
+        child: SafeArea(
+          top: false,
+          maintainBottomViewPadding: true,
+          child:
+              Padding(padding: const EdgeInsets.only(bottom: 12), child: child),
+        ),
+      );
 }
 
-
-/// Abertura suave das notas: aparece crescendo um pouco, sem o deslize lateral.
-Route<T> notoRoute<T>(Widget page) => PageRouteBuilder<T>(
-  transitionDuration: const Duration(milliseconds: 280),
-  reverseTransitionDuration: const Duration(milliseconds: 200),
-  pageBuilder: (_, __, ___) => page,
-  transitionsBuilder: (_, animation, __, child) {
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
-    return FadeTransition(
-      opacity: curved,
-      child: ScaleTransition(
-        scale: Tween<double>(begin: .94, end: 1).animate(curved),
-        child: child,
-      ),
-    );
-  },
-);
+/// Abre uma nota. Com [skin], usa a transição do tema dela.
+Route<T> notoRoute<T>(Widget page, {NotoSkin? skin}) =>
+    NotoPageRoute<T>(builder: (_) => page, skin: skin);
