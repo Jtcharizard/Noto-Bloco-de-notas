@@ -577,5 +577,10 @@ class NotoAppearance {
       index.clamp(0, noteColors.length - 1).toInt();
   static int safeTextColorIndex(int index) =>
       index.clamp(0, textColors.length - 1).toInt();
-  static String? familyAt(int index) => fonts[safeFontIndex(index)].family;
+  /// Acessibilidade: fonte que vence todas as outras no app (Lexend), ou
+  /// null para cada lugar usar a sua. Quem liga e desliga é o tema.
+  static String? readingFamily;
+
+  static String? familyAt(int index) =>
+      readingFamily ?? fonts[safeFontIndex(index)].family;
 }

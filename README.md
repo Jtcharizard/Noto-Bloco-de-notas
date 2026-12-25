@@ -10,7 +10,7 @@
   [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
   [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
   [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
-  [![Versão](https://img.shields.io/badge/versão-2.7.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
+  [![Versão](https://img.shields.io/badge/versão-4.16.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
   [![Build APK](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml/badge.svg)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
 </div>
 
@@ -30,6 +30,9 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Visualização em grade ou lista
 - Checklists marcáveis, reordenáveis e com indicador de progresso
 - Lembretes com notificações
+- Cartões de estudo, leitura em voz alta e meta de palavras
+- Ritmo de escrita com dias seguidos, lembranças e buscas guardadas
+- **71 temas**, cada um com pet animado, cena, transição de tela e abertura próprios
 - Wallpaper individual para cada nota
 - **20 wallpapers originais** incluídos no app
 - Upload de imagens da galeria para a tela inicial ou para uma nota específica
@@ -42,6 +45,241 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Compartilhamento e exportação em TXT
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
+
+## Novidades da v4.16.0
+
+- **14 temas novos, dois em cada grupo da galeria:** Brinquedos e Piquenique, Amazônia e Girassol, Tempestade e Nas Nuvens, Farol e Faroeste, Área de Trabalho e Fita Cassete, Papel Kraft e Quadro-negro, Carnaval e Aniversário.
+- **Todo pet tem nome:** a capivara é o Robisnelson. Toque no pet para ver o nome e segure para dar outro (ou em Ajustes > Pet).
+- **Ajustes por assunto:** nove assuntos no lugar de uma página com mais de 50 itens, com busca e o tema em uso no alto.
+- **Menu da nota em duas colunas:** cabe o dobro sem rolar. O Adicionar ganhou "Ligar a outra nota", com busca, e "Cartão de estudo".
+- **Nota nova abre na hora:** não pergunta mais a fonte toda vez. Quem gosta liga em Ajustes > Escrita e tarefas.
+- **Lembrete semanal, mensal e de dias úteis** marcado num horário que já passou não cai mais no dia errado. O aviso de horário vencido aparece antes de salvar.
+- **Restaurar uma versão antiga** traz também as fotos e o alinhamento, e dá para desfazer. Limpar as versões pede confirmação.
+- **Pasta com subpastas** mostra todas as notas que a contagem promete.
+- **Ordem A-Z** ignora acentos e usa a primeira linha quando a nota não tem título.
+- **Busca sem resultado** avisa quando a nota está nas arquivadas.
+- **Lixeira:** toque numa nota para ler antes de restaurar. **Arquivadas:** tudo tem "Desfazer".
+- **"Tema" em todo lugar:** o app chamava a mesma coisa de skin e de tema.
+- **Tutorial** atualizado, com uma página sobre estudar, ouvir, ritmo e relembrar.
+
+## Novidades da v4.15.0
+
+- **10 temas novos:** Gatinhos (gatinho laranja na caixa), Sorveteria (vaquinha), Laboratório (axolote), Arco-íris (unicórnio), Cinema (suricato), Fazenda (ovelhinha), Abissal (peixe-lanterna), Acampamento (ursinho), Estádio (canguru) e Padaria (hipopótamo).
+- **Galeria de temas:** no lugar da fileira de arrastar, uma grade com a cena e o pet de cada tema, busca por nome ou bichinho, grupos e botão de sortear. Vale também para o tema da nota e para os temas por horário.
+- **Estudar:** linhas no formato `pergunta :: resposta` viram cartões. O que você erra volta na mesma rodada e abre a próxima.
+- **Ler em voz alta:** o Noto lê a nota com a voz do Android, com pausa, pular trecho e velocidade.
+- **Seu ritmo:** dias seguidos escrevendo, recorde, mapa dos últimos meses e meta de palavras por dia.
+- **Relembrar:** o que você escreveu neste mesmo dia há uma semana, um mês ou anos, e uma nota antiga sorteada.
+- **Buscas guardadas:** salve texto e filtros com um nome e repita com um toque.
+- **Meta de palavras por nota**, com barra que aparece até no modo foco, e **Sortear uma** tarefa da lista.
+- **Refinamentos:** campo de busca com fundo, cartão de dica na largura toda, calendário sem corte nos dias cheios, título da tela de tarefas inteiro, dica e pet sem tapar os botões da lista.
+
+## Novidades da v4.14.0
+
+- **10 temas novos:** Cogumelos (ouriço), Savana (leãozinho), Vinil (coala), Mapa do Tesouro (papagaio), Origami (tsuru), Jurássico (dinossaurinho), Relojoaria (hamster), Biblioteca (toupeira), Trem (texugo) e Zen (tartaruga), cada um com cena, pet, marca ao escrever, transição e abertura próprias.
+- **Outono de verdade:** na transição, as folhas chegam no vento, lotam a tela e voam embora mostrando a tela nova.
+
+## Novidades da v4.13.0
+
+- **Transição própria em cada tema:** a tela nova aparece como onda no Oceano, pixels na Pixelada, página virando no Caderno, prédios subindo na Cidade. Nota com tema próprio abre com a transição dele.
+- **Abertura animada:** o pet do tema faz a brincadeira dele, o nome entra no estilo da skin e a tela inicial aparece pela transição do tema. Um toque pula. Dá para desligar, ou rever em Ajustes > Aparência.
+- **3 temas novos:** Natal (rena), Festa Junina (galinho) e Jardim (caracol), com cena, pet, marca ao escrever e transição.
+- **Acessibilidade:** quatro tamanhos de letra, fonte fácil de ler (Lexend), texto em negrito, texto mais espaçado, alto contraste, fundo liso, menos movimento e vibração.
+- **Backup mais completo:** agora leva também a cor de destaque escolhida, os gestos de deslizar, os cards compactos, o backup automático e a acessibilidade. Antes isso se perdia ao restaurar.
+- **Lembrete não se perde mais:** apagar uma nota e desfazer (ou tirar da lixeira) devolve o lembrete dela.
+- **Avisos com "Desfazer" somem sozinhos** depois de 6 segundos. Eles ficavam presos na tela.
+- **Lixeira:** nota vencida não volta mais por causa de um rascunho esquecido.
+- **Etiquetinhas de conta e data** ficam na linha certa em textos compridos.
+
+### As transições
+
+| Tema | Transição |
+| --- | --- |
+| Padrão | Círculo que nasce no botão + |
+| Pixelada | Quadradinhos aparecendo fora de ordem |
+| Game Boy | Linhas da tela entrando, uma de cada lado |
+| Terminal | Monitor de tubo ligando |
+| Neon | Tubos que acendem do meio para os lados |
+| Brutalista | Quatro blocos que batem, um de cada lado |
+| Caderno | A folha vira a partir do canto de baixo |
+| Bolha | Bolhas crescendo até se juntarem |
+| Oceano | A maré sobe com a onda na frente |
+| Pôr do Sol | O sol nasce atrás do horizonte |
+| Floresta | Pinheiros crescendo de baixo para cima |
+| Espaço | Salto na velocidade da luz |
+| Noite Estrelada | Uma estrela de quatro pontas gira e toma a tela |
+| Meia-noite | A lua cresce de minguante a cheia |
+| Chiclete | A bola incha molenga |
+| Código | Linhas sendo digitadas, com recuo |
+| Lavanda | O campo floresce, florzinha por florzinha |
+| Café | O fio cai e a xícara enche |
+| Menta | Uma folha se abre |
+| Cidade | Os prédios sobem até tampar o céu |
+| Gelo | Um cristal de seis pontas congela a tela |
+| Grafite | Hachura de lápis engrossando |
+| Limão | Os gomos se abrem |
+| Vulcão | A lava jorra do meio e escorre para os lados |
+| Aurora Boreal | A cortina de luz desce ondulando |
+| Deserto | A duna avança com o vento |
+| Sakura | A flor de cinco pétalas abre girando |
+| Chuva | Pingos escorrem em colunas |
+| Inverno | A neve acumula em montinhos |
+| Outono | As folhas chegam no vento, lotam a tela e vão embora |
+| Praia | A onda vem, recua um pouco e cobre a areia |
+| Pântano | Vitórias-régias se abrem na água |
+| Balões | Um balão sobe e chega perto |
+| Natal | A fita cruza o presente e o embrulho abre |
+| Festa Junina | Varais de bandeirinhas se desenrolam |
+| Jardim | A borboleta abre as asas |
+| Cogumelos | Brotam do chão e os chapéus se juntam |
+| Savana | As manchas da girafa se espalham |
+| Vinil | Os sulcos do disco se preenchem, de dentro para fora |
+| Mapa do Tesouro | O pergaminho se desenrola do meio |
+| Origami | O papel se desdobra em triângulos |
+| Jurássico | Três garras rasgam a tela |
+| Relojoaria | O ponteiro dá a volta e troca a tela |
+| Biblioteca | Os livros enchem as prateleiras, de pé, um a um |
+| Trem | Três trens cruzam a tela e trazem a página nova atrás |
+| Zen | Uma pincelada fecha o círculo e a tinta se espalha |
+| Gatinhos | Patinhas carimbam a tela até cobrir tudo |
+| Sorveteria | A cobertura escorre de cima até embaixo |
+| Laboratório | A poção solta uma nuvem que toma a tela |
+| Arco-íris | Um arco-íris cresce do canto e pinta a tela nova |
+| Cinema | A cortina fecha e abre com a tela nova |
+| Fazenda | As pás do moinho giram e varrem a tela |
+| Abissal | A escotilha do submarino abre para a tela nova |
+| Acampamento | O zíper da barraca desce e as abas se abrem |
+| Estádio | A bola cruza a tela e a página nova vem atrás dela |
+| Padaria | O rolo sobe abrindo a massa |
+| Brinquedos | Blocos caem e se empilham até fechar a tela |
+| Piquenique | A toalha se tece em xadrez, faixa por faixa |
+| Amazônia | Folhas enormes crescem dos dois lados e se cruzam |
+| Girassol | As pétalas se abrem em voltas até a borda |
+| Tempestade | Um raio racha a tela de cima a baixo e ela se abre |
+| Nas Nuvens | O avião cruza e o rastro dele vira a tela nova |
+| Farol | O facho sai do canto e varre a tela |
+| Faroeste | O laço gira, abre e puxa a tela nova |
+| Área de Trabalho | Janelas se abrem em cascata até uma tomar tudo |
+| Fita Cassete | Os dois carretéis giram e enchem a tela |
+| Papel Kraft | O papel rasga no meio e as metades se afastam |
+| Quadro-negro | O apagador vai e volta e limpa a lousa |
+| Carnaval | O confete cai, cresce e fecha a tela |
+| Aniversário | As fatias do bolo chegam de fora e se juntam |
+| Neutra | Só esmaece, sem forma |
+
+## Novidades da v4.12.4
+
+- **Um item só para todos os menus:** Ajustes, folhas, seletores, interruptores e listas saem da mesma peça (`lib/noto_tiles.dart`). Mesma margem, mesmo ícone, mesmo tamanho de letra e mesmo espaço entre os cartões, nos 34 temas.
+- **Interruptores arrumados:** o texto não encosta mais na borda, todos ganharam ícone, e tocar em qualquer ponto da linha liga ou desliga.
+- **Escolhas mais claras:** a opção marcada aparece na cor de destaque com um check, igual em todos os seletores.
+- **Botões padronizados:** mesma altura, cantos e letra, seguindo a skin. O título do topo e os chips também usam a fonte da skin.
+- **Letra grande e fontes largas:** folhas compridas rolam em vez de cortar, e os nomes do menu cabem na Pixelada.
+- **Barra de navegação do Android** na cor da skin.
+
+## Novidades da v4.12.3
+
+- **Mesma cara em todos os menus:** Ajustes, opções da linha das tarefas, menu da tabela, seletores e folhas usam agora o mesmo botão dos menus da nota e da tela inicial — fundo, borda, cantos e sombra da skin, com ícone na cor do texto.
+- **Cores da skin em todo lugar:** nada mais pega cor do tema antigo por engano.
+
+## Novidades da v4.12.2
+
+- **Menus com as cores da nota:** os botões rápidos do menu dos três pontos (Fixar, Favoritar, Enviar, Copiar) pegavam o azul do tema do app. Agora usam as cores da skin da nota.
+- **Botões de verdade nos menus:** os itens dos menus da nota e do menu da tela inicial ganharam fundo, borda e sombra leve, com ícones na cor do texto. Antes eram retângulos que se misturavam com o fundo em várias skins.
+
+## Novidades da v4.12.1
+
+- **Menus com o tema da nota:** o menu dos três pontos, o Adicionar e as outras folhas abertas dentro da nota usam a skin dela (fundo, texto, ícones e fonte), e não mais a do app.
+- **Foto no menu Adicionar:** "Foto da galeria" saiu dos três pontos e foi para o Adicionar (e para o menu do "/"). Os dois caminhos fazem as mesmas coisas. "Várias de uma vez" continua nos três pontos das notas de tarefas.
+- **Build do APK direto do código:** o workflow não extrai mais um ZIP do projeto, que apagava as mudanças do branch.
+
+## Novidades da v4.12.0
+
+- **Um pet para cada tema:** o mascote único da 4.11 deu lugar a 34 bichinhos, um por tema, cada um com desenho, cores e brincadeira próprios. O pet acompanha o tema da nota.
+- **Animado enquanto você escreve:** a cada poucas letras (ou num toque) ele faz a brincadeira dele. Quando você para, ele dorme e a animação para junto, sem gastar bateria.
+- **Dois estilos:** Redondinho ou Pixelado, em Ajustes > Editor. Na Pixelada e no Game Boy o pet é sempre em pixels.
+- **Movimento reduzido:** com essa opção ligada no Android, o pet fica parado.
+
+### Os pets
+
+| Tema | Nome | Pet | Brincadeira |
+| --- | --- | --- | --- |
+| Padrão | Fiapo | Gatinho | Brinca com o novelo de lã |
+| Pixelada | Bitoca | Coelhinho | Pula o bloco |
+| Game Boy | Pilhinha | Pintinho | Bica o milho |
+| Terminal | Sudorico | Robozinho | Roda um comando na tela |
+| Neon | Fluorentino | Camaleão | Muda de cor |
+| Brutalista | Betoneiro | Rinoceronte | Bate o pé no chão |
+| Caderno | Rabisco | Ratinho | Rabisca com o lápis |
+| Bolha | Inflávio | Baiacu | Incha como uma bolha |
+| Oceano | Tentaculino | Polvinho | Faz malabarismo com bolhas |
+| Pôr do Sol | Rosemary | Flamingo | Abre as asas para o sol |
+| Floresta | Cenourinha | Raposinha | Pega a folha com o focinho |
+| Espaço | Zé do Além | ETzinho | Puxa uma estrela com o raio |
+| Noite Estrelada | Insônia | Corujinha | Gira a cabeça atrás da estrela |
+| Meia-noite | Vampirelo | Morceguinho | Dá uma cambalhota no ar |
+| Chiclete | Chicletino | Porquinho | Faz uma bola de chiclete |
+| Código | Bugzilda | Joaninha | Abre as asas e decola |
+| Lavanda | Zumbelina | Abelhinha | Dá a volta na lavanda |
+| Café | Robisnelson | Capivara | Toma um gole de café |
+| Menta | Hortelino | Lagartinha | Come a folha de menta |
+| Cidade | Seu Pombo | Pombinho | Bate as asas atrás do farelo |
+| Gelo | Picolino | Pinguim | Desliza de barriga |
+| Grafite | Lapiseu | Guaxinim | Gira a lapiseira |
+| Limão | Azedinho | Tucano | Joga a rodela de limão |
+| Vulcão | Faísca | Dragãozinho | Cospe fogo |
+| Aurora Boreal | Uivaldo | Lobinho | Uiva e acende a aurora |
+| Deserto | Bolota | Tatu | Vira bola e rola |
+| Sakura | Bambuzete | Panda | Gira a sombrinha de pétalas |
+| Chuva | Pingo | Patinho | Gira o guarda-chuva |
+| Inverno | Friorento | Ursinho polar | Joga a bola de neve |
+| Outono | Nozinho | Esquilo | Joga a bolota |
+| Praia | Siricleide | Caranguejo | Dança de lado e bate as garras |
+| Pântano | Sapoléo | Sapinho | Pega o vagalume com a língua |
+| Balões | Trombélio | Elefantinho | Sobe com os balões |
+| Neutra | Caramelo | Cachorrinho | Pega a bolinha |
+| Natal | Renata | Rena | Acende o nariz e o pisca-pisca |
+| Festa Junina | Galdino | Galinho | Canta e joga o chapéu |
+| Jardim | Casquinho | Caracol | Some no casco e volta com uma flor |
+| Cogumelos | Espetinho | Ouriço | Espeta o cogumelo nas costas |
+| Savana | Jubileu | Leãozinho | Ruge e estufa a juba |
+| Vinil | Soneca | Coala | Balança com a música no fone |
+| Mapa do Tesouro | Capitão Louro | Papagaio | Procura o X com a luneta |
+| Origami | Dobradinha | Tsuru | Se desdobra e dobra de novo |
+| Jurássico | Rexinaldo | Dinossaurinho | Se esconde no ovo e pula fora |
+| Relojoaria | Ticotaco | Hamster | Corre na engrenagem |
+| Biblioteca | Dona Página | Toupeira | Folheia o livro e as letras voam |
+| Trem | Maquinildo | Texugo | Apita e solta fumaça da locomotiva |
+| Zen | Calmira | Tartaruga | Medita e levita com as pedrinhas |
+| Gatinhos | Caixote | Gatinho laranja | Se esconde na caixa e pula fora |
+| Sorveteria | Mimosa | Vaquinha | Lambe o sorvete |
+| Laboratório | Axolino | Axolote | Mistura a poção e muda de cor |
+| Arco-íris | Purpurina | Unicórnio | Empina e solta um arco-íris |
+| Cinema | Pipoco | Suricato | Joga pipoca para o alto |
+| Fazenda | Lãzinha | Ovelhinha | Estufa a lã e sai flutuando |
+| Abissal | Lampião | Peixe-lanterna | Acende a luz no escuro |
+| Acampamento | Marshmélio | Ursinho | Assa um marshmallow |
+| Estádio | Pulão | Canguru | Faz embaixadinhas |
+| Padaria | Hipólito | Hipopótamo | Vira a panqueca no ar |
+| Brinquedos | Pescocilda | Girafinha | Empilha os blocos com a cabeça |
+| Piquenique | Fortunata | Formiguinha | Levanta um morango gigante |
+| Amazônia | Devagarildo | Preguiça | Balança no galho, bem devagar |
+| Girassol | Zunzum | Beija-flor | Prova o néctar da flor |
+| Tempestade | Trovoada | Zebrinha | Acende as listras como raio |
+| Nas Nuvens | Gansolfo | Ganso aviador | Dá um rasante no aviãozinho |
+| Farol | Focália | Foca | Equilibra a bola no focinho |
+| Faroeste | Trotão | Cavalinho | Gira o laço |
+| Área de Trabalho | Quacksom | Pato de borracha | Faz quac e solta bolhas |
+| Fita Cassete | Lemurildo | Lêmure | Dança break com o rabo listrado |
+| Papel Kraft | Roedson | Castor | Rói o lápis até virar toquinho |
+| Quadro-negro | Professora Lhanda | Lhama | Risca um coração com giz |
+| Carnaval | Pavonildo | Pavão | Abre o leque de penas |
+| Aniversário | Miquelino | Miquinho | Sopra a língua de sogra |
+
+## Novidades da v4.11.0
+
+- **Foto inteira e na largura do texto:** saiu o teto de 360 de altura do cartão de foto. Agora a foto ocupa toda a largura do texto e aparece inteira, seja vertical, quadrada ou panorâmica.
+- **Mascotinho do Noto:** um mascote fica no canto da nota enquanto você digita e brinca com um objeto do tema atual (pingo de chuva na Chuva, peixinho no Oceano, folha no Outono, estrela no Espaço, floco no Inverno e por aí). Ele balança e pula a cada letra, joga o objeto para cima de vez em quando e some das animações quando você para de escrever. Tocar nele faz ele pular. Dá para desligar ou escolher o estilo (Redondinho ou Pixelado) em Ajustes > Editor.
+- **Menus com animação e visual novo:** as folhas de menu entram com uma subida suave, os itens respondem ao toque com um apertão macio, o item escolhido ganha destaque na cor do tema, e os menus da nota e da tela inicial ficaram com cartões, ícones coloridos e títulos com marca de destaque.
 
 ## Novidades da v4.10.18
 

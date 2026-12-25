@@ -128,6 +128,117 @@ enum WritingFxShape {
 
   /// Balão subindo com o fio balançando.
   balloon,
+
+  /// Pinheirinho com luzes, para o Natal.
+  pine,
+
+  /// Bandeirinhas no varal, para a Festa Junina.
+  pennant,
+
+  /// Borboleta batendo as asas, para o Jardim.
+  butterfly,
+
+  /// Cogumelo brotando, para a skin Cogumelos.
+  mushroom,
+
+  /// Pegadas, para a Savana.
+  paw,
+
+  /// Disco girando com uma nota, para o Vinil.
+  record,
+
+  /// Rota pontilhada até o X, para o Mapa do Tesouro.
+  route,
+
+  /// Aviãozinho de papel, para o Origami.
+  paperPlane,
+
+  /// Três riscos de garra, para o Jurássico.
+  claw,
+
+  /// Engrenagem girando, para a Relojoaria.
+  gear,
+
+  /// Livro que se abre, para a Biblioteca.
+  book,
+
+  /// Trilho com fumaça, para o Trem.
+  rails,
+
+  /// Pedrinhas empilhadas, para o Zen.
+  stones,
+
+  /// Carinha de gato, para os Gatinhos.
+  catFace,
+
+  /// Casquinha com bolas, para a Sorveteria.
+  cone,
+
+  /// Vidrinho borbulhando, para o Laboratório.
+  flask,
+
+  /// Arco-íris, para o tema de mesmo nome.
+  bow,
+
+  /// Pipoca pulando, para o Cinema.
+  popcorn,
+
+  /// Ovelhinha, para a Fazenda.
+  sheep,
+
+  /// Água-viva, para o Abissal.
+  jelly,
+
+  /// Foguinho, para o Acampamento.
+  flame,
+
+  /// Bola quicando, para o Estádio.
+  ball,
+
+  /// Pãozinho com vapor, para a Padaria.
+  bread,
+
+  /// Bloquinhos empilhados, para os Brinquedos.
+  block,
+
+  /// Morango, para o Piquenique.
+  berry,
+
+  /// Cipó que cresce, para a Amazônia.
+  vine,
+
+  /// Girassol que abre, para o tema de mesmo nome.
+  daisy,
+
+  /// Raiozinho, para a Tempestade.
+  bolt,
+
+  /// Nuvem com aviãozinho, para Nas Nuvens.
+  puffCloud,
+
+  /// Facho de luz, para o Farol.
+  beam,
+
+  /// Laço girando, para o Faroeste.
+  lasso,
+
+  /// Setinha que clica, para a Área de Trabalho.
+  cursor,
+
+  /// Barras de som, para a Fita Cassete.
+  bars,
+
+  /// Pesponto, para o Papel Kraft.
+  stitch,
+
+  /// Risco de giz, para o Quadro-negro.
+  chalk,
+
+  /// Serpentina, para o Carnaval.
+  streamer,
+
+  /// Velinha acesa, para o Aniversário.
+  candle,
 }
 
 class WritingFxStyle {
@@ -394,6 +505,230 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
         second: const Color(0xFFE6F1FA),
         weight: .9,
       );
+    case 'Natal':
+      return WritingFxStyle(
+        WritingFxShape.pine,
+        const Color(0xFF5FCF94),
+        second: accent,
+        glow: 6,
+      );
+    case 'Festa Junina':
+      return WritingFxStyle(
+        WritingFxShape.pennant,
+        accent,
+        second: const Color(0xFF3EC1D3),
+      );
+    case 'Jardim':
+      return WritingFxStyle(
+        WritingFxShape.butterfly,
+        accent,
+        second: const Color(0xFFFF922B),
+      );
+    case 'Cogumelos':
+      return WritingFxStyle(
+        WritingFxShape.mushroom,
+        accent,
+        second: const Color(0xFFFF7EB6),
+        glow: 8,
+      );
+    case 'Savana':
+      return WritingFxStyle(
+        WritingFxShape.paw,
+        accent,
+        second: const Color(0xFFFFE9A8),
+      );
+    case 'Vinil':
+      return WritingFxStyle(
+        WritingFxShape.record,
+        accent,
+        second: const Color(0xFF6FC3C0),
+      );
+    case 'Mapa do Tesouro':
+      return WritingFxStyle(
+        WritingFxShape.route,
+        accent,
+        second: const Color(0xFF6B4526),
+      );
+    case 'Origami':
+      return WritingFxStyle(
+        WritingFxShape.paperPlane,
+        accent,
+        second: const Color(0xFF7C96CB),
+      );
+    case 'Jurássico':
+      return WritingFxStyle(
+        WritingFxShape.claw,
+        accent,
+        second: const Color(0xFF8FD16A),
+      );
+    case 'Relojoaria':
+      return WritingFxStyle(
+        WritingFxShape.gear,
+        accent,
+        second: const Color(0xFFB9C3C8),
+      );
+    case 'Biblioteca':
+      return WritingFxStyle(
+        WritingFxShape.book,
+        accent,
+        second: const Color(0xFFFBEEDC),
+      );
+    case 'Trem':
+      return WritingFxStyle(
+        WritingFxShape.rails,
+        accent,
+        second: const Color(0xFF4C6673),
+      );
+    case 'Zen':
+      return WritingFxStyle(
+        WritingFxShape.stones,
+        accent,
+        second: const Color(0xFF7D8580),
+      );
+    case 'Gatinhos':
+      return WritingFxStyle(
+        WritingFxShape.catFace,
+        accent,
+        second: const Color(0xFFF2B36B),
+      );
+    case 'Sorveteria':
+      return WritingFxStyle(
+        WritingFxShape.cone,
+        accent,
+        second: const Color(0xFFE2A65A),
+      );
+    case 'Laboratório':
+      return WritingFxStyle(
+        WritingFxShape.flask,
+        accent,
+        second: const Color(0xFFFF7FA8),
+      );
+    case 'Arco-íris':
+      return WritingFxStyle(
+        WritingFxShape.bow,
+        accent,
+        second: const Color(0xFFFF7A85),
+      );
+    case 'Cinema':
+      return WritingFxStyle(
+        WritingFxShape.popcorn,
+        accent,
+        second: const Color(0xFFFFF3D0),
+      );
+    case 'Fazenda':
+      return WritingFxStyle(
+        WritingFxShape.sheep,
+        accent,
+        second: const Color(0xFFFFFDF6),
+      );
+    case 'Abissal':
+      return WritingFxStyle(
+        WritingFxShape.jelly,
+        accent,
+        second: const Color(0xFFB58CFF),
+      );
+    case 'Acampamento':
+      return WritingFxStyle(
+        WritingFxShape.flame,
+        accent,
+        second: const Color(0xFFFFE27A),
+      );
+    case 'Estádio':
+      return WritingFxStyle(
+        WritingFxShape.ball,
+        accent,
+        second: const Color(0xFFFFFFFF),
+      );
+    case 'Padaria':
+      return WritingFxStyle(
+        WritingFxShape.bread,
+        accent,
+        second: const Color(0xFFFFE3AE),
+      );
+    case 'Brinquedos':
+      return WritingFxStyle(
+        WritingFxShape.block,
+        accent,
+        second: const Color(0xFF4F9BD9),
+      );
+    case 'Piquenique':
+      return WritingFxStyle(
+        WritingFxShape.berry,
+        accent,
+        second: const Color(0xFF4F9A50),
+      );
+    case 'Amazônia':
+      return WritingFxStyle(
+        WritingFxShape.vine,
+        accent,
+        second: const Color(0xFF5FB266),
+      );
+    case 'Girassol':
+      return WritingFxStyle(
+        WritingFxShape.daisy,
+        accent,
+        second: const Color(0xFFFFC52E),
+      );
+    case 'Tempestade':
+      return WritingFxStyle(
+        WritingFxShape.bolt,
+        accent,
+        second: const Color(0xFFB9C6FF),
+      );
+    case 'Nas Nuvens':
+      return WritingFxStyle(
+        WritingFxShape.puffCloud,
+        accent,
+        second: const Color(0xFFFFFFFF),
+      );
+    case 'Farol':
+      return WritingFxStyle(
+        WritingFxShape.beam,
+        accent,
+        second: const Color(0xFFFFF0B0),
+      );
+    case 'Faroeste':
+      return WritingFxStyle(
+        WritingFxShape.lasso,
+        accent,
+        second: const Color(0xFFC98B4E),
+      );
+    case 'Área de Trabalho':
+      return WritingFxStyle(
+        WritingFxShape.cursor,
+        accent,
+        second: const Color(0xFFFFFFFF),
+      );
+    case 'Fita Cassete':
+      return WritingFxStyle(
+        WritingFxShape.bars,
+        accent,
+        second: const Color(0xFFFF5F8F),
+      );
+    case 'Papel Kraft':
+      return WritingFxStyle(
+        WritingFxShape.stitch,
+        accent,
+        second: const Color(0xFFFFF4E0),
+      );
+    case 'Quadro-negro':
+      return WritingFxStyle(
+        WritingFxShape.chalk,
+        accent,
+        second: const Color(0xFFF5F7EF),
+      );
+    case 'Carnaval':
+      return WritingFxStyle(
+        WritingFxShape.streamer,
+        accent,
+        second: const Color(0xFFFF5F8F),
+      );
+    case 'Aniversário':
+      return WritingFxStyle(
+        WritingFxShape.candle,
+        accent,
+        second: const Color(0xFFFFC24D),
+      );
     case 'Pôr do Sol':
       return WritingFxStyle(
         WritingFxShape.sunset,
@@ -471,6 +806,7 @@ class _WritingFxOverlayState extends State<WritingFxOverlay>
 
   void _onPulse() {
     if (!mounted) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
     final next = widget.caret();
     if (next != null) _lastCaret = next;
     final caret = _lastCaret;
@@ -666,6 +1002,80 @@ class _WritingFxPainter extends CustomPainter {
         _reed(canvas, s, grow, alpha);
       case WritingFxShape.balloon:
         _balloon(canvas, s, grow, alpha);
+      case WritingFxShape.pine:
+        _pine(canvas, s, grow, alpha);
+      case WritingFxShape.pennant:
+        _pennant(canvas, s, grow, alpha);
+      case WritingFxShape.butterfly:
+        _butterfly(canvas, s, grow, alpha);
+      case WritingFxShape.mushroom:
+        _mushroom(canvas, s, grow, alpha);
+      case WritingFxShape.paw:
+        _paw(canvas, s, grow, alpha);
+      case WritingFxShape.record:
+        _record(canvas, s, grow, alpha);
+      case WritingFxShape.route:
+        _route(canvas, s, grow, alpha);
+      case WritingFxShape.paperPlane:
+        _paperPlane(canvas, s, grow, alpha);
+      case WritingFxShape.claw:
+        _claw(canvas, s, grow, alpha);
+      case WritingFxShape.gear:
+        _gear(canvas, s, grow, alpha);
+      case WritingFxShape.book:
+        _book(canvas, s, grow, alpha);
+      case WritingFxShape.rails:
+        _rails(canvas, s, grow, alpha);
+      case WritingFxShape.stones:
+        _stones(canvas, s, grow, alpha);
+      case WritingFxShape.catFace:
+        _catFace(canvas, s, grow, alpha);
+      case WritingFxShape.cone:
+        _cone(canvas, s, grow, alpha);
+      case WritingFxShape.flask:
+        _flask(canvas, s, grow, alpha);
+      case WritingFxShape.bow:
+        _bow(canvas, s, grow, alpha);
+      case WritingFxShape.popcorn:
+        _popcorn(canvas, s, grow, alpha);
+      case WritingFxShape.sheep:
+        _sheep(canvas, s, grow, alpha);
+      case WritingFxShape.jelly:
+        _jelly(canvas, s, grow, alpha);
+      case WritingFxShape.flame:
+        _flame(canvas, s, grow, alpha);
+      case WritingFxShape.ball:
+        _ball(canvas, s, grow, alpha);
+      case WritingFxShape.bread:
+        _bread(canvas, s, grow, alpha);
+      case WritingFxShape.block:
+        _block(canvas, s, grow, alpha);
+      case WritingFxShape.berry:
+        _berry(canvas, s, grow, alpha);
+      case WritingFxShape.vine:
+        _vine(canvas, s, grow, alpha);
+      case WritingFxShape.daisy:
+        _daisy(canvas, s, grow, alpha);
+      case WritingFxShape.bolt:
+        _bolt(canvas, s, grow, alpha);
+      case WritingFxShape.puffCloud:
+        _puffCloud(canvas, s, grow, alpha);
+      case WritingFxShape.beam:
+        _beam(canvas, s, grow, alpha);
+      case WritingFxShape.lasso:
+        _lasso(canvas, s, grow, alpha);
+      case WritingFxShape.cursor:
+        _cursor(canvas, s, grow, alpha);
+      case WritingFxShape.bars:
+        _bars(canvas, s, grow, alpha);
+      case WritingFxShape.stitch:
+        _stitch(canvas, s, grow, alpha);
+      case WritingFxShape.chalk:
+        _chalk(canvas, s, grow, alpha);
+      case WritingFxShape.streamer:
+        _streamer(canvas, s, grow, alpha);
+      case WritingFxShape.candle:
+        _candle(canvas, s, grow, alpha);
     }
     canvas.restore();
   }
@@ -1517,6 +1927,696 @@ class _WritingFxPainter extends CustomPainter {
       Paint()
         ..color = (style.second ?? style.main).withValues(alpha: alpha)
         ..style = PaintingStyle.fill,
+    );
+  }
+
+  Paint _solid(Color color, double alpha) =>
+      Paint()..color = color.withValues(alpha: alpha.clamp(0.0, 1.0));
+
+  /// Pinheirinho: três andares crescem e a luz do topo acende.
+  void _pine(Canvas canvas, double s, double grow, double alpha) {
+    for (var i = 0; i < 3; i++) {
+      final k = ((grow - i * .2) / .5).clamp(0.0, 1.0);
+      if (k <= 0) continue;
+      final y = (11 - i * 3.6) * s, half = (6 - i * 1.4) * s * k;
+      canvas.drawPath(
+        Path()
+          ..moveTo(7 * s - half, y)
+          ..lineTo(7 * s + half, y)
+          ..lineTo(7 * s, y - 5.4 * s * k)
+          ..close(),
+        _solid(style.main, alpha),
+      );
+    }
+    if (grow < .7) return;
+    canvas.drawCircle(
+        Offset(7 * s, -1.6 * s), 1.7 * s, _solid(style.second!, alpha));
+  }
+
+  /// Varal curto com três bandeirinhas que caem uma por uma.
+  void _pennant(Canvas canvas, double s, double grow, double alpha) {
+    canvas.drawLine(
+      Offset(0, 3 * s),
+      Offset(21 * s * grow, 3 * s),
+      _paint(style.main, 1.1 * s, alpha),
+    );
+    for (var i = 0; i < 3; i++) {
+      final k = ((grow - .2 - i * .2) / .4).clamp(0.0, 1.0);
+      if (k <= 0) continue;
+      final x = (1 + i * 7) * s;
+      canvas.drawPath(
+        Path()
+          ..moveTo(x, 3 * s)
+          ..lineTo(x + 5.4 * s, 3 * s)
+          ..lineTo(x + 5.4 * s, (3 + 8 * k) * s)
+          ..lineTo(x + 2.7 * s, (3 + 5.4 * k) * s)
+          ..lineTo(x, (3 + 8 * k) * s)
+          ..close(),
+        _solid(i == 1 ? style.second! : style.main, alpha),
+      );
+    }
+  }
+
+  /// Borboleta: sai voando de lado, abrindo e fechando as asas.
+  void _butterfly(Canvas canvas, double s, double grow, double alpha) {
+    final o = Offset((5 + 7 * grow) * s, (7 - 7 * grow) * s);
+    final open = .35 + .65 * math.cos(t * math.pi * 5).abs();
+    for (final side in [-1.0, 1.0]) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: o.translate(side * 2.8 * s * open, -1.2 * s),
+          width: 5 * s * open,
+          height: 5.4 * s,
+        ),
+        _solid(style.main, alpha),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: o.translate(side * 2.1 * s * open, 2.4 * s),
+          width: 3.6 * s * open,
+          height: 3.8 * s,
+        ),
+        _solid(style.second!, alpha),
+      );
+    }
+  }
+
+  /// Cogumelo: o pé sobe e o chapéu abre, com um brilho atrás.
+  void _mushroom(Canvas canvas, double s, double grow, double alpha) {
+    final base = 12 * s, x = 7 * s, h = 7 * s * grow, r = 5.6 * s * grow;
+    canvas.drawCircle(
+      Offset(x, base - h),
+      r * 1.3,
+      _solid(style.main, alpha * .25)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, style.glow * s),
+    );
+    canvas.drawLine(
+      Offset(x, base),
+      Offset(x, base - h),
+      _paint(const Color(0xFFE9E2CF), 2.6 * s, alpha),
+    );
+    canvas.drawArc(
+      Rect.fromCircle(center: Offset(x, base - h), radius: r),
+      math.pi,
+      math.pi,
+      true,
+      _solid(style.main, alpha),
+    );
+    for (final dx in [-.45, .4]) {
+      canvas.drawCircle(Offset(x + dx * r, base - h - r * .42), r * .17,
+          _solid(style.second!, alpha));
+    }
+  }
+
+  /// Pegadas: uma, depois a outra, andando com a escrita.
+  void _paw(Canvas canvas, double s, double grow, double alpha) {
+    for (var i = 0; i < 2; i++) {
+      final k = ((grow - i * .4) / .5).clamp(0.0, 1.0);
+      if (k <= 0) continue;
+      final o = Offset((5 + i * 10) * s, (9 - i * 4) * s);
+      final paint = _solid(i == 0 ? style.main : style.second!, alpha * k);
+      canvas.drawOval(
+          Rect.fromCenter(center: o, width: 5.4 * s, height: 4.4 * s), paint);
+      for (var t = 0; t < 4; t++) {
+        final v = -2.6 + t * .69;
+        canvas.drawCircle(
+          o + Offset(math.cos(v) * 4 * s, math.sin(v) * 4.2 * s),
+          1.15 * s,
+          paint,
+        );
+      }
+    }
+  }
+
+  /// Disco: gira enquanto uma notinha sobe.
+  void _record(Canvas canvas, double s, double grow, double alpha) {
+    final o = Offset(6 * s, 6 * s), r = 5.6 * s * (.4 + .6 * grow);
+    canvas.drawCircle(o, r, _solid(const Color(0xFF15111F), alpha));
+    canvas.drawCircle(o, r * .72, _paint(style.second!, .8 * s, alpha * .7));
+    canvas.drawCircle(o, r * .38, _solid(style.main, alpha));
+    final v = t * math.pi * 4;
+    canvas.drawCircle(o + Offset(math.cos(v), math.sin(v)) * r * .72, .9 * s,
+        _solid(Colors.white, alpha));
+    final n = Offset(16 * s, (9 - 9 * grow) * s);
+    canvas.drawOval(Rect.fromCenter(center: n, width: 3.6 * s, height: 2.8 * s),
+        _solid(style.main, alpha));
+    canvas.drawLine(n.translate(1.6 * s, 0), n.translate(1.6 * s, -6 * s),
+        _paint(style.main, .9 * s, alpha));
+  }
+
+  /// Rota: os pontos aparecem e o X fecha no fim.
+  void _route(Canvas canvas, double s, double grow, double alpha) {
+    for (var i = 0; i < 5; i++) {
+      if (grow < i * .14) break;
+      canvas.drawCircle(
+        Offset((1 + i * 3.6) * s, (9 + math.sin(i * 1.3) * 2.4) * s),
+        .95 * s,
+        _solid(style.second!, alpha),
+      );
+    }
+    final k = ((grow - .6) / .4).clamp(0.0, 1.0);
+    if (k <= 0) return;
+    final x = Offset(21 * s, 7 * s), d = 3.4 * s * k;
+    final ink = _paint(style.main, 2 * s, alpha);
+    canvas.drawLine(x.translate(-d, -d), x.translate(d, d), ink);
+    canvas.drawLine(x.translate(d, -d), x.translate(-d, d), ink);
+  }
+
+  /// Aviãozinho de papel: decola e deixa um rastro.
+  void _paperPlane(Canvas canvas, double s, double grow, double alpha) {
+    final o = Offset((2 + 15 * grow) * s, (10 - 9 * grow) * s);
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, 11 * s)
+        ..quadraticBezierTo(o.dx * .6, 12 * s, o.dx, o.dy + 2 * s),
+      _paint(style.second!, 1 * s, alpha * .6),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(o.dx + 7 * s, o.dy - 4 * s)
+        ..lineTo(o.dx - 4 * s, o.dy)
+        ..lineTo(o.dx, o.dy + 2 * s)
+        ..close(),
+      _solid(style.main, alpha),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(o.dx + 7 * s, o.dy - 4 * s)
+        ..lineTo(o.dx, o.dy + 2 * s)
+        ..lineTo(o.dx + 3 * s, o.dy + 4.4 * s)
+        ..close(),
+      _solid(style.second!, alpha),
+    );
+  }
+
+  /// Garra: três riscos, um atrás do outro.
+  void _claw(Canvas canvas, double s, double grow, double alpha) {
+    for (var i = 0; i < 3; i++) {
+      final k = ((grow - i * .18) / .5).clamp(0.0, 1.0);
+      if (k <= 0) continue;
+      final x = (5 + i * 5) * s, y = (i == 1 ? -1 : 1) * s;
+      final ex = x - 4 * s * k, ey = y + 12 * s * k;
+      canvas.drawPath(
+        Path()
+          ..moveTo(x, y)
+          ..quadraticBezierTo(x + 1.2 * s, y + 6 * s * k, ex, ey)
+          ..quadraticBezierTo(x - 2.4 * s, y + 6 * s * k, x, y),
+        _solid(i == 1 ? style.main : style.second!, alpha),
+      );
+    }
+  }
+
+  /// Engrenagem: cresce girando, com uma menor encaixada.
+  void _gear(Canvas canvas, double s, double grow, double alpha) {
+    void wheel(Offset o, double r, int teeth, double turn, Color color) {
+      canvas.drawCircle(o, r * .62, _paint(color, r * .4, alpha));
+      for (var i = 0; i < teeth; i++) {
+        final d = Offset.fromDirection(turn + i / teeth * math.pi * 2);
+        canvas.drawLine(o + d * r * .7, o + d * r * 1.05,
+            _paint(color, r * .3, alpha));
+      }
+    }
+
+    final turn = t * math.pi * 1.5;
+    wheel(Offset(6 * s, 6 * s), 5.4 * s * grow, 8, turn, style.main);
+    wheel(Offset(15 * s, 10 * s), 3.4 * s * grow, 6, -turn * 1.33,
+        style.second!);
+  }
+
+  /// Livro: as páginas se abrem para os lados.
+  void _book(Canvas canvas, double s, double grow, double alpha) {
+    final x = 10 * s, w = 9 * s * grow;
+    for (final side in [-1.0, 1.0]) {
+      Path page(double drop) => Path()
+        ..moveTo(x, 3 * s + drop)
+        ..quadraticBezierTo(x + side * w * .5, 0 + drop, x + side * w, 2 * s + drop)
+        ..lineTo(x + side * w, 10 * s + drop)
+        ..quadraticBezierTo(x + side * w * .5, 8 * s + drop, x, 11 * s + drop)
+        ..close();
+      canvas.drawPath(page(1.6 * s), _solid(style.main, alpha));
+      canvas.drawPath(page(0), _solid(style.second!, alpha));
+      for (var i = 0; i < 2; i++) {
+        canvas.drawLine(
+          Offset(x + side * w * .25, (4 + i * 2.4) * s),
+          Offset(x + side * w * .8, (3.8 + i * 2.4) * s),
+          _paint(style.main, .8 * s, alpha),
+        );
+      }
+    }
+  }
+
+  /// Trilho: os dormentes aparecem e sobe uma fumacinha.
+  void _rails(Canvas canvas, double s, double grow, double alpha) {
+    final end = 22 * s * grow;
+    for (var x = 1.5 * s; x < end; x += 4 * s) {
+      canvas.drawLine(Offset(x, 8 * s), Offset(x, 13 * s),
+          _paint(style.second!, 1.5 * s, alpha));
+    }
+    for (final y in [9.2, 11.8]) {
+      canvas.drawLine(Offset(0, y * s), Offset(end, y * s),
+          _paint(style.main, 1.1 * s, alpha));
+    }
+    for (var i = 0; i < 3; i++) {
+      canvas.drawCircle(Offset(end - i * 4 * s, (5 - i * 2.2 * grow) * s),
+          (1.4 + i * .7) * s, _solid(style.second!, alpha * (.7 - i * .18)));
+    }
+  }
+
+  /// Pedrinhas: uma pousa em cima da outra.
+  void _stones(Canvas canvas, double s, double grow, double alpha) {
+    for (var i = 0; i < 3; i++) {
+      final k = ((grow - i * .26) / .4).clamp(0.0, 1.0);
+      if (k <= 0) continue;
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset((9 + (i == 1 ? .8 : 0)) * s,
+              (11 - i * 3.9 - (1 - k) * 8) * s),
+          width: (13 - i * 3.6) * s,
+          height: 4.4 * s,
+        ),
+        _solid(i == 1 ? style.main : style.second!, alpha * k),
+      );
+    }
+  }
+
+  /// Gatinho: a cabeça aparece com orelhas, olhos e bigodes.
+  void _catFace(Canvas canvas, double s, double grow, double alpha) {
+    final o = Offset(9 * s, (10 - 3 * grow) * s), r = 6 * s * grow;
+    final fur = _solid(style.second!, alpha);
+    for (final d in [-1.0, 1.0]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(o.dx + d * r * .98, o.dy - r * .1)
+          ..lineTo(o.dx + d * r * .85, o.dy - r * 1.4)
+          ..lineTo(o.dx + d * r * .15, o.dy - r * .7)
+          ..close(),
+        fur,
+      );
+    }
+    canvas.drawOval(
+        Rect.fromCenter(center: o, width: r * 2.1, height: r * 1.75), fur);
+    final ink = _solid(style.main, alpha);
+    for (final d in [-1.0, 1.0]) {
+      canvas.drawCircle(o.translate(d * r * .42, -r * .08), r * .15, ink);
+      canvas.drawLine(o.translate(d * r * .8, r * .3),
+          o.translate(d * r * 1.5, r * .22), _paint(style.main, .7 * s, alpha));
+    }
+    canvas.drawCircle(o.translate(0, r * .24), r * .13, ink);
+  }
+
+  /// Casquinha: as bolas caem uma em cima da outra.
+  void _cone(Canvas canvas, double s, double grow, double alpha) {
+    final x = 8 * s;
+    canvas.drawPath(
+      Path()
+        ..moveTo(x, 15 * s)
+        ..lineTo(x - 3.6 * s, 7 * s)
+        ..lineTo(x + 3.6 * s, 7 * s)
+        ..close(),
+      _solid(style.second!, alpha),
+    );
+    const scoops = [Color(0xFFFF9EC0), Color(0xFF9BDCC4)];
+    for (var i = 0; i < 2; i++) {
+      final k = ((grow - i * .35) / .5).clamp(0.0, 1.0);
+      if (k <= 0) continue;
+      canvas.drawCircle(Offset(x, (5.6 - i * 4.4 - (1 - k) * 7) * s),
+          (4.2 - i * .6) * s, _solid(scoops[i], alpha * k));
+    }
+    canvas.drawCircle(
+        Offset(x, -2.6 * s), 1.1 * s * grow, _solid(style.main, alpha));
+  }
+
+  /// Vidrinho: o líquido sobe e solta bolhas.
+  void _flask(Canvas canvas, double s, double grow, double alpha) {
+    final x = 8 * s;
+    final glass = Path()
+      ..moveTo(x - 1.8 * s, 0)
+      ..lineTo(x - 1.8 * s, 5 * s)
+      ..lineTo(x - 6 * s, 13 * s)
+      ..lineTo(x + 6 * s, 13 * s)
+      ..lineTo(x + 1.8 * s, 5 * s)
+      ..lineTo(x + 1.8 * s, 0);
+    canvas.save();
+    canvas.clipPath(glass);
+    canvas.drawRect(
+        Rect.fromLTRB(0, (13 - 7 * grow) * s, 16 * s, 13 * s),
+        _solid(style.main, alpha));
+    canvas.restore();
+    canvas.drawPath(glass, _paint(style.second!, 1.2 * s, alpha));
+    for (var i = 0; i < 3; i++) {
+      canvas.drawCircle(Offset(x + (i - 1) * 2.6 * s, (2 - grow * (4 + i * 2)) * s),
+          (1 + i * .35) * s, _solid(style.main, alpha * grow));
+    }
+  }
+
+  /// Arco-íris: as faixas se desenham de um lado ao outro.
+  void _bow(Canvas canvas, double s, double grow, double alpha) {
+    final colors = [
+      style.second!, const Color(0xFFFFB05C), const Color(0xFF8FDE9A), //
+      const Color(0xFF7CC4F5), style.main,
+    ];
+    for (var i = 0; i < colors.length; i++) {
+      canvas.drawArc(
+        Rect.fromCircle(
+            center: Offset(11 * s, 12 * s), radius: (11 - i * 1.7) * s),
+        math.pi,
+        math.pi * grow,
+        false,
+        _paint(colors[i], 1.6 * s, alpha),
+      );
+    }
+  }
+
+  /// Pipoca: três pulam para lados diferentes.
+  void _popcorn(Canvas canvas, double s, double grow, double alpha) {
+    for (var i = 0; i < 3; i++) {
+      final up = math.sin(((t * 1.2 - i * .12).clamp(0.0, 1.0)) * math.pi);
+      final o = Offset((5 + i * 5 + (i - 1) * 3 * grow) * s,
+          (11 - up * (9 + i % 2 * 4)) * s);
+      for (final (x, y) in [(-1.5, 0.0), (1.5, -.4), (0.0, -1.6), (0.0, 1.2)]) {
+        canvas.drawCircle(
+            o.translate(x * s, y * s), 1.8 * s, _solid(style.second!, alpha));
+      }
+      canvas.drawCircle(o, .9 * s, _solid(style.main, alpha));
+    }
+  }
+
+  /// Ovelhinha: a lã estufa e ela dá um pulinho.
+  void _sheep(Canvas canvas, double s, double grow, double alpha) {
+    final o = Offset(9 * s, (8 - math.sin(grow * math.pi) * 4) * s);
+    const dark = Color(0xFF4A3B3B);
+    for (final x in [-2.6, 2.2]) {
+      canvas.drawLine(o.translate(x * s, 3 * s), o.translate(x * s, 6 * s),
+          _paint(dark, 1.3 * s, alpha));
+    }
+    for (var i = 0; i < 6; i++) {
+      final d = Offset.fromDirection(i * math.pi / 3, 3.2 * s * grow);
+      canvas.drawCircle(o + d, 2.5 * s * grow, _solid(style.second!, alpha));
+    }
+    canvas.drawCircle(o, 3.4 * s * grow, _solid(style.second!, alpha));
+    canvas.drawOval(
+        Rect.fromCenter(
+            center: o.translate(6.4 * s, -1 * s), width: 5 * s, height: 4 * s),
+        _solid(dark, alpha * grow));
+    canvas.drawCircle(
+        o.translate(5 * s, -3 * s), 1.2 * s, _solid(style.main, alpha));
+  }
+
+  /// Água-viva: sobe pulsando.
+  void _jelly(Canvas canvas, double s, double grow, double alpha) {
+    final o = Offset(9 * s, (12 - 9 * grow) * s);
+    final w = 5.4 * s * (1 + .14 * math.sin(t * math.pi * 6));
+    for (var i = 0; i < 4; i++) {
+      final x = o.dx + (i - 1.5) * w * .5;
+      canvas.drawPath(
+        Path()
+          ..moveTo(x, o.dy)
+          ..quadraticBezierTo(x + math.sin(t * 14 + i) * 2.4 * s, o.dy + 4 * s, x,
+              o.dy + 7.5 * s),
+        _paint(style.second!, .9 * s, alpha),
+      );
+    }
+    canvas.drawArc(
+        Rect.fromCenter(center: o, width: w * 2, height: 9 * s),
+        math.pi,
+        math.pi,
+        true,
+        _solid(style.main, alpha * .8));
+  }
+
+  /// Foguinho: cresce e solta uma faísca.
+  void _flame(Canvas canvas, double s, double grow, double alpha) {
+    final lean = math.sin(t * 18) * 1.2 * s;
+    for (final (k, color) in [(1.0, style.main), (.52, style.second!)]) {
+      final h = 13 * s * k * grow, w = 4.6 * s * k;
+      canvas.drawPath(
+        Path()
+          ..moveTo(8 * s - w, 12 * s)
+          ..quadraticBezierTo(8 * s - w, 12 * s - h * .55, 8 * s + lean, 12 * s - h)
+          ..quadraticBezierTo(8 * s + w * 1.3, 12 * s - h * .5, 8 * s + w, 12 * s)
+          ..close(),
+        _solid(color, alpha),
+      );
+    }
+    canvas.drawCircle(Offset(13 * s, (6 - 10 * grow) * s), 1 * s,
+        _solid(style.second!, alpha));
+  }
+
+  /// Bola: quica para a frente.
+  void _ball(Canvas canvas, double s, double grow, double alpha) {
+    final o = Offset((3 + 15 * grow) * s,
+        (9 - math.sin((t * 2 % 1) * math.pi).abs() * 9) * s);
+    final r = 4.2 * s;
+    canvas.drawCircle(o, r, _solid(style.second!, alpha));
+    canvas.drawCircle(o, r, _paint(const Color(0xFF20303A), .8 * s, alpha));
+    canvas.drawCircle(o, r * .36, _solid(const Color(0xFF20303A), alpha));
+    for (var i = 0; i < 5; i++) {
+      canvas.drawCircle(
+          o + Offset.fromDirection(i * math.pi * .4 + t * 9, r * .8),
+          r * .17,
+          _solid(const Color(0xFF20303A), alpha));
+    }
+    canvas.drawLine(Offset(0, 14 * s), Offset(22 * s * grow, 14 * s),
+        _paint(style.main, 1 * s, alpha));
+  }
+
+  /// Pãozinho: assa, cresce e solta vapor.
+  void _bread(Canvas canvas, double s, double grow, double alpha) {
+    final w = 7 * s * (.6 + .4 * grow), h = 8.5 * s * grow, x = 9 * s;
+    canvas.drawPath(
+      Path()
+        ..moveTo(x - w, 13 * s)
+        ..cubicTo(x - w * 1.2, 13 * s - h * 1.3, x + w * 1.2, 13 * s - h * 1.3,
+            x + w, 13 * s)
+        ..close(),
+      _solid(style.main, alpha),
+    );
+    for (var i = -1; i <= 1; i++) {
+      canvas.drawLine(Offset(x + i * w * .5 - s, 13 * s - h * .35),
+          Offset(x + i * w * .5 + s, 13 * s - h * .75),
+          _paint(style.second!, 1.3 * s, alpha));
+      canvas.drawPath(
+        Path()
+          ..moveTo(x + i * 3.4 * s, (2 - 4 * grow) * s)
+          ..quadraticBezierTo(x + (i * 3.4 + 1.8) * s, (0 - 4 * grow) * s,
+              x + i * 3.4 * s, (-2 - 4 * grow) * s),
+        _paint(style.second!, 1 * s, alpha * grow),
+      );
+    }
+  }
+
+  /// Bloquinhos: caem um em cima do outro.
+  void _block(Canvas canvas, double s, double grow, double alpha) {
+    for (var i = 0; i < 3; i++) {
+      final k = ((grow - i * .24) / .4).clamp(0.0, 1.0);
+      if (k <= 0) continue;
+      final y = (9 - (i == 2 ? 5.4 : 0) - (1 - k) * 8) * s;
+      final x = (i == 2 ? 5.4 : 2 + i * 6.4) * s;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromLTWH(x, y, 5.4 * s, 5 * s), Radius.circular(1 * s)),
+        _solid(i == 1 ? style.second! : style.main, alpha * k),
+      );
+    }
+  }
+
+  /// Morango: cresce com a folhinha em cima.
+  void _berry(Canvas canvas, double s, double grow, double alpha) {
+    final x = 8 * s, y = 7 * s, k = s * grow;
+    canvas.drawPath(
+      Path()
+        ..moveTo(x, y + 7 * k)
+        ..cubicTo(x - 9 * k, y + 1 * k, x - 6 * k, y - 6 * k, x, y - 4 * k)
+        ..cubicTo(x + 6 * k, y - 6 * k, x + 9 * k, y + 1 * k, x, y + 7 * k),
+      _solid(style.main, alpha),
+    );
+    for (var i = -1; i <= 1; i++) {
+      canvas.drawLine(Offset(x, y - 4 * k), Offset(x + i * 4 * k, y - 6.4 * k),
+          _paint(style.second!, 1.6 * s, alpha));
+      canvas.drawCircle(Offset(x + i * 2.6 * k, y + (i == 0 ? 2.4 : -.6) * k),
+          .6 * s, _solid(const Color(0xFFFFE8A8), alpha));
+    }
+  }
+
+  /// Cipó: a linha ondula e as folhas aparecem.
+  void _vine(Canvas canvas, double s, double grow, double alpha) {
+    final p = Path()..moveTo(0, 9 * s);
+    final n = (grow * 24).round();
+    for (var i = 1; i <= n; i++) {
+      p.lineTo(i * s, (9 + math.sin(i * .55) * 2.2) * s);
+      if (i % 6 == 3) {
+        canvas.drawOval(
+          Rect.fromCenter(
+              center: Offset(i * s, (i % 12 == 3 ? 5.6 : 12.4) * s),
+              width: 3 * s,
+              height: 4.6 * s),
+          _solid(style.main, alpha),
+        );
+      }
+    }
+    canvas.drawPath(p, _paint(style.second!, 1.4 * s, alpha));
+  }
+
+  /// Girassol: as pétalas abrem girando.
+  void _daisy(Canvas canvas, double s, double grow, double alpha) {
+    final o = Offset(8 * s, 7 * s);
+    for (var i = 0; i < 10; i++) {
+      canvas.drawCircle(o + Offset.fromDirection(i * .628 + grow, 4.8 * s * grow),
+          1.9 * s * grow, _solid(style.second!, alpha));
+    }
+    canvas.drawCircle(o, 3.2 * s * grow, _solid(style.main, alpha));
+  }
+
+  /// Raio: desce em zigue-zague, sem clarão.
+  void _bolt(Canvas canvas, double s, double grow, double alpha) {
+    const points = [
+      (9.0, -2.0), (4.0, 5.0), (8.0, 5.4), (5.0, 13.0), (13.0, 3.4), //
+      (8.6, 3.0), (12.0, -2.0),
+    ];
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, -4 * s, 18 * s, 18 * s * grow));
+    final p = Path();
+    for (final (i, (x, y)) in points.indexed) {
+      i == 0 ? p.moveTo(x * s, y * s) : p.lineTo(x * s, y * s);
+    }
+    canvas
+      ..drawPath(p..close(), _solid(style.main, alpha))
+      ..restore();
+    canvas.drawLine(Offset(1 * s, 14 * s), Offset((1 + 15 * grow) * s, 14 * s),
+        _paint(style.second!, 1 * s, alpha * .7));
+  }
+
+  /// Nuvem: estufa, e um risquinho de avião passa por trás.
+  void _puffCloud(Canvas canvas, double s, double grow, double alpha) {
+    canvas.drawLine(Offset(0, 2 * s), Offset(20 * s * grow, (2 - 3 * grow) * s),
+        _paint(style.main, 1.3 * s, alpha));
+    for (final (x, y, r) in [(5.0, 9.0, 3.0), (9.4, 7.4, 4.0), (14.0, 9.2, 3.0)]) {
+      canvas.drawCircle(Offset(x * s, y * s), (r + .8) * s * grow,
+          _solid(style.main, alpha * .35));
+      canvas.drawCircle(
+          Offset(x * s, y * s), r * s * grow, _solid(style.second!, alpha));
+    }
+  }
+
+  /// Facho: abre em leque a partir da torre.
+  void _beam(Canvas canvas, double s, double grow, double alpha) {
+    final o = Offset(4 * s, 5 * s);
+    canvas.drawPath(
+      Path()
+        ..moveTo(o.dx, o.dy)
+        ..lineTo(o.dx + 19 * s * grow, o.dy - 5 * s * grow)
+        ..lineTo(o.dx + 19 * s * grow, o.dy + 4 * s * grow)
+        ..close(),
+      _solid(style.second!, alpha * .75),
+    );
+    canvas.drawRect(Rect.fromLTRB(2.4 * s, 6 * s, 5.6 * s, 14 * s),
+        _solid(style.main, alpha));
+    canvas.drawCircle(o, 1.9 * s, _solid(style.main, alpha));
+  }
+
+  /// Laço: a volta da corda gira e abre.
+  void _lasso(Canvas canvas, double s, double grow, double alpha) {
+    final rope = _paint(style.second!, 1.5 * s, alpha);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(12 * s, 3 * s),
+        width: 17 * s * grow,
+        height: (5 + 2 * math.sin(t * 14)) * s * grow,
+      ),
+      rope,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(3 * s, 14 * s)
+        ..quadraticBezierTo(1 * s, 7 * s, (12 - 8 * grow) * s, 3 * s),
+      rope,
+    );
+  }
+
+  /// Setinha: chega e clica.
+  void _cursor(Canvas canvas, double s, double grow, double alpha) {
+    final o = Offset((12 - 7 * grow) * s, (9 - 8 * grow) * s);
+    if (t > .45) {
+      final k = ((t - .45) / .3).clamp(0.0, 1.0);
+      canvas.drawCircle(o, (2 + 6 * k) * s,
+          _paint(style.main, 1.1 * s, alpha * (1 - k)));
+    }
+    final p = Path()..moveTo(o.dx, o.dy);
+    for (final (x, y) in [(0.0, 10.0), (2.4, 7.8), (4.2, 11.8), (6.0, 11.0), (4.2, 7.2), (7.4, 7.0)]) {
+      p.lineTo(o.dx + x * s, o.dy + y * s);
+    }
+    p.close();
+    canvas
+      ..drawPath(p, _solid(style.second!, alpha))
+      ..drawPath(p, _paint(style.main, .9 * s, alpha));
+  }
+
+  /// Barras de som: cada uma no seu compasso.
+  void _bars(Canvas canvas, double s, double grow, double alpha) {
+    for (var i = 0; i < 6; i++) {
+      final h = (2.5 + 9 * (.5 + .5 * math.sin(t * 15 + i * 1.8))) * s * grow;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromLTWH(i * 3.4 * s, 13 * s - h, 2.4 * s, h),
+            Radius.circular(.8 * s)),
+        _solid(i.isEven ? style.main : style.second!, alpha),
+      );
+    }
+  }
+
+  /// Pesponto: um ponto depois do outro, com a agulha na frente.
+  void _stitch(Canvas canvas, double s, double grow, double alpha) {
+    for (var i = 0; i < 5; i++) {
+      if (grow < i / 5) break;
+      canvas.drawLine(Offset(i * 4 * s, 11 * s), Offset((i * 4 + 2.4) * s, 11 * s),
+          _paint(style.second!, 1.7 * s, alpha));
+    }
+    final x = 20 * grow * s;
+    canvas.drawLine(Offset(x, 11 * s), Offset(x + 6 * s, 7 * s),
+        _paint(style.main, 1.2 * s, alpha));
+  }
+
+  /// Giz: risca duas vezes e solta pó.
+  void _chalk(Canvas canvas, double s, double grow, double alpha) {
+    for (var i = 0; i < 2; i++) {
+      final k = ((grow - i * .35) / .6).clamp(0.0, 1.0);
+      if (k <= 0) continue;
+      canvas.drawLine(Offset(i * 1.6 * s, (10 + i * 2.8) * s),
+          Offset((i * 1.6 + 19 * k) * s, (9.4 + i * 2.8) * s),
+          _paint(i == 0 ? style.second! : style.main, 1.5 * s, alpha * .85));
+    }
+    for (var i = 0; i < 5; i++) {
+      canvas.drawCircle(Offset((3 + i * 4) * s, (13 + grow * (2 + i % 3 * 2)) * s),
+          .7 * s, _solid(style.second!, alpha * .6));
+    }
+  }
+
+  /// Serpentina: sai enrolada e se estica.
+  void _streamer(Canvas canvas, double s, double grow, double alpha) {
+    for (final (k, color) in [(1.0, style.main), (-1.0, style.second!)]) {
+      final p = Path()..moveTo(0, 8 * s);
+      for (var i = 1; i <= (22 * grow).round(); i++) {
+        p.lineTo(i * s, (8 + k * math.sin(i * .75 + t * 6) * 3.4) * s);
+      }
+      canvas.drawPath(p, _paint(color, 1.7 * s, alpha));
+    }
+  }
+
+  /// Velinha: sobe e a chama balança.
+  void _candle(Canvas canvas, double s, double grow, double alpha) {
+    final x = 8 * s, top = (14 - 8 * grow) * s;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+          Rect.fromLTRB(x - 1.8 * s, top, x + 1.8 * s, 14 * s), Radius.circular(.8 * s)),
+      _solid(style.main, alpha),
+    );
+    final f = math.sin(t * 20) * .8 * s;
+    canvas.drawPath(
+      Path()
+        ..moveTo(x + f, top - 7 * s * grow)
+        ..quadraticBezierTo(x + 3.2 * s, top - 2 * s, x, top - .8 * s)
+        ..quadraticBezierTo(x - 3.2 * s, top - 2 * s, x + f, top - 7 * s * grow),
+      _solid(style.second!, alpha),
     );
   }
 

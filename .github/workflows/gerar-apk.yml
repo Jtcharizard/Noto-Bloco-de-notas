@@ -17,22 +17,8 @@ jobs:
       - name: Baixar projeto
         uses: actions/checkout@v5
 
-      - name: Extrair Noto 4.10.18 do ZIP
-        if: true
-        run: |
-          set -euo pipefail
-          test -f Noto-4.10.18.zip
-          mkdir -p "$RUNNER_TEMP/noto-41018"
-          unzip -q Noto-4.10.18.zip -d "$RUNNER_TEMP/noto-41018"
-          project_dir="$(find "$RUNNER_TEMP/noto-41018" -type f -name pubspec.yaml -print -quit | xargs -r dirname)"
-          if [ -z "$project_dir" ] || [ ! -f "$project_dir/pubspec.yaml" ]; then
-            echo "::error::Não encontrei pubspec.yaml dentro de Noto-4.10.18.zip"
-            exit 1
-          fi
-          echo "Projeto encontrado em: $project_dir"
-          echo "NOTO414_DIR=$project_dir" >> "$GITHUB_ENV"
-          cp -a "$project_dir"/. .
-          grep '^version:' pubspec.yaml
+      # O build sai direto do código do branch. O ZIP antigo era uma cópia
+      # inteira do projeto e apagava as mudanças do branch ao ser extraído.
 
       - name: Preparar Flutter
         uses: subosito/flutter-action@v2
@@ -54,7 +40,7 @@ jobs:
           sed -i '/<application/i\    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />' android/app/src/main/AndroidManifest.xml
           sed -i '/<application/i\    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />' android/app/src/main/AndroidManifest.xml
           sed -i '/<application/i\    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />' android/app/src/main/AndroidManifest.xml
-          sed -i '/<\/manifest>/i\    <queries>\n        <intent><action android:name="android.speech.RecognitionService" /></intent>\n        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>\n        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="http" /></intent>\n        <intent><action android:name="android.intent.action.DIAL" /><data android:scheme="tel" /></intent>\n        <intent><action android:name="android.intent.action.SENDTO" /><data android:scheme="mailto" /></intent>\n    </queries>' android/app/src/main/AndroidManifest.xml
+          sed -i '/<\/manifest>/i\    <queries>\n        <intent><action android:name="android.speech.RecognitionService" /></intent>\n        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>\n        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>\n        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="http" /></intent>\n        <intent><action android:name="android.intent.action.DIAL" /><data android:scheme="tel" /></intent>\n        <intent><action android:name="android.intent.action.SENDTO" /><data android:scheme="mailto" /></intent>\n    </queries>' android/app/src/main/AndroidManifest.xml
           sed -i '/<application/i\    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />' android/app/src/main/AndroidManifest.xml
           sed -i '/<\/application>/i\        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />\n        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">\n            <intent-filter>\n                <action android:name="android.intent.action.BOOT_COMPLETED" />\n                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n                <action android:name="android.intent.action.QUICKBOOT_POWERON" />\n                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />\n            </intent-filter>\n        </receiver>' android/app/src/main/AndroidManifest.xml
           sed -i '0,/<\/activity>/s//    <intent-filter><action android:name="es.antonborri.home_widget.action.LAUNCH" \/><\/intent-filter>\n            <intent-filter><action android:name="android.intent.action.SEND" \/><category android:name="android.intent.category.DEFAULT" \/><data android:mimeType="text\/*" \/><\/intent-filter>\n        <\/activity>/' android/app/src/main/AndroidManifest.xml
@@ -97,15 +83,6 @@ jobs:
           # Regras para a otimização do APK não remover código que os plugins chamam
           # por fora do Kotlin/Java (JNI, reflexão). O Flutter lê este arquivo sozinho.
           cp android_widget/proguard-rules.pro android/app/proguard-rules.pro
-          # O ZIP 4.5.3 contém a implementação nativa completa (serviço de popup
-          # e drawables dos widgets). O template do Flutter recria a pasta android;
-          # restaura Kotlin e recursos nativos originais depois dessa geração.
-          if [ -d "$NOTO414_DIR/android/app/src/main/kotlin" ]; then
-            cp -a "$NOTO414_DIR/android/app/src/main/kotlin/." android/app/src/main/kotlin/
-          fi
-          if [ -d "$NOTO414_DIR/android/app/src/main/res" ]; then
-            cp -a "$NOTO414_DIR/android/app/src/main/res/." android/app/src/main/res/
-          fi
 
       - name: Baixar dependencias
         run: |
