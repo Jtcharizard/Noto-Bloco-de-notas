@@ -1819,7 +1819,7 @@ class _EditorPageState extends State<EditorPage>
                                 fontSize: 11.5,
                                 letterSpacing: .8,
                                 fontWeight: FontWeight.w800,
-                                color: cs.primary,
+                                color: cs.onSurface.withValues(alpha: .62),
                               ),
                             ),
                           ],
@@ -1901,7 +1901,9 @@ class _EditorPageState extends State<EditorPage>
     final note = widget.note;
     final checklist = note.checklist;
     final notified = widget.store.pinnedNotificationNoteId == note.id;
-    final cs = Theme.of(context).colorScheme;
+    // As cores vêm da nota, não do app: antes os botões rápidos apareciam
+    // com o azul do app sobre o verde da folha.
+    final cs = _noteTheme.colorScheme;
 
     Widget quick(String id, IconData icon, String label, {bool on = false}) =>
         Expanded(
@@ -1909,15 +1911,14 @@ class _EditorPageState extends State<EditorPage>
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Material(
-                color: on
-                    ? cs.primaryContainer
-                    : cs.surfaceContainerHighest.withValues(alpha: .7),
+                color: on ? cs.primary : notoButtonFill(cs, amount: .12),
+                elevation: on ? 0 : 1,
+                shadowColor: cs.onSurface.withValues(alpha: .22),
+                surfaceTintColor: Colors.transparent,
                 shape: RoundedRectangleBorder(
                   borderRadius: skinRadiusFor(_noteSkin, 16),
                   side: BorderSide(
-                    color: on
-                        ? cs.primary.withValues(alpha: .6)
-                        : cs.outlineVariant.withValues(alpha: .6),
+                    color: on ? cs.primary : notoButtonLine(cs),
                     width: on ? 1.4 : 1,
                   ),
                 ),
@@ -1929,10 +1930,7 @@ class _EditorPageState extends State<EditorPage>
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Column(
                       children: [
-                        Icon(
-                          icon,
-                          color: on ? cs.onPrimaryContainer : cs.primary,
-                        ),
+                        Icon(icon, color: on ? cs.onPrimary : cs.onSurface),
                         const SizedBox(height: 4),
                         Text(
                           label,
@@ -1941,7 +1939,7 @@ class _EditorPageState extends State<EditorPage>
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: on ? cs.onPrimaryContainer : cs.onSurface,
+                            color: on ? cs.onPrimary : cs.onSurface,
                           ),
                         ),
                       ],
@@ -4789,15 +4787,23 @@ class _MenuList extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Material(
+                // Botão de verdade: fundo com véu do texto, borda visível e
+                // sombra leve. Vale em toda skin, clara ou escura.
                 color: item.danger
-                    ? cs.errorContainer.withValues(alpha: .35)
-                    : cs.surfaceContainerHighest.withValues(alpha: .5),
+                    ? Color.alphaBlend(
+                        cs.error.withValues(alpha: .14),
+                        cs.surface,
+                      )
+                    : notoButtonFill(cs),
+                elevation: 1,
+                shadowColor: cs.onSurface.withValues(alpha: .18),
+                surfaceTintColor: Colors.transparent,
                 shape: RoundedRectangleBorder(
                   borderRadius: tileRadius,
                   side: BorderSide(
                     color: item.danger
-                        ? cs.error.withValues(alpha: .25)
-                        : cs.outlineVariant.withValues(alpha: .6),
+                        ? cs.error.withValues(alpha: .40)
+                        : notoButtonLine(cs),
                     width: 1,
                   ),
                 ),
@@ -4807,8 +4813,8 @@ class _MenuList extends StatelessWidget {
                   onTap: () => onPick(item.id),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      vertical: 7,
-                      horizontal: 8,
+                      vertical: 8,
+                      horizontal: 9,
                     ),
                     child: Row(
                       children: [
@@ -4817,14 +4823,17 @@ class _MenuList extends StatelessWidget {
                           height: 38,
                           decoration: BoxDecoration(
                             color: item.danger
-                                ? cs.error.withValues(alpha: .14)
-                                : cs.primary.withValues(alpha: .12),
+                                ? cs.error.withValues(alpha: .16)
+                                : Color.alphaBlend(
+                                    cs.onSurface.withValues(alpha: .10),
+                                    cs.surface,
+                                  ),
                             borderRadius: skinRadiusFor(radius, 11),
                           ),
                           child: Icon(
                             item.icon,
                             size: 20,
-                            color: item.danger ? cs.error : cs.primary,
+                            color: item.danger ? cs.error : cs.onSurface,
                           ),
                         ),
                         const SizedBox(width: 12),

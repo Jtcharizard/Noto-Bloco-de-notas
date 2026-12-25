@@ -2821,13 +2821,15 @@ class _HubTile extends StatelessWidget {
     final radius = skinRadius(18);
     return NotoTapScale(
       child: Material(
-        color: cs.surfaceContainerHighest.withValues(alpha: .75),
+        // Botão de verdade: véu do texto sobre a superfície, borda visível
+        // e sombra leve, em qualquer skin.
+        color: notoButtonFill(cs, amount: .12),
+        elevation: 1,
+        shadowColor: cs.onSurface.withValues(alpha: .18),
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
-          side: BorderSide(
-            color: cs.primary.withValues(alpha: .18),
-            width: 1,
-          ),
+          side: BorderSide(color: notoButtonLine(cs), width: 1),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -2842,10 +2844,13 @@ class _HubTile extends StatelessWidget {
                       width: 42,
                       height: 42,
                       decoration: BoxDecoration(
-                        color: cs.primary.withValues(alpha: .13),
+                        color: Color.alphaBlend(
+                          cs.onSurface.withValues(alpha: .10),
+                          cs.surface,
+                        ),
                         borderRadius: skinRadius(13),
                       ),
-                      child: Icon(icon, size: 23, color: cs.primary),
+                      child: Icon(icon, size: 23, color: cs.onSurface),
                     ),
                     const SizedBox(height: 8),
                     Padding(

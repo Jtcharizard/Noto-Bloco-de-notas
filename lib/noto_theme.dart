@@ -291,6 +291,16 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
   );
 }
 
+/// Fundo de um botão de menu: um véu do texto sobre a superfície da nota.
+/// Assim o item se destaca do fundo da folha em qualquer skin, clara ou
+/// escura, sem depender da cor de destaque.
+Color notoButtonFill(ColorScheme cs, {double amount = .10}) =>
+    Color.alphaBlend(cs.onSurface.withValues(alpha: amount), cs.surface);
+
+/// Borda de um botão de menu, visível em todas as skins.
+Color notoButtonLine(ColorScheme cs) =>
+    cs.onSurface.withValues(alpha: .22);
+
 ImageProvider? noteWallpaper(Note note) {
   final custom = note.customWallpaper;
   if (custom != null && FileCache.exists(custom)) {
