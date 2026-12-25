@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import 'noto_extras.dart';
+import 'noto_models.dart';
 import 'noto_skins.dart';
+import 'noto_tiles.dart';
 import 'noto_formatting.dart';
 import 'noto_vivo.dart';
 
@@ -23,7 +25,21 @@ class MixedContentEditor extends StatefulWidget {
     this.roundChecks = false,
     this.showAddButtons = true,
     this.onEmptied,
+    this.photos = const [],
+    this.photoBuilder,
+    this.onPhotos,
+    this.footer,
   });
+
+  /// Fotos da nota, na ordem dos marcadores do texto.
+  final List<String> photos;
+  final Widget Function(BuildContext context, String path)? photoBuilder;
+
+  /// Ordem nova das fotos quando as linhas mudam de lugar.
+  final ValueChanged<List<String>>? onPhotos;
+
+  /// Vai depois da última linha (tabelas e códigos).
+  final Widget? footer;
 
   /// Chamado ao apagar a última linha que sobrou.
   final VoidCallback? onEmptied;
@@ -65,6 +81,9 @@ class _MixedLine {
   bool task;
   bool checked;
 
+  /// Foto desta linha, quando ela é só uma foto.
+  String? photo;
+
   /// Recuo de subtarefa (0 = tarefa principal).
   int indent;
 
@@ -92,6 +111,14 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
   void initState() {
     super.initState();
     lines.addAll(widget.controller.text.split('\n').map(_parse));
+    var next = 0;
+    for (final line in lines) {
+      final count = notoPhotoMarker.allMatches(line.controller.text).length;
+      if (!line.task && line.controller.text.trim() == notoPhotoMarker && next < widget.photos.length) {
+        line.photo = widget.photos[next];
+      }
+      next += count;
+    }
     if (lines.isEmpty) lines.add(_MixedLine(''));
   }
 
@@ -145,6 +172,9 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
   );
 
   void _sync() {
+    // Só quando toda foto tem a sua linha dá para saber a ordem nova.
+    final order = [for (final line in lines) if (line.photo != null) line.photo!];
+    if (order.length == widget.photos.length) widget.onPhotos?.call(order);
     widget.controller.text = lines
         .map((line) {
           if (!line.task) return line.controller.text;
@@ -230,7 +260,7 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
   /// Tarefa marcada desce para o fim do seu grupo de tarefas;
   /// desmarcada volta para junto das que faltam fazer.
   void _toggle(_MixedLine line, bool checked) {
-    HapticFeedback.selectionClick();
+    NotoHaptics.selectionClick();
     setState(() {
       line.checked = checked;
       // Marcar uma tarefa marca as subtarefas dela também.
@@ -261,12 +291,12 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
     _sync();
     final tasks = lines.where((item) => item.task).toList();
     if (checked && tasks.length >= 2 && tasks.every((item) => item.checked)) {
-      HapticFeedback.mediumImpact();
+      NotoHaptics.mediumImpact();
       if (widget.onAllDone != null) {
         widget.onAllDone!();
       } else {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          const SnackBar(duration: const Duration(seconds: 2), content: Text('Tudo feito! 🎉')),
+          const SnackBar(duration: Duration(seconds: 2), content: Text('Tudo feito! 🎉')),
         );
       }
     }
@@ -312,7 +342,7 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
     messenger.hideCurrentSnackBar();
     messenger
         .showSnackBar(
-          SnackBar(duration: const Duration(seconds: 2),
+          SnackBar(duration: const Duration(seconds: 6), persist: false,
             content: Text(line.task ? 'Tarefa apagada' : 'Linha apagada'),
             action: SnackBarAction(
               label: 'Desfazer',
@@ -387,6 +417,7 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
         child: ReorderableListView.builder(
           padding: const EdgeInsets.only(bottom: 12),
           buildDefaultDragHandles: false,
+          footer: widget.footer,
           itemCount: visible.length,
           onReorder: (oldIndex, newIndex) {
             setState(() {
@@ -441,7 +472,9 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
                     ),
                   ),
                 ),
-                if (line.task)
+                if (line.photo != null)
+                  const SizedBox()
+                else if (line.task)
                   Checkbox(
                     value: line.checked,
                     shape: widget.roundChecks ? const CircleBorder() : null,
@@ -450,7 +483,9 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
                 else
                   const SizedBox(width: 10),
                 Expanded(
-                  child: _isDivider(line)
+                  child: line.photo != null && widget.photoBuilder != null
+                      ? widget.photoBuilder!(context, line.photo!)
+                      : _isDivider(line)
                       ? _dividerRow(line, cs)
                       : TextField(
                     controller: line.controller,
@@ -514,36 +549,17 @@ class _MixedContentEditorState extends State<MixedContentEditor> {
                   },
                   itemBuilder: (_) => [
                     if (canIndent)
-                      const PopupMenuItem(
-                        value: 'indent',
-                        child: ListTile(
-                          leading: Icon(Icons.format_indent_increase_rounded),
-                          title: Text('Virar subtarefa'),
-                        ),
-                      ),
+                      notoMenuItem(value: 'indent', icon: Icons.format_indent_increase_rounded,
+                          label: 'Virar subtarefa',),
                     if (line.indent > 0)
-                      const PopupMenuItem(
-                        value: 'outdent',
-                        child: ListTile(
-                          leading: Icon(Icons.format_indent_decrease_rounded),
-                          title: Text('Tirar recuo'),
-                        ),
-                      ),
-                    PopupMenuItem(
-                      value: 'convert',
-                      child: ListTile(
-                        leading: Icon(
-                          line.task
-                              ? Icons.notes_rounded
-                              : Icons.check_box_outlined,
-                        ),
-                        title: Text(
-                          line.task
-                              ? 'Transformar em texto'
-                              : 'Transformar em tarefa',
-                        ),
-                      ),
-                    ),
+                      notoMenuItem(value: 'outdent', icon: Icons.format_indent_decrease_rounded,
+                          label: 'Tirar recuo',),
+                    notoMenuItem(value: 'convert', icon: line.task
+                            ? Icons.notes_rounded
+                            : Icons.check_box_outlined,
+                        label: line.task
+                            ? 'Transformar em texto'
+                            : 'Transformar em tarefa',),
                   ],
                 ),
                 ],
@@ -667,7 +683,7 @@ class _DeleteButtonState extends State<_DeleteButton> {
               _pressed = false;
             });
             if (start != null && (event.position - start).distance < 40) {
-              HapticFeedback.lightImpact();
+              NotoHaptics.lightImpact();
               widget.onDelete();
             }
           },
