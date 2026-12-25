@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'noto_extras.dart';
 import 'noto_features.dart';
 import 'noto_models.dart';
 import 'noto_store.dart';
+import 'noto_tiles.dart';
 
 final RegExp _task = RegExp(r'^(\s*(?:[-*]\s*)?)\[([ xX])\]\s?(.*)$');
 
@@ -62,7 +64,7 @@ class _AllTasksPageState extends State<AllTasksPage> {
     if (item.line >= lines.length) return;
     final match = _task.firstMatch(lines[item.line]);
     if (match == null) return;
-    HapticFeedback.selectionClick();
+    NotoHaptics.selectionClick();
     lines[item.line] = '${match.group(1)}[${item.done ? ' ' : 'x'}] ${match.group(3)}';
     item.note
       ..body = lines.join('\n')
@@ -73,7 +75,7 @@ class _AllTasksPageState extends State<AllTasksPage> {
       // 2 segundos, como os outros avisos do app, e dispensa arrastando
       // para o lado (o tema global já deixa o toast flutuante e lateral).
       SnackBar(
-        duration: const Duration(seconds: 2),
+        duration: const Duration(seconds: 6), persist: false,
         content: Text(item.done ? 'Tarefa reaberta' : 'Feito: ${item.text}'),
         action: SnackBarAction(
           label: 'Desfazer',
@@ -105,8 +107,7 @@ class _AllTasksPageState extends State<AllTasksPage> {
           final note = item.note;
           final pending = countPendingTasks(note.body);
           rows.add(
-            ListTile(
-              contentPadding: const EdgeInsets.fromLTRB(16, 10, 8, 0),
+            NotoListTile(
               title: Text(
                 displayTitle(note),
                 style: const TextStyle(fontWeight: FontWeight.w900),
@@ -125,26 +126,40 @@ class _AllTasksPageState extends State<AllTasksPage> {
         rows.add(
           KeyedSubtree(
             key: ValueKey('${item.note.id}-${item.line}-${item.text}'),
-            child: CheckboxListTile(
-            dense: true,
-            controlAffinity: ListTileControlAffinity.leading,
-            value: item.done,
-            onChanged: (_) => _toggle(item),
-            title: Text(
-              item.text,
-              style: TextStyle(
-                fontSize: 15,
-                decoration: item.done ? TextDecoration.lineThrough : null,
-                color: item.done ? cs.onSurface.withValues(alpha: .5) : null,
+            child: MergeSemantics(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 14),
+                child: NotoListTile(
+                  dense: true,
+                  leading: ExcludeFocus(
+                    child: Checkbox(
+                      value: item.done,
+                      onChanged: (_) => _toggle(item),
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+                  title: Text(
+                    item.text,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      decoration: item.done ? TextDecoration.lineThrough : null,
+                      color: item.done
+                          ? cs.onSurface.withValues(alpha: .6)
+                          : null,
+                    ),
+                  ),
+                  onTap: () => _toggle(item),
+                ),
               ),
             ),
-          ),
           ),
         );
       }
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Todas as tarefas'),
+          title: const Text('Tarefas'),
           actions: [
             TextButton(
               onPressed: () => setState(() => showDone = !showDone),
@@ -166,7 +181,7 @@ class _AllTasksPageState extends State<AllTasksPage> {
                 ),
               )
             : ListView(
-                padding: const EdgeInsets.only(bottom: 40),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
                 children: rows,
               ),
       );

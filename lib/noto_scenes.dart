@@ -8,6 +8,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'noto_skins.dart';
+import 'noto_tiles.dart';
 
 /// Família de cena, para o fundo reagir à escrita do jeito certo:
 /// água abre ondas, céu acende, chão pulsa.
@@ -132,7 +133,17 @@ class SkinScenePainter extends CustomPainter {
       case SkinScene.moonClouds:
       case SkinScene.aurora:
       case SkinScene.balloons:
+      case SkinScene.christmas:
+      case SkinScene.juneFest:
+      case SkinScene.mushrooms:
+      case SkinScene.vinyl:
+      case SkinScene.library:
+      case SkinScene.lab:
+      case SkinScene.cinema:
+      case SkinScene.camp:
         return _SceneMood.light;
+      case SkinScene.abyss:
+        return _SceneMood.water;
       default:
         return _SceneMood.ground;
     }
@@ -310,6 +321,52 @@ class SkinScenePainter extends CustomPainter {
         _swamp(canvas, size);
       case SkinScene.balloons:
         _balloons(canvas, size);
+      case SkinScene.christmas:
+        _christmas(canvas, size);
+      case SkinScene.juneFest:
+        _juneFest(canvas, size);
+      case SkinScene.garden:
+        _garden(canvas, size);
+      case SkinScene.mushrooms:
+        _mushrooms(canvas, size);
+      case SkinScene.savanna:
+        _savanna(canvas, size);
+      case SkinScene.vinyl:
+        _vinyl(canvas, size);
+      case SkinScene.treasure:
+        _treasure(canvas, size);
+      case SkinScene.origami:
+        _origami(canvas, size);
+      case SkinScene.jurassic:
+        _jurassic(canvas, size);
+      case SkinScene.clockwork:
+        _clockwork(canvas, size);
+      case SkinScene.library:
+        _library(canvas, size);
+      case SkinScene.train:
+        _train(canvas, size);
+      case SkinScene.zen:
+        _zen(canvas, size);
+      case SkinScene.cats:
+        _cats(canvas, size);
+      case SkinScene.iceCream:
+        _iceCream(canvas, size);
+      case SkinScene.lab:
+        _lab(canvas, size);
+      case SkinScene.rainbow:
+        _rainbow(canvas, size);
+      case SkinScene.cinema:
+        _cinema(canvas, size);
+      case SkinScene.farm:
+        _farm(canvas, size);
+      case SkinScene.abyss:
+        _abyss(canvas, size);
+      case SkinScene.camp:
+        _camp(canvas, size);
+      case SkinScene.stadium:
+        _stadium(canvas, size);
+      case SkinScene.bakery:
+        _bakery(canvas, size);
     }
     if (energy > 0) _reaction(canvas, size);
     canvas.restore();
@@ -1814,6 +1871,2623 @@ class SkinScenePainter extends CustomPainter {
     }
   }
 
+  // Natal: noite de neve, pinheiro com pisca-pisca e presentes.
+  void _christmas(Canvas c, Size s) {
+    _bg(c, s, [0xFF1F0A1C, 0xFF4A1020, 0xFF6B1B2A]);
+    _stars(c, s, 34, .5, _a(0xFFFFE9C7, .9));
+    c.drawPath(
+      _wave(s, s.height * .80, 16, .9, .6),
+      _fill(_a(0xFFD9C4CF, .55)),
+    );
+    final snow = _wave(s, s.height * .87, 12, 1.2, 2.4);
+    // O pinheiro, em quatro andares.
+    final cx = s.width * .7, base = s.height * .88;
+    final h = s.height * .46, w = math.min(s.width * .56, h * .8);
+    c.drawRect(
+      Rect.fromCenter(
+          center: Offset(cx, base - 6), width: w * .12, height: h * .16),
+      _fill(_a(0xFF5B3A2A)),
+    );
+    for (var i = 0; i < 4; i++) {
+      final y = base - h * (.06 + i * .21);
+      final half = w / 2 * (1 - i * .2);
+      final tier = Path()
+        ..moveTo(cx - half, y)
+        ..quadraticBezierTo(cx, y + 14, cx + half, y)
+        ..lineTo(cx, y - h * .33)
+        ..close();
+      c.drawPath(tier, _fill(_a(i.isEven ? 0xFF1F5B3E : 0xFF266B49)));
+      // Cordão de luzes de cada andar, piscando devagar em revezamento.
+      const bulbs = [0xFFFFC857, 0xFFFF6B6B, 0xFF6FD3FF, 0xFFA6F27B];
+      final n = 6 - i;
+      for (var k = 0; k < n; k++) {
+        final u = (k + .5) / n;
+        final o = Offset(
+          cx - half * .84 + half * 1.68 * u,
+          y - 9 + math.sin(u * math.pi) * 11,
+        );
+        final lit = .45 +
+            .55 * (.5 + .5 * math.sin(t * _tau * 5 + (k + i) * _tau / 3));
+        final color = bulbs[(k + i) % bulbs.length];
+        _glow(c, o, 13, _a(color, .55 * lit));
+        c.drawCircle(o, 3.4, _fill(_a(color, .55 + .45 * lit)));
+      }
+    }
+    final top = Offset(cx, base - h * 1.03);
+    _glow(c, top, 40, _a(0xFFFFE08A, .5 + .12 * math.sin(t * _tau * 2)));
+    final star = Path();
+    for (var i = 0; i < 10; i++) {
+      final r = i.isEven ? 13.0 : 5.6;
+      final v = -math.pi / 2 + i * math.pi / 5;
+      final p = top + Offset(math.cos(v), math.sin(v)) * r;
+      i == 0 ? star.moveTo(p.dx, p.dy) : star.lineTo(p.dx, p.dy);
+    }
+    c.drawPath(star..close(), _fill(_a(0xFFFFD75E)));
+    c.drawPath(snow, _fill(_a(0xFFF7EEF2, .92)));
+    for (var i = 0; i < 3; i++) {
+      final box = Rect.fromLTWH(
+        s.width * (.10 + i * .15),
+        s.height * .875 - (i == 1 ? 40 : 28),
+        i == 1 ? 38 : 34,
+        i == 1 ? 40 : 28,
+      );
+      c.drawRRect(
+        RRect.fromRectAndRadius(box, const Radius.circular(3)),
+        _fill(_a(const [0xFF2F8F6B, 0xFFE5484D, 0xFF4C8DFF][i])),
+      );
+      final ribbon = _stroke(_a(0xFFFFE9C7), 3.4);
+      c.drawLine(box.topCenter, box.bottomCenter, ribbon);
+      c.drawLine(box.centerLeft, box.centerRight, ribbon);
+      for (final side in [-1.0, 1.0]) {
+        c.drawOval(
+          Rect.fromCenter(
+              center: box.topCenter.translate(side * 5.5, -4),
+              width: 10,
+              height: 7),
+          _stroke(_a(0xFFFFE9C7), 2.4),
+        );
+      }
+    }
+    final flakes = 38 + _extra(38);
+    for (var i = 0; i < flakes; i++) {
+      final p = (_r(i, 1) + t * (1 + i % 2)) % 1;
+      c.drawCircle(
+        Offset(
+          _r(i, 2) * s.width + math.sin(t * _tau * 2 + i) * 9,
+          p * (s.height + 20) - 10,
+        ),
+        1.3 + _r(i, 3) * 2.1,
+        _fill(_a(0xFFFFFFFF, .85)),
+      );
+    }
+  }
+
+  // Festa Junina: céu de São João, varais de bandeirinha e a fogueira.
+  void _juneFest(Canvas c, Size s) {
+    _bg(c, s, [0xFF0B1433, 0xFF1D2C5E, 0xFF5B3558]);
+    _stars(c, s, 40, .6, _a(0xFFFFF1CF, .9));
+    c.drawPath(
+      _wave(s, s.height * .78, 20, .8, 1.1),
+      _fill(_a(0xFF16203F)),
+    );
+    // Casinha com a janela acesa.
+    final hx = s.width * .16, hy = s.height * .80;
+    c.drawRect(Rect.fromLTWH(hx - 34, hy - 44, 68, 48), _fill(_a(0xFF7A4A3A)));
+    c.drawPath(
+      Path()
+        ..moveTo(hx - 44, hy - 42)
+        ..lineTo(hx, hy - 74)
+        ..lineTo(hx + 44, hy - 42)
+        ..close(),
+      _fill(_a(0xFFB5533C)),
+    );
+    c.drawRect(Rect.fromLTWH(hx - 24, hy - 32, 17, 17), _fill(_a(0xFFFFD778)));
+    c.drawRect(Rect.fromLTWH(hx + 6, hy - 32, 17, 36), _fill(_a(0xFF4B2A22)));
+    c.drawPath(
+      _wave(s, s.height * .84, 10, 1.1, 3),
+      _fill(_a(0xFF3A2434)),
+    );
+    // Varais: a corda faz barriga e cada bandeirinha balança.
+    const flags = [0xFFFF5D5D, 0xFFFFC93C, 0xFF3EC1D3, 0xFF7BD66B, 0xFFFF9F1C, 0xFFF277B5];
+    for (var row = 0; row < 3; row++) {
+      final y0 = s.height * (.07 + row * .13), sag = 26.0 + row * 8;
+      Offset at(double u) => Offset(
+            u * s.width,
+            y0 +
+                (row.isEven ? u * 26 : (1 - u) * 26) +
+                math.sin(u * math.pi) * sag,
+          );
+      final rope = Path()..moveTo(0, at(0).dy);
+      for (var i = 1; i <= 24; i++) {
+        rope.lineTo(at(i / 24).dx, at(i / 24).dy);
+      }
+      c.drawPath(rope, _stroke(_a(0xFFE9D8B4, .8), 1.6));
+      final n = (s.width / 38).round().clamp(6, 40);
+      for (var i = 0; i < n; i++) {
+        final o = at((i + .5) / n);
+        c.save();
+        c.translate(o.dx, o.dy);
+        c.rotate(math.sin(t * _tau * 2 + i * .8 + row) * .13);
+        c.drawPath(
+          Path()
+            ..moveTo(-10, 0)
+            ..lineTo(10, 0)
+            ..lineTo(10, 27)
+            ..lineTo(0, 18)
+            ..lineTo(-10, 27)
+            ..close(),
+          _fill(_a(flags[(i + row * 2) % flags.length])),
+        );
+        c.restore();
+      }
+    }
+    // Fogueira: toras cruzadas e línguas de fogo.
+    final f = Offset(s.width * .66, s.height * .875);
+    _glow(c, f.translate(0, -40),
+        150 + math.sin(t * _tau * 7) * 8, _a(0xFFFF8A2A, .42));
+    for (final (color, k) in [
+      (0xFFFF5A1F, 1.0),
+      (0xFFFFA62B, .7),
+      (0xFFFFE27A, .4),
+    ]) {
+      final fire = Path()..moveTo(f.dx - 40 * k, f.dy - 8);
+      for (var i = 0; i < 5; i++) {
+        final tall = (56 + 40 * (1 - (i - 2).abs() / 2.6)) *
+            k *
+            (1 + .16 * math.sin(t * _tau * (6 + i % 3) + i * 2 + k * 5));
+        final x = f.dx + (-32 + i * 16) * k;
+        fire
+          ..quadraticBezierTo(x - 9 * k, f.dy - tall * .5, x, f.dy - tall)
+          ..quadraticBezierTo(
+              x + 5 * k, f.dy - tall * .5, x + 8 * k, f.dy - 18 * k);
+      }
+      fire
+        ..lineTo(f.dx + 40 * k, f.dy - 8)
+        ..close();
+      c.drawPath(fire, _fill(_a(color, .92)));
+    }
+    for (final side in [-1.0, 1.0]) {
+      c.drawLine(f.translate(-46 * side, 6), f.translate(46 * side, -12),
+          _stroke(_a(0xFF6B4027), 13));
+      c.drawLine(f.translate(-44 * side, 5), f.translate(44 * side, -12),
+          _stroke(_a(0xFF8F5A38), 5));
+    }
+    final sparks = 16 + _extra(20);
+    for (var i = 0; i < sparks; i++) {
+      final p = (_r(i, 4) + t * (2 + i % 2)) % 1;
+      c.drawCircle(
+        Offset(
+          f.dx + (_r(i, 5) - .5) * 70 + math.sin(p * 9 + i) * 13,
+          f.dy - 60 - p * s.height * .36,
+        ),
+        1 + _r(i, 6) * 1.7,
+        _fill(_a(0xFFFFC46B, (1 - p) * .95)),
+      );
+    }
+  }
+
+  // Jardim: sol, canteiro balançando e borboletas passeando.
+  void _garden(Canvas c, Size s) {
+    _bg(c, s, [0xFFCDEBF5, 0xFFE9F6E4, 0xFFF6F3D2]);
+    final sun = Offset(s.width * .82, s.height * .13);
+    _glow(c, sun, 130, _a(0xFFFFE58A, .8));
+    c.drawCircle(sun, 34, _fill(_a(0xFFFFDC66)));
+    for (var i = 0; i < 2; i++) {
+      final p = (t + i * .5) % 1;
+      _cloud(c, Offset(p * (s.width + 200) - 100, s.height * (.12 + i * .11)),
+          .8 + i * .2, _a(0xFFFFFFFF, .8));
+    }
+    c.drawPath(_wave(s, s.height * .70, 24, .8, .4), _fill(_a(0xFFBFE3A0)));
+    c.drawPath(_wave(s, s.height * .79, 16, 1.1, 2), _fill(_a(0xFF9BD07C)));
+    // Cerquinha.
+    final fence = _fill(_a(0xFFFFFFFF, .9));
+    for (var x = 8.0; x < s.width; x += 30) {
+      c.drawPath(
+        Path()
+          ..moveTo(x, s.height * .80)
+          ..lineTo(x, s.height * .80 - 40)
+          ..lineTo(x + 7, s.height * .80 - 49)
+          ..lineTo(x + 14, s.height * .80 - 40)
+          ..lineTo(x + 14, s.height * .80)
+          ..close(),
+        fence,
+      );
+    }
+    c.drawRect(
+        Rect.fromLTWH(0, s.height * .80 - 32, s.width, 7), fence);
+    c.drawPath(_wave(s, s.height * .845, 9, 1.4, 1), _fill(_a(0xFF74B85A)));
+    const petals = [0xFFF06595, 0xFFFFA94D, 0xFF9775FA, 0xFFFF6B6B, 0xFFFFFFFF];
+    final flowers = (s.width / 30).round().clamp(8, 40);
+    for (var i = 0; i < flowers; i++) {
+      final x = (i + .2 + _r(i, 1) * .6) * s.width / flowers;
+      final base = s.height * (.90 + _r(i, 2) * .09);
+      final tall = 46 + _r(i, 3) * 48;
+      final bend = math.sin(t * _tau * 2 + i * 1.3) * 7;
+      final head = Offset(x + bend, base - tall);
+      c.drawPath(
+        Path()
+          ..moveTo(x, base + 20)
+          ..quadraticBezierTo(x, base - tall * .5, head.dx, head.dy),
+        _stroke(_a(0xFF3F8F46), 3),
+      );
+      c.drawOval(
+        Rect.fromCenter(
+            center: Offset(x + 7, base - tall * .32), width: 15, height: 7),
+        _fill(_a(0xFF4FA455)),
+      );
+      final r = 6.5 + _r(i, 4) * 3.5;
+      for (var k = 0; k < 6; k++) {
+        final v = k * _tau / 6 + i;
+        c.drawCircle(
+          head + Offset(math.cos(v), math.sin(v)) * r,
+          r * .72,
+          _fill(_a(petals[i % petals.length])),
+        );
+      }
+      c.drawCircle(head, r * .62, _fill(_a(0xFFFFD43B)));
+    }
+    final wings = 4 + _extra(3);
+    for (var i = 0; i < wings; i++) {
+      // Voltas inteiras no ciclo: o voo fecha sem pulo.
+      final v = t * _tau + i * 1.9;
+      final o = Offset(
+        s.width * (.5 + .4 * math.sin(v * (1 + i % 2) + i)),
+        s.height * (.42 + .07 * i + .09 * math.sin(v * 2 + i * 2.4)),
+      );
+      final open = .35 + .65 * math.sin(t * _tau * 22 + i).abs();
+      final color = const [0xFFFF922B, 0xFF4DABF7, 0xFFE64980, 0xFF9775FA][i % 4];
+      c.save();
+      c.translate(o.dx, o.dy);
+      c.rotate(math.sin(v) * .3);
+      for (final side in [-1.0, 1.0]) {
+        c.drawOval(
+          Rect.fromCenter(
+              center: Offset(side * 8 * open, -5), width: 15 * open, height: 17),
+          _fill(_a(color)),
+        );
+        c.drawOval(
+          Rect.fromCenter(
+              center: Offset(side * 6 * open, 6), width: 11 * open, height: 12),
+          _fill(_a(color, .75)),
+        );
+      }
+      c.drawLine(const Offset(0, -9), const Offset(0, 9),
+          _stroke(_a(0xFF3B2F2F), 2.6));
+      c.restore();
+    }
+  }
+
+  /// Um cogumelo com o pé em [o]; [glow] acende o chapéu.
+  void _mushroom(Canvas c, Offset o, double r, int cap, double glow) {
+    if (glow > 0) _glow(c, o.translate(0, -r * 1.3), r * 2.6, _a(cap, .42 * glow));
+    c.drawPath(
+      Path()
+        ..moveTo(o.dx - r * .24, o.dy - r * 1.1)
+        ..quadraticBezierTo(o.dx - r * .16, o.dy - r * .4, o.dx - r * .36, o.dy)
+        ..lineTo(o.dx + r * .36, o.dy)
+        ..quadraticBezierTo(
+            o.dx + r * .16, o.dy - r * .4, o.dx + r * .24, o.dy - r * 1.1)
+        ..close(),
+      _fill(_a(0xFFE9E2CF)),
+    );
+    final top = Path()
+      ..moveTo(o.dx - r, o.dy - r * .95)
+      ..cubicTo(o.dx - r * .95, o.dy - r * 2.25, o.dx + r * .95,
+          o.dy - r * 2.25, o.dx + r, o.dy - r * .95)
+      ..quadraticBezierTo(o.dx, o.dy - r * .7, o.dx - r, o.dy - r * .95);
+    c.drawPath(top, _fill(_a(cap)));
+    for (final (x, y, k) in [(-.45, -1.35, .17), (.12, -1.62, .2), (.55, -1.22, .14)]) {
+      c.drawOval(
+        Rect.fromCenter(
+            center: o.translate(x * r, y * r), width: k * r * 2, height: k * r * 1.6),
+        _fill(_a(0xFFFFFFFF, .75)),
+      );
+    }
+  }
+
+  // Cogumelos: troncos na névoa, cogumelos que respiram luz e esporos.
+  void _mushrooms(Canvas c, Size s) {
+    _bg(c, s, [0xFF0B1F24, 0xFF14363A, 0xFF1D4A43]);
+    _glow(c, Offset(s.width * .5, s.height * .42), s.width * .8, _a(0xFF7CF2C4, .13));
+    for (var layer = 0; layer < 2; layer++) {
+      final n = 5 + layer;
+      for (var i = 0; i < n; i++) {
+        final x = (i + _r(i, 20 + layer) * .7) * s.width / (n - 1) - 14;
+        final w = 20.0 + layer * 12 + _r(i, 22) * 14;
+        c.drawPath(
+          Path()
+            ..moveTo(x, -10)
+            ..quadraticBezierTo(x + w * .2, s.height * .5, x - w * .5, s.height * .9)
+            ..lineTo(x + w * 1.6, s.height * .9)
+            ..quadraticBezierTo(x + w * .85, s.height * .5, x + w, -10)
+            ..close(),
+          _fill(_a(layer == 0 ? 0xFF1B4244 : 0xFF0F2B2E)),
+        );
+      }
+      c.drawPath(
+        _wave(s, s.height * (.80 + layer * .06), 12, 1.1 + layer * .4, 1.0 + layer),
+        _fill(_a(layer == 0 ? 0xFF163A38 : 0xFF0D2726)),
+      );
+    }
+    const caps = [0xFF7CF2C4, 0xFFFF7EB6, 0xFF8FB8FF, 0xFFFFB86B];
+    for (var i = 0; i < 7; i++) {
+      final breath = .5 + .5 * math.sin(t * _tau * 2 + i * 1.7);
+      _mushroom(
+        c,
+        Offset(s.width * (.07 + i * .145), s.height * (.90 + (i % 3) * .035)),
+        15 + _r(i, 24) * 19,
+        caps[i % 4],
+        .35 + .65 * breath,
+      );
+    }
+    final spores = 26 + _extra(26);
+    for (var i = 0; i < spores; i++) {
+      final p = (_r(i, 25) + t * (1 + i % 2)) % 1;
+      final o = Offset(
+        _r(i, 26) * s.width + math.sin(t * _tau * 2 + i) * 13,
+        s.height * (.95 - p * .85),
+      );
+      final fade = math.sin(p * math.pi);
+      _glow(c, o, 7, _a(caps[i % 4], .5 * fade));
+      c.drawCircle(o, 1.2 + _r(i, 27), _fill(_a(0xFFF2FFF9, .9 * fade)));
+    }
+  }
+
+  /// Acácia de copa chata, com o pé em [o].
+  void _acacia(Canvas c, Offset o, double h, Color color) {
+    final wood = _stroke(color, h * .05);
+    c.drawLine(o, o.translate(h * .03, -h * .6), wood);
+    for (final (x, y) in [(-.32, -.82), (.05, -.88), (.4, -.8)]) {
+      c.drawLine(o.translate(h * .02, -h * .5), o.translate(x * h, y * h),
+          _stroke(color, h * .032));
+    }
+    for (final (x, y, w) in [(-.26, -.86, .62), (.28, -.84, .66), (.02, -.96, .74)]) {
+      c.drawOval(
+        Rect.fromCenter(
+            center: o.translate(x * h, y * h), width: w * h, height: h * .17),
+        _fill(color),
+      );
+    }
+  }
+
+  /// Girafa em silhueta; [bend] balança o pescoço.
+  void _giraffe(Canvas c, Offset o, double h, Color color, double bend) {
+    final neck = o.translate(h * .52 + bend, -h * .95);
+    for (final x in [0.0, .07, .27, .34]) {
+      c.drawLine(o.translate(x * h, 0), o.translate(x * h, -h * .4),
+          _stroke(color, h * .042));
+    }
+    c.drawOval(
+      Rect.fromCenter(
+          center: o.translate(h * .17, -h * .44), width: h * .48, height: h * .2),
+      _fill(color),
+    );
+    c.drawLine(o.translate(h * .32, -h * .46), neck, _stroke(color, h * .08));
+    c.drawOval(
+      Rect.fromCenter(
+          center: neck.translate(h * .06, h * .01), width: h * .2, height: h * .085),
+      _fill(color),
+    );
+    c.drawLine(neck, neck.translate(-h * .01, -h * .09), _stroke(color, h * .022));
+    c.drawLine(o.translate(-h * .06, -h * .46), o.translate(-h * .1, -h * .28),
+        _stroke(color, h * .02));
+  }
+
+  // Savana: sol enorme no horizonte, acácias, girafas e capim no vento.
+  void _savanna(Canvas c, Size s) {
+    _bg(c, s, [0xFF7A2413, 0xFFD9541E, 0xFFFFA32E, 0xFFFFCE6B]);
+    final sun = Offset(s.width * .5, s.height * .56);
+    _glow(c, sun, s.width * .75, _a(0xFFFFE08A, .55));
+    c.drawCircle(sun, s.width * .27, _fill(_a(0xFFFFE9A8)));
+    c.drawCircle(sun, s.width * .235, _fill(_a(0xFFFFF4CC)));
+    // Bando de pássaros atravessando o céu uma vez por ciclo.
+    for (var i = 0; i < 5; i++) {
+      final o = Offset(
+        ((t + .1) % 1) * (s.width + 180) - 60 - (i - 2).abs() * 20,
+        s.height * .2 + (i - 2) * 13 + math.sin(t * _tau * 2 + i) * 4,
+      );
+      final flap = math.sin(t * _tau * 16 + i) * 5;
+      c.drawPath(
+        Path()
+          ..moveTo(o.dx - 9, o.dy - 3 + flap)
+          ..quadraticBezierTo(o.dx - 4, o.dy - 5, o.dx, o.dy)
+          ..quadraticBezierTo(o.dx + 4, o.dy - 5, o.dx + 9, o.dy - 3 + flap),
+        _stroke(_a(0xFF4A1A0C), 2.2),
+      );
+    }
+    c.drawPath(_wave(s, s.height * .70, 9, .8, .3), _fill(_a(0xFFB5531F)));
+    _acacia(c, Offset(s.width * .16, s.height * .72), s.height * .15, _a(0xFF7A3212));
+    c.drawPath(_wave(s, s.height * .76, 10, 1.1, 2.2), _fill(_a(0xFF7F3514)));
+    _giraffe(c, Offset(s.width * .30, s.height * .79), s.height * .16,
+        _a(0xFF47200F), math.sin(t * _tau) * 5);
+    _giraffe(c, Offset(s.width * .13, s.height * .80), s.height * .105,
+        _a(0xFF47200F), math.sin(t * _tau + 1.4) * 3);
+    _acacia(c, Offset(s.width * .82, s.height * .84), s.height * .3, _a(0xFF3A180A));
+    c.drawPath(_wave(s, s.height * .85, 8, 1.3, 4), _fill(_a(0xFF3A180A)));
+    final blades = (s.width / 7).round().clamp(20, 160);
+    for (var i = 0; i < blades; i++) {
+      final x = i * s.width / blades;
+      final base = s.height * (.88 + _r(i, 30) * .03);
+      final tall = 14 + _r(i, 31) * 24;
+      c.drawPath(
+        Path()
+          ..moveTo(x, base)
+          ..quadraticBezierTo(x + 2, base - tall * .6,
+              x + 6 + math.sin(t * _tau * 2 + x * .02) * 7, base - tall),
+        _stroke(_a(i.isEven ? 0xFF572610 : 0xFF2A1006), 2.4),
+      );
+    }
+  }
+
+  // Vinil: quarto à noite, com a janela, a vitrola girando e notas no ar.
+  void _vinyl(Canvas c, Size s) {
+    _bg(c, s, [0xFF221B38, 0xFF2F2650, 0xFF3D2F5C]);
+    final win = Rect.fromLTWH(s.width * .1, s.height * .1, s.width * .44, s.height * .27);
+    final frame = RRect.fromRectAndRadius(win, const Radius.circular(10));
+    c.drawRRect(frame, _fill(_a(0xFF17213F)));
+    c.save();
+    c.clipRRect(frame);
+    c.drawCircle(win.topRight.translate(-34, 38), 17, _fill(_a(0xFFFFE6B8)));
+    for (var i = 0; i < 6; i++) {
+      final h = win.height * (.2 + _r(i, 40) * .36), w = win.width / 6;
+      final b = Rect.fromLTWH(win.left + i * w, win.bottom - h, w - 2, h);
+      c.drawRect(b, _fill(_a(0xFF0F1730)));
+      for (var k = 0; k < 4; k++) {
+        if (_r(i * 7 + k, 41) < .45) continue;
+        final on = math.sin(t * _tau + i + k * 2) > -.8;
+        c.drawRect(
+          Rect.fromLTWH(b.left + 5 + (k % 2) * w * .4, b.top + 7 + (k ~/ 2) * 12, 4, 5),
+          _fill(_a(0xFFFFC46B, on ? .85 : .2)),
+        );
+      }
+    }
+    c.restore();
+    final bar = _stroke(_a(0xFF5A4B80), 5);
+    c.drawRRect(frame, bar);
+    c.drawLine(win.topCenter, win.bottomCenter, bar);
+    // Prateleira com discos e uma plantinha.
+    final shelf = s.height * .53;
+    c.drawRect(Rect.fromLTWH(s.width * .5, shelf, s.width * .5, 8), _fill(_a(0xFF7A5570)));
+    const spines = [0xFFFF9E7A, 0xFF6FC3C0, 0xFFF2C14E, 0xFFB58CFF, 0xFFE56B8C];
+    for (var i = 0; i < 11; i++) {
+      final h = 46 + _r(i, 42) * 12;
+      c.drawRect(Rect.fromLTWH(s.width * .56 + i * 9, shelf - h, 7.5, h),
+          _fill(_a(spines[i % 5], .85)));
+    }
+    final pot = Offset(s.width * .93, shelf);
+    for (var i = 0; i < 5; i++) {
+      final v = -2.4 + i * .42 + math.sin(t * _tau + i) * .05;
+      c.drawPath(
+        Path()
+          ..moveTo(pot.dx, pot.dy - 18)
+          ..quadraticBezierTo(pot.dx + math.cos(v) * 14, pot.dy - 44,
+              pot.dx + math.cos(v) * 32, pot.dy - 20 + math.sin(v) * 36),
+        _stroke(_a(0xFF62B58F), 5),
+      );
+    }
+    c.drawRect(Rect.fromLTWH(pot.dx - 10, pot.dy - 20, 20, 20), _fill(_a(0xFFFF9E7A)));
+    // Vitrola.
+    final o = Offset(s.width * .42, s.height * .80);
+    final r = math.min(s.width * .30, s.height * .15);
+    _glow(c, o, r * 2.2, _a(0xFFFF9E7A, .2));
+    c.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTRB(o.dx - r * 1.25, o.dy - r * 1.18, o.dx + r * 1.85, o.dy + r * 1.22),
+        const Radius.circular(16),
+      ),
+      _fill(_a(0xFF8A5A48)),
+    );
+    c.drawCircle(o, r, _fill(_a(0xFF15111F)));
+    for (var i = 1; i < 6; i++) {
+      c.drawCircle(o, r * (.42 + i * .1), _stroke(_a(0xFF3B3350), 1.2));
+    }
+    c.save();
+    c.translate(o.dx, o.dy);
+    c.rotate(t * _tau * 6);
+    for (final v in [.3, .3 + math.pi]) {
+      c.drawArc(Rect.fromCircle(center: Offset.zero, radius: r * .74), v, .5, false,
+          _stroke(_a(0xFFFFFFFF, .17), r * .34)..strokeCap = StrokeCap.butt);
+    }
+    c.drawCircle(Offset.zero, r * .34, _fill(_a(0xFFFF9E7A)));
+    c.drawCircle(Offset(r * .19, 0), r * .06, _fill(_a(0xFFFFF0E0)));
+    c.restore();
+    c.drawCircle(o, r * .05, _fill(_a(0xFFF8EFFF)));
+    final arm = o.translate(r * 1.5, -r * .82);
+    final needle = o.translate(r * .72 + math.sin(t * _tau * 6) * 1.2, r * .34);
+    c.drawPath(
+      Path()
+        ..moveTo(arm.dx, arm.dy)
+        ..lineTo(arm.dx - 2, o.dy + r * .1)
+        ..lineTo(needle.dx, needle.dy),
+      _stroke(_a(0xFFE6DDF3), 4.4),
+    );
+    c.drawCircle(arm, 9, _fill(_a(0xFFE6DDF3)));
+    final notes = 5 + _extra(5);
+    for (var i = 0; i < notes; i++) {
+      final p = (t + i / notes) % 1;
+      final n = Offset(
+        o.dx + r * .4 + math.sin(p * 7 + i * 2) * 26 + (i % 3 - 1) * 26,
+        o.dy - r * 1.1 - p * s.height * .5,
+      );
+      final color = _a(spines[i % 5], math.sin(p * math.pi) * .95);
+      c.drawOval(Rect.fromCenter(center: n, width: 11, height: 8), _fill(color));
+      c.drawLine(n.translate(4.6, 0), n.translate(4.6, -21), _stroke(color, 2.2));
+      if (i.isEven) {
+        c.drawLine(n.translate(4.6, -21), n.translate(13, -16), _stroke(color, 3));
+      }
+    }
+  }
+
+  // Mapa do Tesouro: pergaminho com ilhas, rota pontilhada, navio e bússola.
+  void _treasure(Canvas c, Size s) {
+    _bg(c, s, [0xFFF3E3BC, 0xFFEBD8AE, 0xFFDCC28E]);
+    for (var i = 0; i < 16; i++) {
+      c.drawCircle(
+        Offset(_r(i, 50) * s.width, _r(i, 51) * s.height),
+        14 + _r(i, 52) * 40,
+        _fill(_a(0xFFC9A76A, .13)),
+      );
+    }
+    final ink = _a(0xFF7A5630);
+    for (var i = 1; i < 6; i++) {
+      final fold = _stroke(_a(0xFFA9824A, .22), 1.2);
+      c.drawLine(Offset(0, s.height * i / 6), Offset(s.width, s.height * i / 6), fold);
+      if (i < 4) {
+        c.drawLine(Offset(s.width * i / 4, 0), Offset(s.width * i / 4, s.height), fold);
+      }
+    }
+    // Ondinhas do mar.
+    for (var i = 0; i < 18; i++) {
+      final o = Offset(
+        _r(i, 53) * s.width + math.sin(t * _tau * 2 + i) * 5,
+        _r(i, 54) * s.height,
+      );
+      c.drawPath(
+        Path()
+          ..moveTo(o.dx - 11, o.dy)
+          ..quadraticBezierTo(o.dx - 5, o.dy - 7, o.dx, o.dy)
+          ..quadraticBezierTo(o.dx + 5, o.dy - 7, o.dx + 11, o.dy),
+        _stroke(_a(0xFF7A9A94, .6), 1.8),
+      );
+    }
+    void island(Offset o, double w, int seed) {
+      final p = Path();
+      for (var i = 0; i <= 14; i++) {
+        final v = i / 14 * _tau;
+        final k = 1 + (_r(i % 14, seed) - .5) * .34;
+        final q = o + Offset(math.cos(v) * w * k, math.sin(v) * w * .58 * k);
+        i == 0 ? p.moveTo(q.dx, q.dy) : p.lineTo(q.dx, q.dy);
+      }
+      c.drawPath(p..close(), _fill(_a(0xFFC9B26B)));
+      c.drawPath(p, _stroke(ink, 2.4));
+    }
+
+    final a = Offset(s.width * .24, s.height * .84);
+    final x = Offset(s.width * .74, s.height * .33);
+    island(a, s.width * .19, 55);
+    island(x, s.width * .22, 56);
+    island(Offset(s.width * .16, s.height * .47), s.width * .1, 57);
+    for (final (dx, h) in [(-.09, 34.0), (.02, 46.0), (.1, 30.0)]) {
+      final m = x.translate(dx * s.width, -4);
+      c.drawPath(
+        Path()
+          ..moveTo(m.dx - h * .55, m.dy)
+          ..lineTo(m.dx, m.dy - h)
+          ..lineTo(m.dx + h * .55, m.dy),
+        _stroke(ink, 2.4),
+      );
+    }
+    final palm = a.translate(-s.width * .06, 2);
+    c.drawPath(
+      Path()
+        ..moveTo(palm.dx, palm.dy)
+        ..quadraticBezierTo(palm.dx + 3, palm.dy - 24, palm.dx + 11, palm.dy - 40),
+      _stroke(ink, 3.4),
+    );
+    for (var i = 0; i < 5; i++) {
+      final v = -2.9 + i * .68 + math.sin(t * _tau * 2 + i) * .06;
+      c.drawLine(palm.translate(11, -40),
+          palm.translate(11 + math.cos(v) * 20, -40 + math.sin(v) * 15), _stroke(_a(0xFF6E8240), 4));
+    }
+    // A rota até o X, e o navio que vai e volta por ela.
+    Offset route(double u) {
+      final p1 = Offset(s.width * .95, s.height * .78);
+      final p2 = Offset(s.width * .28, s.height * .60);
+      final v = 1 - u;
+      return a.translate(s.width * .16, -16) * (v * v * v) +
+          p1 * (3 * v * v * u) +
+          p2 * (3 * v * u * u) +
+          x.translate(-6, 24) * (u * u * u);
+    }
+
+    for (var i = 0; i < 30; i++) {
+      c.drawLine(route(i / 30), route((i + .55) / 30), _stroke(_a(0xFFA93424), 3.4));
+    }
+    final cross = _stroke(_a(0xFFA93424), 6.5);
+    final mark = x.translate(4, 25);
+    c.drawLine(mark.translate(-11, -9), mark.translate(11, 9), cross);
+    c.drawLine(mark.translate(11, -9), mark.translate(-11, 9), cross);
+    final go = .5 - .5 * math.cos(t * _tau);
+    final ship = route(.12 + go * .7);
+    c.save();
+    c.translate(ship.dx, ship.dy);
+    c.rotate(math.sin(t * _tau * 5) * .08);
+    c.drawPath(
+      Path()
+        ..moveTo(-23, 0)
+        ..lineTo(23, 0)
+        ..quadraticBezierTo(17, 15, 9, 15)
+        ..lineTo(-12, 15)
+        ..quadraticBezierTo(-20, 12, -23, 0),
+      _fill(_a(0xFF6B4526)),
+    );
+    c.drawLine(const Offset(0, 0), const Offset(0, -38), _stroke(_a(0xFF6B4526), 3));
+    c.drawPath(
+      Path()
+        ..moveTo(2, -36)
+        ..quadraticBezierTo(24, -22, 2, -5)
+        ..close(),
+      _fill(_a(0xFFFFFBEF)),
+    );
+    c.drawPath(
+      Path()
+        ..moveTo(-2, -32)
+        ..quadraticBezierTo(-19, -20, -2, -7)
+        ..close(),
+      _fill(_a(0xFFF3E6C8)),
+    );
+    c.restore();
+    // Rosa dos ventos: o ponteiro procura o norte.
+    final rose = Offset(s.width * .21, s.height * .17);
+    final rr = s.width * .125;
+    c.drawCircle(rose, rr, _stroke(ink, 2.4));
+    c.drawCircle(rose, rr * .82, _stroke(_a(0xFF7A5630, .5), 1.2));
+    for (var i = 0; i < 8; i++) {
+      final v = i * _tau / 8, long = i.isEven ? .78 : .46;
+      c.drawPath(
+        Path()
+          ..moveTo(rose.dx + math.cos(v) * rr * long, rose.dy + math.sin(v) * rr * long)
+          ..lineTo(rose.dx + math.cos(v + .8) * rr * .15, rose.dy + math.sin(v + .8) * rr * .15)
+          ..lineTo(rose.dx + math.cos(v - .8) * rr * .15, rose.dy + math.sin(v - .8) * rr * .15)
+          ..close(),
+        _fill(_a(0xFFB08A50)),
+      );
+    }
+    c.save();
+    c.translate(rose.dx, rose.dy);
+    c.rotate(math.sin(t * _tau * 2) * .28 + math.sin(t * _tau * 5) * .08);
+    for (final (dir, color) in [(-1.0, 0xFFA93424), (1.0, 0xFF3D2A14)]) {
+      c.drawPath(
+        Path()
+          ..moveTo(0, dir * rr * .74)
+          ..lineTo(rr * .13, 0)
+          ..lineTo(-rr * .13, 0)
+          ..close(),
+        _fill(_a(color)),
+      );
+    }
+    c.restore();
+  }
+
+  // Origami: montanhas de papel dobrado, sol, nuvens e tsurus voando.
+  void _origami(Canvas c, Size s) {
+    _bg(c, s, [0xFFDDE6F6, 0xFFEFF2FA, 0xFFFDF1E9]);
+    final sun = Offset(s.width * .74, s.height * .2);
+    final sr = s.width * .13;
+    for (var i = 0; i < 8; i++) {
+      final v = i * _tau / 8 + .2, w = (i + 1) * _tau / 8 + .2;
+      c.drawPath(
+        Path()
+          ..moveTo(sun.dx, sun.dy)
+          ..lineTo(sun.dx + math.cos(v) * sr, sun.dy + math.sin(v) * sr)
+          ..lineTo(sun.dx + math.cos(w) * sr, sun.dy + math.sin(w) * sr)
+          ..close(),
+        _fill(_a(const [0xFFF26B4A, 0xFFE8552F, 0xFFD9431E, 0xFFEE6340][i % 4])),
+      );
+    }
+    // Nuvens facetadas, uma volta por ciclo.
+    for (var i = 0; i < 3; i++) {
+      final p = (t + i / 3) % 1;
+      final o = Offset(p * (s.width + 160) - 80, s.height * (.12 + i * .13));
+      for (final (dx, w, h, color) in [
+        (-26.0, 52.0, 24.0, 0xFFFFFFFF),
+        (4.0, 56.0, 36.0, 0xFFF1F4FB),
+        (32.0, 44.0, 22.0, 0xFFE3E9F5),
+      ]) {
+        c.drawPath(
+          Path()
+            ..moveTo(o.dx + dx - w / 2, o.dy)
+            ..lineTo(o.dx + dx - w * .1, o.dy - h)
+            ..lineTo(o.dx + dx + w / 2, o.dy)
+            ..close(),
+          _fill(_a(color)),
+        );
+      }
+    }
+    // Três serras; cada pico tem a face clara e a face na sombra.
+    const tones = [
+      [0xFFC5D2EC, 0xFFAFC0E2],
+      [0xFF94ABD8, 0xFF7C96CB],
+      [0xFF5F7CB8, 0xFF4A67A5],
+    ];
+    for (var layer = 0; layer < 3; layer++) {
+      final base = s.height * (.74 + layer * .13);
+      final n = 4 + layer;
+      final w = s.width / (n - 1.4);
+      for (var i = -1; i <= n; i++) {
+        final x = (i + layer * .35) * w * .82;
+        final h = s.height * (.13 + _r(i + 9, 60 + layer) * .09);
+        final peak = Offset(x + w * .06, base - h);
+        final foot = Offset(x + w * .18, base);
+        c.drawPath(
+          Path()
+            ..moveTo(x - w * .6, base)
+            ..lineTo(peak.dx, peak.dy)
+            ..lineTo(foot.dx, foot.dy)
+            ..close(),
+          _fill(_a(tones[layer][0])),
+        );
+        c.drawPath(
+          Path()
+            ..moveTo(peak.dx, peak.dy)
+            ..lineTo(x + w * .6, base)
+            ..lineTo(foot.dx, foot.dy)
+            ..close(),
+          _fill(_a(tones[layer][1])),
+        );
+      }
+      c.drawRect(Rect.fromLTRB(0, base - 1, s.width, s.height),
+          _fill(_a(tones[layer][1])));
+    }
+    const paper = [
+      [0xFFFF8A65, 0xFFD9431E, 0xFFFFB199],
+      [0xFFFFFFFF, 0xFFCBD5EA, 0xFFF1F4FB],
+      [0xFFFFD166, 0xFFE0A92E, 0xFFFFE39C],
+    ];
+    final cranes = 3 + _extra(2);
+    for (var i = 0; i < cranes; i++) {
+      final p = (t + i * .31) % 1;
+      final o = Offset(
+        p * (s.width + 140) - 70,
+        s.height * (.36 + (i % 3) * .1) + math.sin(t * _tau * 2 + i * 2) * 14,
+      );
+      final k = 1.0 - (i % 3) * .16;
+      final flap = math.sin(t * _tau * 9 + i * 2) * 20 * k;
+      final tone = paper[i % 3];
+      void tri(List<double> v, int color) => c.drawPath(
+            Path()
+              ..moveTo(o.dx + v[0] * k, o.dy + v[1] * k)
+              ..lineTo(o.dx + v[2] * k, o.dy + v[3] * k)
+              ..lineTo(o.dx + v[4] * k, o.dy + v[5] * k)
+              ..close(),
+            _fill(_a(color)),
+          );
+      tri([-4, 0, -14, -22 - flap / k, 12, 2], tone[1]);
+      tri([-10, 4, -36, -10, -2, 8], tone[2]);
+      tri([6, 3, 26, -17, 13, 8], tone[2]);
+      tri([26, -17, 38, -12, 24, -11], tone[1]);
+      tri([-12, 3, 14, 3, 1, 14], tone[0]);
+      tri([-8, 2, 2, -28 - flap / k, 10, 4], tone[0]);
+    }
+  }
+
+  /// Dinossauro de pescoço comprido; [sway] balança a cabeça.
+  void _longNeck(Canvas c, Offset o, double h, Color color, double sway) {
+    for (final x in [-.24, -.12, .1, .2]) {
+      c.drawLine(o.translate(x * h, 0), o.translate(x * h, -h * .3),
+          _stroke(color, h * .09));
+    }
+    c.drawOval(
+      Rect.fromCenter(
+          center: o.translate(-h * .02, -h * .36), width: h * .64, height: h * .32),
+      _fill(color),
+    );
+    c.drawPath(
+      Path()
+        ..moveTo(o.dx - h * .26, o.dy - h * .44)
+        ..quadraticBezierTo(
+            o.dx - h * .6, o.dy - h * .34, o.dx - h * .78, o.dy - h * .06)
+        ..quadraticBezierTo(
+            o.dx - h * .5, o.dy - h * .2, o.dx - h * .2, o.dy - h * .24),
+      _fill(color),
+    );
+    final head = o.translate(h * .52 + sway, -h * 1.02);
+    c.drawPath(
+      Path()
+        ..moveTo(o.dx + h * .2, o.dy - h * .4)
+        ..quadraticBezierTo(o.dx + h * .44, o.dy - h * .6, head.dx, head.dy),
+      _stroke(color, h * .11),
+    );
+    c.drawOval(
+      Rect.fromCenter(
+          center: head.translate(h * .06, 0), width: h * .22, height: h * .12),
+      _fill(color),
+    );
+  }
+
+  // Jurássico: vulcão ao longe, pescoçudos, pterodátilos e samambaias.
+  void _jurassic(Canvas c, Size s) {
+    _bg(c, s, [0xFF17434A, 0xFF3F8A72, 0xFFA9CF86, 0xFFF3E2A0]);
+    _glow(c, Offset(s.width * .25, s.height * .4), s.width * .5, _a(0xFFFFF3B8, .5));
+    final top = Offset(s.width * .7, s.height * .34);
+    for (var i = 0; i < 7; i++) {
+      final p = (t * 2 + i / 7) % 1;
+      c.drawCircle(
+        top.translate(math.sin(p * 5) * 12 + p * 40, -p * s.height * .22),
+        10 + p * 30,
+        _fill(_a(0xFFE9EAD0, math.sin(p * math.pi) * .45)),
+      );
+    }
+    c.drawPath(
+      Path()
+        ..moveTo(s.width * .28, s.height * .66)
+        ..quadraticBezierTo(s.width * .58, s.height * .52, top.dx - 24, top.dy)
+        ..lineTo(top.dx + 24, top.dy)
+        ..quadraticBezierTo(s.width * .84, s.height * .52, s.width * 1.14, s.height * .66)
+        ..close(),
+      _fill(_a(0xFF4F7F6A)),
+    );
+    c.drawPath(
+      Path()
+        ..moveTo(top.dx - 24, top.dy)
+        ..lineTo(top.dx + 24, top.dy)
+        ..lineTo(top.dx + 30, top.dy + 34)
+        ..lineTo(top.dx + 14, top.dy + 18)
+        ..lineTo(top.dx + 2, top.dy + 52)
+        ..lineTo(top.dx - 10, top.dy + 20)
+        ..lineTo(top.dx - 29, top.dy + 30)
+        ..close(),
+      _fill(_a(0xFFFF7A3C)),
+    );
+    // Pterodátilos planando, um ciclo por volta.
+    for (var i = 0; i < 2; i++) {
+      final p = (t + i * .55) % 1;
+      final o = Offset(s.width * 1.2 - p * s.width * 1.4,
+          s.height * (.15 + i * .1) + math.sin(t * _tau * 2 + i) * 10);
+      final f = math.sin(t * _tau * 9 + i * 2) * 10;
+      final k = 1.2 - i * .35;
+      c.drawPath(
+        Path()
+          ..moveTo(o.dx - 26 * k, o.dy + 2)
+          ..lineTo(o.dx - 6 * k, o.dy - 4 * k)
+          ..lineTo(o.dx + 6 * k, o.dy - 26 * k + f)
+          ..lineTo(o.dx + 12 * k, o.dy)
+          ..lineTo(o.dx + 20 * k, o.dy + 6 * k)
+          ..lineTo(o.dx + 8 * k, o.dy + 5 * k)
+          ..lineTo(o.dx + 16 * k, o.dy + 20 * k - f * .6)
+          ..lineTo(o.dx - 3 * k, o.dy + 5 * k)
+          ..close(),
+        _fill(_a(0xFF1D4A44)),
+      );
+    }
+    c.drawPath(_wave(s, s.height * .64, 12, .9, 1), _fill(_a(0xFF3E7A5A)));
+    _longNeck(c, Offset(s.width * .3, s.height * .69), s.height * .2,
+        _a(0xFF2B5F48), math.sin(t * _tau) * 7);
+    _longNeck(c, Offset(s.width * .74, s.height * .7), s.height * .11,
+        _a(0xFF2B5F48), math.sin(t * _tau * 2 + 1) * 4);
+    c.drawPath(_wave(s, s.height * .73, 12, 1.2, 3), _fill(_a(0xFF235341)));
+    c.drawPath(_wave(s, s.height * .87, 10, 1.4, 5), _fill(_a(0xFF143528)));
+    for (var i = 0; i < 6; i++) {
+      final o = Offset(s.width * (i / 5), s.height * (.92 + (i % 2) * .06));
+      final color = _a(i.isEven ? 0xFF1C4A35 : 0xFF2E6B47);
+      for (var k = 0; k < 7; k++) {
+        final v = -2.75 + k * .4 + math.sin(t * _tau * 2 + i + k * .4) * .05;
+        final len = s.height * (.13 + _r(i, 70) * .06);
+        final end = o + Offset(math.cos(v), math.sin(v)) * len;
+        final mid = o + Offset(math.cos(v), math.sin(v) - .35) * len * .6;
+        final side = Offset(-math.sin(v), math.cos(v)) * len * .09;
+        c.drawPath(
+          Path()
+            ..moveTo(o.dx, o.dy)
+            ..quadraticBezierTo(mid.dx + side.dx, mid.dy + side.dy, end.dx, end.dy)
+            ..quadraticBezierTo(mid.dx - side.dx, mid.dy - side.dy, o.dx, o.dy),
+          _fill(color),
+        );
+      }
+    }
+  }
+
+  /// Engrenagem com o número de dentes [n] (múltiplo de seis).
+  void _gear(Canvas c, Offset o, double r, int n, double turn, int hex, double alpha) {
+    final p = Path()..fillType = PathFillType.evenOdd;
+    for (var i = 0; i < n; i++) {
+      for (final (d, k) in [(-.28, .88), (-.17, 1.0), (.17, 1.0), (.28, .88)]) {
+        final v = turn + (i + d) / n * _tau;
+        final q = o + Offset(math.cos(v), math.sin(v)) * r * k;
+        i == 0 && d == -.28 ? p.moveTo(q.dx, q.dy) : p.lineTo(q.dx, q.dy);
+      }
+    }
+    p.close();
+    for (var i = 0; i < 6; i++) {
+      final v = turn + i / 6 * _tau;
+      p.addOval(Rect.fromCircle(
+          center: o + Offset(math.cos(v), math.sin(v)) * r * .52, radius: r * .17));
+    }
+    p.addOval(Rect.fromCircle(center: o, radius: r * .12));
+    c.drawPath(p, _fill(_a(hex, alpha)));
+    c.drawCircle(o, r * .8, _stroke(_a(0xFF000000, .16 * alpha), r * .025));
+  }
+
+  // Relojoaria: engrenagens encaixadas, relógio e pêndulo.
+  void _clockwork(Canvas c, Size s) {
+    _bg(c, s, [0xFF14212B, 0xFF1D3240, 0xFF2A3B42]);
+    final u = s.width / 100;
+    _glow(c, Offset(s.width * .5, s.height * .3), s.width * .8, _a(0xFFE9B95F, .16));
+    // Doze dentes por ciclo em todas: giram encaixadas e fecham o laço.
+    double turn(int n, int dir, double phase) => dir * t * _tau * 12 / n + phase;
+    _gear(c, Offset(u * 8, s.height * .12), u * 26, 24, turn(24, 1, 0), 0xFF3A4F5C, 1);
+    _gear(c, Offset(u * 94, s.height * .56), u * 30, 24, turn(24, -1, 0), 0xFF3A4F5C, 1);
+    _gear(c, Offset(u * 14, s.height * .66), u * 24, 24, turn(24, 1, 0), 0xFFB98A3E, .95);
+    _gear(c, Offset(u * 47, s.height * .725), u * 13, 12, turn(12, -1, .12), 0xFFE0B25C, .95);
+    _gear(c, Offset(u * 78, s.height * .78), u * 19, 18, turn(18, 1, .05), 0xFFA8643C, .95);
+    _gear(c, Offset(u * 26, s.height * .95), u * 20, 18, turn(18, 1, 0), 0xFFD09C48, .95);
+    final o = Offset(s.width * .5, s.height * .3), r = u * 29;
+    // Pêndulo por trás do mostrador.
+    final swing = math.sin(t * _tau * 8) * .32;
+    final bob = o + Offset(math.sin(swing), math.cos(swing)) * r * 1.95;
+    c.drawLine(o, bob, _stroke(_a(0xFFB98A3E), 4));
+    c.drawCircle(bob, u * 6, _fill(_a(0xFFE9B95F)));
+    c.drawCircle(bob, u * 4.2, _fill(_a(0xFFF6D48C)));
+    c.drawCircle(o, r * 1.12, _fill(_a(0xFFB98A3E)));
+    c.drawCircle(o, r * 1.04, _fill(_a(0xFF7D5A28)));
+    // Mostrador escuro: o texto claro das notas passa por cima dele.
+    c.drawCircle(o, r, _fill(_a(0xFF1F303C)));
+    for (var i = 0; i < 60; i++) {
+      final v = i / 60 * _tau, d = Offset(math.cos(v), math.sin(v)), big = i % 5 == 0;
+      c.drawLine(o + d * r * .92, o + d * r * (big ? .76 : .87),
+          _stroke(_a(0xFFC79A4C), big ? 3.4 : 1.2));
+    }
+    void hand(double v, double len, double w, int hex) => c.drawLine(
+          o - Offset(math.sin(v), -math.cos(v)) * r * .14,
+          o + Offset(math.sin(v), -math.cos(v)) * r * len,
+          _stroke(_a(hex), w),
+        );
+    hand(t * _tau + 5.2, .46, 6, 0xFFF0DDB4);
+    hand(t * _tau * 2 + .9, .68, 4, 0xFFF0DDB4);
+    // O ponteiro dos segundos dá o tranco de verdade.
+    final tick = t * 30, whole = tick.floorToDouble();
+    final snap = whole + Curves.easeOutBack.transform(((tick - whole) * 4).clamp(0.0, 1.0));
+    hand(snap / 30 * _tau, .82, 1.8, 0xFFC2402E);
+    c.drawCircle(o, r * .065, _fill(_a(0xFFC2402E)));
+  }
+
+  // Biblioteca: estantes cheias, velas tremendo e livros que voam.
+  void _library(Canvas c, Size s) {
+    _bg(c, s, [0xFF2A1118, 0xFF3B1B24, 0xFF4B242C]);
+    const spines = [0xFF8E3B46, 0xFF3F6B62, 0xFFC08A3E, 0xFF4D5B8C, 0xFF7A4A68, 0xFFB5654A];
+    const rows = 5;
+    final gap = s.height / rows;
+    for (var row = 0; row < rows; row++) {
+      final floor = (row + 1) * gap - gap * .08;
+      var x = 6.0, i = row * 40;
+      while (x < s.width - 6) {
+        i++;
+        final w = 13 + _r(i, 80) * 13;
+        // Um vão de vez em quando, para a vela.
+        if (_r(i, 81) < .1) {
+          x += w * 1.6;
+          continue;
+        }
+        final h = gap * (.5 + _r(i, 82) * .24);
+        final lean = _r(i, 83) < .1 ? .13 : 0.0;
+        c.save();
+        c.translate(x, floor);
+        c.rotate(lean);
+        c.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromLTWH(0, -h, w - 1.5, h), const Radius.circular(2)),
+          _fill(_a(spines[(_r(i, 84) * 6).floor()], .62)),
+        );
+        final gold = _fill(_a(0xFFEFC66A, .55));
+        c.drawRect(Rect.fromLTWH(0, -h * .86, w - 1.5, 2), gold);
+        c.drawRect(Rect.fromLTWH(0, -h * .16, w - 1.5, 2), gold);
+        c.restore();
+        x += w + (lean > 0 ? h * .13 : 0);
+      }
+      c.drawRect(Rect.fromLTWH(0, floor, s.width, gap * .075), _fill(_a(0xFF6B3A2A)));
+      c.drawRect(Rect.fromLTWH(0, floor + gap * .06, s.width, gap * .05), _fill(_a(0xFF1D0B10, .7)));
+      final flame = Offset(s.width * (.16 + _r(row, 85) * .68), floor - gap * .3);
+      final flick = math.sin(t * _tau * 9 + row * 2) + math.sin(t * _tau * 14 + row) * .5;
+      _glow(c, flame, gap * (.72 + flick * .03), _a(0xFFFFC46B, .42));
+      c.drawRect(Rect.fromLTRB(flame.dx - 5, flame.dy + 6, flame.dx + 5, floor),
+          _fill(_a(0xFFF7E8CB)));
+      c.drawPath(
+        Path()
+          ..moveTo(flame.dx + flick * 1.5, flame.dy - 15)
+          ..quadraticBezierTo(flame.dx + 8, flame.dy, flame.dx, flame.dy + 5)
+          ..quadraticBezierTo(flame.dx - 8, flame.dy, flame.dx + flick * 1.5, flame.dy - 15),
+        _fill(_a(0xFFFFD98A)),
+      );
+    }
+    final flying = 4 + _extra(3);
+    for (var i = 0; i < flying; i++) {
+      final p = (t + i / flying) % 1;
+      final o = Offset(
+        i.isEven ? p * (s.width + 120) - 60 : s.width + 60 - p * (s.width + 120),
+        s.height * (.14 + (i % 4) * .21) + math.sin(t * _tau * 2 + i * 2) * 20,
+      );
+      final f = math.sin(t * _tau * 12 + i * 2) * 11;
+      for (final (lift, len, hex) in [(4.0, 25.0, spines[i % 6]), (0.0, 22.0, 0xFFFBEEDC)]) {
+        c.drawPath(
+          Path()
+            ..moveTo(o.dx, o.dy + lift)
+            ..quadraticBezierTo(o.dx - len * .5, o.dy - 9 + lift - f, o.dx - len, o.dy - f + lift)
+            ..lineTo(o.dx - len + 2, o.dy + 14 - f + lift)
+            ..quadraticBezierTo(o.dx - len * .5, o.dy + 7 + lift - f, o.dx, o.dy + 15 + lift)
+            ..quadraticBezierTo(o.dx + len * .5, o.dy + 7 + lift - f, o.dx + len - 2, o.dy + 14 - f + lift)
+            ..lineTo(o.dx + len, o.dy - f + lift)
+            ..quadraticBezierTo(o.dx + len * .5, o.dy - 9 + lift - f, o.dx, o.dy + lift),
+          _fill(_a(hex)),
+        );
+      }
+      c.drawLine(o, o.translate(0, 15), _stroke(_a(0xFF9A6A58), 1.4));
+    }
+  }
+
+  // Trem: montanhas, viaduto de pedra e a maria-fumaça atravessando.
+  void _train(Canvas c, Size s) {
+    _bg(c, s, [0xFFA9D8E6, 0xFFD6EEF2, 0xFFFFF1D9]);
+    _glow(c, Offset(s.width * .78, s.height * .2), s.width * .3, _a(0xFFFFF0B8, .9));
+    c.drawCircle(Offset(s.width * .78, s.height * .2), s.width * .075, _fill(_a(0xFFFFE08A)));
+    for (var i = 0; i < 3; i++) {
+      final p = (t + i / 3) % 1;
+      _cloud(c, Offset(p * (s.width + 200) - 100, s.height * (.1 + i * .09)), .75 - i * .15,
+          _a(0xFFFFFFFF, .85));
+    }
+    for (var layer = 0; layer < 2; layer++) {
+      final base = s.height * (.6 + layer * .08);
+      for (var i = -1; i < 5; i++) {
+        final x = s.width * ((i + layer * .5) * .3), h = s.height * (.16 + _r(i + 3, 90 + layer) * .12);
+        final w = s.width * .3;
+        c.drawPath(
+          Path()
+            ..moveTo(x - w, base)
+            ..lineTo(x, base - h)
+            ..lineTo(x + w, base)
+            ..close(),
+          _fill(_a(layer == 0 ? 0xFFA3C3D2 : 0xFF7FAAB4)),
+        );
+        if (layer == 0) {
+          c.drawPath(
+            Path()
+              ..moveTo(x - w * .24, base - h * .76)
+              ..lineTo(x, base - h)
+              ..lineTo(x + w * .24, base - h * .76)
+              ..lineTo(x + w * .1, base - h * .82)
+              ..lineTo(x, base - h * .72)
+              ..lineTo(x - w * .1, base - h * .82)
+              ..close(),
+            _fill(_a(0xFFFFFFFF)),
+          );
+        }
+      }
+      c.drawRect(Rect.fromLTRB(0, base - 1, s.width, s.height),
+          _fill(_a(layer == 0 ? 0xFFA3C3D2 : 0xFF7FAAB4)));
+    }
+    c.drawPath(_wave(s, s.height * .76, 14, .9, 2), _fill(_a(0xFF7FB08A)));
+    // Viaduto: arcos vazados na pedra.
+    final deck = s.height * .66;
+    final bridge = Path()..fillType = PathFillType.evenOdd;
+    bridge.addRect(Rect.fromLTRB(-5, deck, s.width + 5, s.height * .9));
+    final span = s.width / 3.4;
+    for (var i = -1; i < 4; i++) {
+      final x = i * span + span * .3;
+      bridge.addPath(
+        Path()
+          ..moveTo(x + span * .1, s.height * .92)
+          ..lineTo(x + span * .1, deck + span * .55)
+          ..arcToPoint(Offset(x + span * .9, deck + span * .55),
+              radius: Radius.circular(span * .4))
+          ..lineTo(x + span * .9, s.height * .92)
+          ..close(),
+        Offset.zero,
+      );
+    }
+    c.drawPath(bridge, _fill(_a(0xFFC9A98C)));
+    c.drawRect(Rect.fromLTRB(0, deck, s.width, deck + 7), _fill(_a(0xFF9C7A60)));
+    // A composição inteira cruza uma vez por ciclo.
+    const u = 1.15;
+    const cars = 3;
+    final head = t * (s.width + 420) - 40;
+    for (var i = 0; i < 10; i++) {
+      final p = (t * 6 + i / 10) % 1;
+      c.drawCircle(
+        Offset(head - 18 - p * 130, deck - 62 - p * 62 - math.sin(p * 6 + i) * 5),
+        5 + p * 19,
+        _fill(_a(0xFFFFFFFF, .85 * (1 - p))),
+      );
+    }
+    void wheels(double x, List<double> at, double r) {
+      for (final w in at) {
+        final o = Offset(x + w * u, deck - r);
+        c.drawCircle(o, r, _fill(_a(0xFF2A3338)));
+        final v = t * _tau * 40;
+        c.drawLine(o - Offset(math.cos(v), math.sin(v)) * r * .7,
+            o + Offset(math.cos(v), math.sin(v)) * r * .7, _stroke(_a(0xFFD8B25A), 1.6));
+      }
+    }
+
+    void block(double x, double y, double w, double h, int hex, [double r = 4]) =>
+        c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, deck - y - h, w, h), Radius.circular(r)),
+            _fill(_a(hex)));
+    for (var i = 1; i <= cars; i++) {
+      final x = head - 84 - i * 88;
+      block(x, 8, 80, 38, const [0xFF2F6F73, 0xFFC22F2A, 0xFFD99A2B][i - 1]);
+      block(x - 2, 44, 84, 5, 0xFF2A3338, 2);
+      for (var k = 0; k < 4; k++) {
+        block(x + 7 + k * 18, 23, 12, 14, 0xFFFFF1C4, 2);
+      }
+      block(x + 78, 12, 12, 4, 0xFF2A3338, 1);
+      wheels(x, [12, 56], 7);
+    }
+    block(head - 84, 10, 34, 48, 0xFFC22F2A);
+    block(head - 88, 56, 42, 6, 0xFF2A3338, 2);
+    block(head - 78, 34, 16, 16, 0xFFFFF1C4, 2);
+    block(head - 54, 12, 52, 28, 0xFF2A3338, 9);
+    block(head - 24, 36, 11, 24, 0xFF2A3338, 2);
+    block(head - 27, 56, 17, 6, 0xFFD8B25A, 2);
+    block(head - 8, 14, 8, 24, 0xFFD8B25A, 3);
+    wheels(head - 84, [13, 38], 10);
+    wheels(head - 84, [60, 72], 6);
+    c.drawPath(_wave(s, s.height * .87, 10, 1.2, 4), _fill(_a(0xFF5C9270)));
+    _pines(c, s, s.height * .96, 34, 1, _a(0xFF3C6E55));
+  }
+
+  // Zen: areia penteada em volta das pedras, bambu e carpas no laguinho.
+  void _zen(Canvas c, Size s) {
+    _bg(c, s, [0xFFF4F0E3, 0xFFEAE4D0, 0xFFE2DAC2]);
+    final rake = _stroke(_a(0xFFCBC1A2), 1.8);
+    for (var y = 8.0; y < s.height; y += 13) {
+      final p = Path()..moveTo(0, y);
+      for (var x = 0.0; x <= s.width + 12; x += 12) {
+        p.lineTo(x, y + math.sin(x * .017 + y * .006) * 6);
+      }
+      c.drawPath(p, rake);
+    }
+    for (final (fx, fy, r, i) in [(.7, .24, .13, 0), (.24, .5, .095, 1), (.84, .56, .06, 2)]) {
+      final o = Offset(s.width * fx, s.height * fy), k = r * s.width;
+      for (var n = 5; n >= 1; n--) {
+        final w = k + n * 12;
+        c.drawOval(Rect.fromCenter(center: o, width: w * 2, height: w * 1.7),
+            n == 5 ? _fill(_a(0xFFEAE4D0)) : rake);
+      }
+      final stone = Path();
+      for (var q = 0; q <= 40; q++) {
+        final v = q / 40 * _tau;
+        final d = k * (1 + .08 * math.sin(v * 2 + i) + .05 * math.sin(v * 3 + i * 2));
+        final z = o + Offset(math.cos(v) * d, math.sin(v) * d * .8);
+        q == 0 ? stone.moveTo(z.dx, z.dy) : stone.lineTo(z.dx, z.dy);
+      }
+      c.drawPath(stone.shift(const Offset(4, 7)), _fill(_a(0xFFB5AC8E, .7)));
+      c.drawPath(stone, _fill(_a(0xFF7D8580)));
+      c.save();
+      c.clipPath(stone);
+      c.drawOval(
+          Rect.fromCenter(center: o.translate(-k * .2, -k * .35), width: k * 1.6, height: k),
+          _fill(_a(0xFF98A09A)));
+      c.drawOval(
+          Rect.fromCenter(center: o.translate(k * .5, k * .55), width: k * 1.2, height: k * .7),
+          _fill(_a(0xFF6C9257)));
+      c.restore();
+    }
+    // Laguinho com duas carpas em círculo.
+    final pond = Offset(s.width * .46, s.height * .87);
+    final pw = s.width * .43, ph = s.height * .1;
+    final water = Rect.fromCenter(center: pond, width: pw * 2, height: ph * 2);
+    c.drawOval(water.inflate(9), _fill(_a(0xFFA7A48F)));
+    c.drawOval(water, _fill(_a(0xFF7FB5B0)));
+    for (var i = 0; i < 3; i++) {
+      final p = (t * 3 + i / 3) % 1;
+      c.drawOval(
+        Rect.fromCenter(center: pond.translate(pw * .3, -ph * .2), width: p * pw * .8, height: p * ph * .7),
+        _stroke(_a(0xFFFFFFFF, .5 * (1 - p)), 1.6),
+      );
+    }
+    for (var i = 0; i < 2; i++) {
+      final v = t * _tau * 2 + i * math.pi;
+      final o = pond + Offset(math.cos(v) * pw * .55, math.sin(v) * ph * .5);
+      final wag = math.sin(t * _tau * 24 + i) * .35;
+      c.save();
+      c.translate(o.dx, o.dy);
+      c.rotate(math.atan2(math.cos(v) * ph * .5, -math.sin(v) * pw * .55));
+      final body = _a(i == 0 ? 0xFFF0713A : 0xFFFFF7EA);
+      c.drawPath(
+        Path()
+          ..moveTo(-12, 0)
+          ..lineTo(-27, -7 + wag * 14)
+          ..lineTo(-22, wag * 9)
+          ..lineTo(-27, 7 + wag * 14)
+          ..close(),
+        _fill(body),
+      );
+      c.drawOval(Rect.fromCenter(center: const Offset(-1, 0), width: 11, height: 22), _fill(body));
+      c.drawOval(Rect.fromCenter(center: Offset.zero, width: 33, height: 13), _fill(body));
+      c.drawOval(Rect.fromCenter(center: const Offset(4, 1), width: 12, height: 8),
+          _fill(_a(i == 0 ? 0xFFFFF7EA : 0xFFF0713A)));
+      c.restore();
+    }
+    // Bambus na beirada, balançando de leve.
+    for (var i = 0; i < 4; i++) {
+      final x = s.width * (.015 + i * .05), h = s.height * (.94 - i * .13);
+      final sway = math.sin(t * _tau + i * .8) * 9;
+      final color = _a(const [0xFF4F7F45, 0xFF6B9A58, 0xFF3E6B39, 0xFF82AE68][i]);
+      Offset at(double k) => Offset(x + k * k * (sway + 16 + i * 4), h * (1 - k) - 14 * k);
+      for (var k = 0; k < 8; k++) {
+        c.drawLine(at(k / 8 + .006), at((k + 1) / 8 - .006), _stroke(color, 9.0 - i));
+        if (k < 2) continue;
+        for (final d in [.5, 1.0]) {
+          final o = at(k / 8), end = o.translate(30 * d + 8, 12 + 12 * d + sway * .3);
+          c.drawPath(
+            Path()
+              ..moveTo(o.dx, o.dy)
+              ..quadraticBezierTo(o.dx + 18, o.dy - 5, end.dx, end.dy)
+              ..quadraticBezierTo(o.dx + 10, o.dy + 9, o.dx, o.dy),
+            _fill(color),
+          );
+        }
+      }
+    }
+    for (var i = 0; i < 4 + _extra(5); i++) {
+      final p = (t * 2 + _r(i, 95)) % 1;
+      final o = Offset(_r(i, 96) * s.width + math.sin(p * 9 + i) * 26, p * (s.height + 40) - 20);
+      c.save();
+      c.translate(o.dx, o.dy);
+      c.rotate(math.sin(p * 9 + i) * 1.1 + i);
+      c.drawPath(
+        Path()
+          ..moveTo(-9, 0)
+          ..quadraticBezierTo(0, -5, 9, 0)
+          ..quadraticBezierTo(0, 5, -9, 0),
+        _fill(_a(0xFF82AE68, .9)),
+      );
+      c.restore();
+    }
+  }
+
+  /// Gato sentado de costas em silhueta, com o rabo balançando.
+  void _catBack(Canvas c, Offset o, double h, int hex, double wag) {
+    final p = _fill(_a(hex));
+    c.drawPath(
+      Path()
+        ..moveTo(o.dx + h * .2, o.dy - h * .06)
+        ..quadraticBezierTo(o.dx + h * .62, o.dy + h * .02,
+            o.dx + h * .6 + wag, o.dy - h * .3),
+      _stroke(_a(hex), h * .1),
+    );
+    c.drawPath(
+      Path()
+        ..moveTo(o.dx - h * .3, o.dy)
+        ..cubicTo(o.dx - h * .34, o.dy - h * .5, o.dx - h * .14, o.dy - h * .6,
+            o.dx, o.dy - h * .62)
+        ..cubicTo(o.dx + h * .14, o.dy - h * .6, o.dx + h * .34, o.dy - h * .5,
+            o.dx + h * .3, o.dy)
+        ..close(),
+      p,
+    );
+    c.drawOval(
+      Rect.fromCenter(
+          center: o.translate(0, -h * .7), width: h * .46, height: h * .38),
+      p,
+    );
+    for (final d in [-1.0, 1.0]) {
+      c.drawPath(
+        Path()
+          ..moveTo(o.dx + d * h * .22, o.dy - h * .74)
+          ..lineTo(o.dx + d * h * .2, o.dy - h)
+          ..lineTo(o.dx + d * h * .03, o.dy - h * .86)
+          ..close(),
+        p,
+      );
+    }
+  }
+
+  /// Patinha: almofada e quatro dedos.
+  void _pawPrint(Canvas c, Offset o, double r, double turn, Color color) {
+    final p = _fill(color);
+    c.save();
+    c.translate(o.dx, o.dy);
+    c.rotate(turn);
+    c.drawOval(
+        Rect.fromCenter(center: Offset(0, r * .25), width: r * 1.25, height: r), p);
+    for (final (x, y) in [(-.72, -.28), (-.27, -.68), (.27, -.68), (.72, -.28)]) {
+      c.drawOval(
+        Rect.fromCenter(center: Offset(x * r, y * r), width: r * .4, height: r * .52),
+        p,
+      );
+    }
+    c.restore();
+  }
+
+  // Gatinhos: sala com janela, prateleiras, sofá, novelos e gatos.
+  void _cats(Canvas c, Size s) {
+    _bg(c, s, [0xFFFFE9DA, 0xFFFFDCC8, 0xFFFFD0BC]);
+    for (var i = 0; i < 28; i++) {
+      final col = i % 4, row = i ~/ 4;
+      _pawPrint(
+        c,
+        Offset(s.width * ((col + (row.isEven ? .25 : .7)) / 4), s.height * (.05 + row * .115)),
+        9,
+        (i.isEven ? .4 : -.4),
+        _a(0xFFF3BFA6, .5),
+      );
+    }
+    // Janela com a tarde lá fora.
+    final win = Rect.fromLTWH(s.width * .44, s.height * .155, s.width * .46, s.height * .215);
+    c.drawRect(
+      win,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [_a(0xFF9ED9EE), _a(0xFFFFE3B0)],
+        ).createShader(win),
+    );
+    c.save();
+    c.clipRect(win);
+    for (var i = 0; i < 2; i++) {
+      final p = (t + i * .5) % 1;
+      _cloud(c, Offset(win.left - 40 + p * (win.width + 80), win.top + 40 + i * 34),
+          .42, _a(0xFFFFFFFF, .9));
+    }
+    // Passarinho que atravessa a janela, e os gatos olhando.
+    final bird = Offset(win.left - 20 + ((t * 2) % 1) * (win.width + 40),
+        win.top + win.height * .45 + math.sin(t * _tau * 4) * 9);
+    final flap = math.sin(t * _tau * 22) * 6;
+    c.drawPath(
+      Path()
+        ..moveTo(bird.dx - 9, bird.dy - 3 + flap)
+        ..quadraticBezierTo(bird.dx - 4, bird.dy - 6, bird.dx, bird.dy)
+        ..quadraticBezierTo(bird.dx + 4, bird.dy - 6, bird.dx + 9, bird.dy - 3 + flap),
+      _stroke(_a(0xFF4A2C27), 2.6),
+    );
+    c.restore();
+    final wood = _stroke(_a(0xFFB97B56), 7);
+    c.drawRect(win, wood);
+    c.drawLine(win.topCenter, win.bottomCenter, _stroke(_a(0xFFB97B56), 4));
+    c.drawRect(Rect.fromLTWH(win.left - 12, win.bottom, win.width + 24, 9),
+        _fill(_a(0xFF9C6243)));
+    _catBack(c, Offset(win.left + win.width * .3, win.bottom), 62, 0xFF5B4147,
+        math.sin(t * _tau * 3) * 7);
+    _catBack(c, Offset(win.left + win.width * .72, win.bottom), 50, 0xFFE58F4D,
+        math.sin(t * _tau * 3 + 1.6) * 6);
+    // Prateleiras de gato na parede.
+    for (final (x, y, w) in [(.05, .27, .27), (.62, .5, .31), (.06, .47, .3)]) {
+      c.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromLTWH(s.width * x, s.height * y, s.width * w, 9),
+            const Radius.circular(4)),
+        _fill(_a(0xFF9C6243)),
+      );
+    }
+    // Dormindo na prateleira: respira devagar.
+    final nap = Offset(s.width * .19, s.height * .27);
+    final breath = 1 + math.sin(t * _tau * 3) * .05;
+    c.drawOval(
+        Rect.fromCenter(center: nap.translate(0, -13 * breath), width: 68, height: 28 * breath),
+        _fill(_a(0xFFF6F0EA)));
+    c.drawCircle(nap.translate(-24, -15), 12, _fill(_a(0xFFF6F0EA)));
+    for (final d in [-1.0, 1.0]) {
+      c.drawPath(
+        Path()
+          ..moveTo(nap.dx - 24 + d * 11, nap.dy - 18)
+          ..lineTo(nap.dx - 24 + d * 10, nap.dy - 32)
+          ..lineTo(nap.dx - 24 + d * 2, nap.dy - 25)
+          ..close(),
+        _fill(_a(d < 0 ? 0xFFF6F0EA : 0xFFE58F4D)),
+      );
+      c.drawArc(Rect.fromCenter(center: nap.translate(-24 + d * 5, -15), width: 6, height: 4),
+          0, math.pi, false, _stroke(_a(0xFF4A2C27), 1.4));
+    }
+    c.drawOval(Rect.fromCenter(center: nap.translate(12, -19), width: 24, height: 14),
+        _fill(_a(0xFFE58F4D)));
+    c.drawPath(
+      Path()
+        ..moveTo(nap.dx + 30, nap.dy - 7)
+        ..quadraticBezierTo(nap.dx + 40, nap.dy + 10,
+            nap.dx + 34 + math.sin(t * _tau * 3) * 5, nap.dy + 26),
+      _stroke(_a(0xFFE58F4D), 7),
+    );
+    // Plantinha e potinho com peixe nas outras prateleiras.
+    final pot = Offset(s.width * .13, s.height * .47);
+    for (var i = 0; i < 5; i++) {
+      final v = -2.5 + i * .46 + math.sin(t * _tau * 2 + i) * .04;
+      c.drawLine(pot.translate(0, -18),
+          pot.translate(math.cos(v) * 26, -18 + math.sin(v) * 30), _stroke(_a(0xFF7DB07A), 6));
+    }
+    c.drawRect(Rect.fromLTWH(pot.dx - 11, pot.dy - 21, 22, 21), _fill(_a(0xFFD9697F)));
+    _catBack(c, Offset(s.width * .8, s.height * .5), 66, 0xFF8A8FA0,
+        math.sin(t * _tau * 3 + 3) * 8);
+    // Sofá e tapete.
+    final floor = s.height * .84;
+    c.drawRect(Rect.fromLTRB(0, floor, s.width, s.height), _fill(_a(0xFFD9A07A)));
+    for (var i = 1; i < 5; i++) {
+      c.drawLine(Offset(0, floor + i * s.height * .035), Offset(s.width, floor + i * s.height * .035),
+          _stroke(_a(0xFFC98C66), 1.6));
+    }
+    final sofa = Rect.fromLTWH(s.width * .04, s.height * .66, s.width * .66, s.height * .2);
+    RRect rr(Rect r, double k) => RRect.fromRectAndRadius(r, Radius.circular(k));
+    c.drawRRect(rr(sofa, 26), _fill(_a(0xFFC65F7C)));
+    c.drawRRect(
+        rr(Rect.fromLTWH(sofa.left + 20, sofa.top + sofa.height * .46, sofa.width - 40, sofa.height * .4), 14),
+        _fill(_a(0xFFE07F98)));
+    for (final x in [sofa.left - 6, sofa.right - 26]) {
+      c.drawRRect(rr(Rect.fromLTWH(x, sofa.top + sofa.height * .32, 32, sofa.height * .66), 14),
+          _fill(_a(0xFFB24F6C)));
+    }
+    _catBack(c, Offset(sofa.left + sofa.width * .36, sofa.top + sofa.height * .52), 78,
+        0xFFF2B36B, math.sin(t * _tau * 3 + .8) * 9);
+    c.drawOval(
+        Rect.fromCenter(center: Offset(s.width * .6, s.height * .945), width: s.width * .74, height: s.height * .085),
+        _fill(_a(0xFFFFF1E2)));
+    c.drawOval(
+        Rect.fromCenter(center: Offset(s.width * .6, s.height * .945), width: s.width * .62, height: s.height * .06),
+        _stroke(_a(0xFFE9A9B6), 4));
+    // O novelo rola para lá e para cá, soltando o fio.
+    final roll = math.sin(t * _tau);
+    final ball = Offset(s.width * (.62 + roll * .2), s.height * .925);
+    c.drawPath(
+      Path()
+        ..moveTo(s.width * .3, s.height * .955)
+        ..cubicTo(s.width * .4, s.height * .975, ball.dx - 40, s.height * .93, ball.dx, ball.dy + 15),
+      _stroke(_a(0xFF8B62C9), 2.4),
+    );
+    c.drawCircle(ball, 18, _fill(_a(0xFF8B62C9)));
+    c.save();
+    c.translate(ball.dx, ball.dy);
+    c.rotate(roll * s.width * .2 / 18);
+    for (final v in [0.0, 1.05, 2.1]) {
+      c.save();
+      c.rotate(v);
+      c.drawOval(Rect.fromCenter(center: Offset.zero, width: 34, height: 14),
+          _stroke(_a(0xFFB595E6), 1.8));
+      c.restore();
+    }
+    c.restore();
+  }
+
+  /// Casquinha com bolas; [o] é a ponta de baixo.
+  void _cone(Canvas c, Offset o, double r, List<int> scoops, double tilt) {
+    c.save();
+    c.translate(o.dx, o.dy);
+    c.rotate(tilt);
+    final cone = Path()
+      ..moveTo(0, 0)
+      ..lineTo(-r, -r * 2.3)
+      ..lineTo(r, -r * 2.3)
+      ..close();
+    c.drawPath(cone, _fill(_a(0xFFE2A65A)));
+    c.save();
+    c.clipPath(cone);
+    for (var i = -3; i < 6; i++) {
+      final y = -r * 2.3 + i * r * .55;
+      final line = _stroke(_a(0xFFBF7F38), r * .06);
+      c.drawLine(Offset(-r, y), Offset(r, y + r * 1.1), line);
+      c.drawLine(Offset(r, y), Offset(-r, y + r * 1.1), line);
+    }
+    c.restore();
+    for (var i = 0; i < scoops.length; i++) {
+      final y = -r * (2.75 + i * 1.15), k = r * (1.12 - i * .1);
+      final paint = _fill(_a(scoops[i]));
+      c.drawCircle(Offset(0, y), k, paint);
+      for (var q = -2; q <= 2; q++) {
+        c.drawCircle(Offset(q * k * .46, y + k * (.72 - (q.isEven ? 0 : .12))), k * .27, paint);
+      }
+      c.drawCircle(Offset(-k * .38, y - k * .36), k * .2, _fill(_a(0xFFFFFFFF, .55)));
+    }
+    c.drawCircle(Offset(r * .1, -r * (3.05 + scoops.length * 1.12)), r * .3, _fill(_a(0xFFE23B4E)));
+    c.restore();
+  }
+
+  // Sorveteria: cobertura que escorre, casquinhas e granulado caindo.
+  void _iceCream(Canvas c, Size s) {
+    _bg(c, s, [0xFFFFF3CF, 0xFFFFE6D6, 0xFFFFD7E6]);
+    for (var i = 0; i < 9; i++) {
+      c.drawRect(Rect.fromLTWH(i * s.width / 9, 0, s.width / 18, s.height),
+          _fill(_a(0xFFFFFFFF, .28)));
+    }
+    const tones = [0xFFFF9EC0, 0xFF9BDCC4, 0xFFFFC76B, 0xFFB79CF0, 0xFF8A5A44];
+    // Cobertura no alto: as gotas esticam e encolhem.
+    final drip = Path()..moveTo(-5, -5);
+    const n = 9;
+    drip.lineTo(-5, s.height * .06);
+    for (var i = 0; i < n; i++) {
+      final x = i * s.width / n, w = s.width / n;
+      final h = s.height * (.07 + _r(i, 101) * .1) + math.sin(t * _tau * 2 + i * 1.7) * 9;
+      drip
+        ..cubicTo(x, s.height * .05 + h, x + w * .7, s.height * .05 + h, x + w * .7, s.height * .065)
+        ..quadraticBezierTo(x + w * .85, s.height * .05, x + w, s.height * .065);
+    }
+    drip
+      ..lineTo(s.width + 5, -5)
+      ..close();
+    c.drawPath(drip.shift(const Offset(0, 6)), _fill(_a(0xFFE07FA6, .45)));
+    c.drawPath(drip, _fill(_a(0xFFFF9EC0)));
+    for (var i = 0; i < 16; i++) {
+      final o = Offset(_r(i, 102) * s.width, _r(i, 103) * s.height * .065);
+      c.save();
+      c.translate(o.dx, o.dy);
+      c.rotate(_r(i, 104) * 3);
+      c.drawLine(const Offset(-4, 0), const Offset(4, 0),
+          _stroke(_a(const [0xFFFFFFFF, 0xFFFFF08A, 0xFF9BE8D8][i % 3]), 3));
+      c.restore();
+    }
+    for (var i = 0; i < 20 + _extra(20); i++) {
+      final p = (_r(i, 105) + t * (1 + i % 2)) % 1;
+      final o = Offset(_r(i, 106) * s.width + math.sin(p * 8 + i) * 10,
+          s.height * (.14 + p * .72));
+      c.save();
+      c.translate(o.dx, o.dy);
+      c.rotate(p * _tau * 2 + i);
+      c.drawLine(const Offset(-4.5, 0), const Offset(4.5, 0),
+          _stroke(_a(tones[i % 5], math.sin(p * math.pi)), 3.4));
+      c.restore();
+    }
+    final sway = math.sin(t * _tau * 2);
+    _cone(c, Offset(s.width * .2, s.height * .8), s.width * .075,
+        const [0xFF9BDCC4, 0xFFFFF6E2], -.16 + sway * .03);
+    _cone(c, Offset(s.width * .82, s.height * .76), s.width * .08,
+        const [0xFFB79CF0, 0xFFFFC76B], .14 - sway * .03);
+    _cone(c, Offset(s.width * .52, s.height * .86), s.width * .115,
+        const [0xFF8A5A44, 0xFFFF9EC0, 0xFFFFF6E2], sway * .02);
+    // Balcão com a vitrine de sabores.
+    final top = s.height * .84;
+    c.drawRect(Rect.fromLTRB(0, top, s.width, s.height), _fill(_a(0xFFF08BB0)));
+    c.drawRect(Rect.fromLTRB(0, top, s.width, top + 9), _fill(_a(0xFFFFFFFF, .85)));
+    for (var i = 0; i < 6; i++) {
+      final x = s.width * (i + .5) / 6;
+      c.drawRect(Rect.fromLTWH(x - s.width * .07, top + 24, s.width * .14, s.height * .07),
+          _fill(_a(0xFFFFF6E8)));
+      c.drawPath(
+        Path()
+          ..moveTo(x - s.width * .06, top + 24 + s.height * .06)
+          ..quadraticBezierTo(x - s.width * .03, top + 20, x, top + 34)
+          ..quadraticBezierTo(x + s.width * .03, top + 20, x + s.width * .06, top + 24 + s.height * .06)
+          ..close(),
+        _fill(_a(tones[i % 5])),
+      );
+    }
+  }
+
+  // Laboratório: vidrarias borbulhando, tubos e fumaça colorida.
+  void _lab(Canvas c, Size s) {
+    _bg(c, s, [0xFF10252F, 0xFF17333F, 0xFF1E4350]);
+    final grid = _stroke(_a(0xFF2B5563, .55), 1);
+    for (var x = 0.0; x < s.width; x += 34) {
+      c.drawLine(Offset(x, 0), Offset(x, s.height), grid);
+    }
+    for (var y = 0.0; y < s.height; y += 34) {
+      c.drawLine(Offset(0, y), Offset(s.width, y), grid);
+    }
+    // Molécula girando no quadro.
+    final m = Offset(s.width * .7, s.height * .2);
+    final spin = t * _tau;
+    final chalk = _a(0xFFBFE3DE, .8);
+    final atoms = [
+      for (var i = 0; i < 6; i++)
+        m + Offset(math.cos(spin / 1 + i * _tau / 6), math.sin(spin + i * _tau / 6)) * s.width * .12,
+    ];
+    for (var i = 0; i < 6; i++) {
+      c.drawLine(atoms[i], atoms[(i + 1) % 6], _stroke(chalk, 3));
+      if (i.isEven) c.drawLine(atoms[i], atoms[i] + (atoms[i] - m) * .7, _stroke(chalk, 3));
+    }
+    for (var i = 0; i < 6; i++) {
+      c.drawCircle(atoms[i], 8, _fill(_a(i.isEven ? 0xFFB4F04C : 0xFFFF7FA8)));
+      if (i.isEven) c.drawCircle(atoms[i] + (atoms[i] - m) * .7, 6, _fill(_a(0xFF6FD3FF)));
+    }
+    final desk = s.height * .84;
+    // Fumaça que sobe de cada vidro.
+    void smoke(double x, double y, int hex, int k) {
+      for (var i = 0; i < 7; i++) {
+        final p = (t * 2 + i / 7) % 1;
+        c.drawCircle(
+          Offset(x + math.sin(p * 6 + k + i) * 12 * p * 2, y - p * s.height * .26),
+          6 + p * 24,
+          _fill(_a(hex, math.sin(p * math.pi) * .26)),
+        );
+      }
+    }
+
+    void liquid(Path glass, Rect box, double level, int hex, int salt) {
+      c.drawPath(glass, _fill(_a(0xFFDFF5F2, .13)));
+      c.save();
+      c.clipPath(glass);
+      final y = box.bottom - box.height * level;
+      final wave = Path()..moveTo(box.left, box.bottom);
+      for (var i = 0; i <= 12; i++) {
+        wave.lineTo(box.left + box.width * i / 12,
+            y + math.sin(i * .9 + t * _tau * 4 + salt) * 2.6);
+      }
+      wave
+        ..lineTo(box.right, box.bottom)
+        ..close();
+      c.drawPath(wave, _fill(_a(hex, .9)));
+      for (var i = 0; i < 9 + _extra(6); i++) {
+        final p = (_r(i, salt) + t * (3 + i % 3)) % 1;
+        c.drawCircle(
+          Offset(box.left + box.width * (.15 + _r(i, salt + 1) * .7),
+              box.bottom - p * box.height * level),
+          2 + _r(i, salt + 2) * 4,
+          _fill(_a(0xFFFFFFFF, .5 * (1 - p * .5))),
+        );
+      }
+      c.restore();
+      c.drawPath(glass, _stroke(_a(0xFFDFF5F2, .75), 3));
+    }
+
+    // Erlenmeyer, balão e béquer em cima da bancada.
+    final ex = s.width * .24, eh = s.height * .23, ew = s.width * .17;
+    smoke(ex, desk - eh, 0xFFB4F04C, 1);
+    _glow(c, Offset(ex, desk - eh * .3), ew * 1.8, _a(0xFFB4F04C, .28));
+    liquid(
+      Path()
+        ..moveTo(ex - ew * .24, desk - eh)
+        ..lineTo(ex - ew * .24, desk - eh * .62)
+        ..lineTo(ex - ew, desk - 10)
+        ..quadraticBezierTo(ex - ew, desk, ex - ew * .85, desk)
+        ..lineTo(ex + ew * .85, desk)
+        ..quadraticBezierTo(ex + ew, desk, ex + ew, desk - 10)
+        ..lineTo(ex + ew * .24, desk - eh * .62)
+        ..lineTo(ex + ew * .24, desk - eh)
+        ..close(),
+      Rect.fromLTRB(ex - ew, desk - eh, ex + ew, desk),
+      .46,
+      0xFF9BDB37,
+      110,
+    );
+    final br = s.width * .13, bo = Offset(s.width * .62, desk - br - s.height * .07);
+    smoke(bo.dx, bo.dy - br * 2, 0xFFFF7FA8, 2);
+    final flame = 13 + math.sin(t * _tau * 14) * 3;
+    c.drawOval(Rect.fromCenter(center: Offset(bo.dx, desk - 20), width: 15, height: flame * 2.4),
+        _fill(_a(0xFFFFA24C, .9)));
+    c.drawOval(Rect.fromCenter(center: Offset(bo.dx, desk - 15), width: 8, height: flame * 1.3),
+        _fill(_a(0xFF6FD3FF)));
+    for (final d in [-1.0, 1.0]) {
+      c.drawLine(Offset(bo.dx + d * br * .55, bo.dy + br * .9), Offset(bo.dx + d * br * .95, desk),
+          _stroke(_a(0xFF7F98A0), 4));
+    }
+    liquid(
+      Path()
+        ..addArc(Rect.fromCircle(center: bo, radius: br), -1.3, _tau - .54)
+        ..lineTo(bo.dx - br * .27, bo.dy - br * 1.9)
+        ..lineTo(bo.dx + br * .27, bo.dy - br * 1.9)
+        ..close(),
+      Rect.fromLTRB(bo.dx - br, bo.dy - br * 1.9, bo.dx + br, bo.dy + br),
+      .4,
+      0xFFFF7FA8,
+      120,
+    );
+    final kx = s.width * .88, kw = s.width * .1, kh = s.height * .12;
+    liquid(
+      Path()..addRRect(RRect.fromRectAndRadius(
+          Rect.fromLTRB(kx - kw, desk - kh, kx + kw, desk), const Radius.circular(8))),
+      Rect.fromLTRB(kx - kw, desk - kh, kx + kw, desk),
+      .6,
+      0xFF56B9EE,
+      130,
+    );
+    // Tubos de ensaio na prateleira.
+    final shelf = s.height * .47;
+    c.drawRect(Rect.fromLTWH(0, shelf, s.width * .54, 8), _fill(_a(0xFF3F6B79)));
+    for (var i = 0; i < 5; i++) {
+      final x = s.width * (.06 + i * .1);
+      final box = Rect.fromLTWH(x, shelf - s.height * .09, s.width * .06, s.height * .115);
+      liquid(
+        Path()..addRRect(RRect.fromRectAndCorners(box,
+            bottomLeft: Radius.circular(box.width / 2), bottomRight: Radius.circular(box.width / 2))),
+        box,
+        .35 + _r(i, 140) * .4,
+        const [0xFFFFC76B, 0xFF56B9EE, 0xFFB79CF0, 0xFF9BDB37, 0xFFFF7FA8][i],
+        141 + i * 3,
+      );
+    }
+    c.drawRect(Rect.fromLTRB(0, desk, s.width, desk + 12), _fill(_a(0xFF7F98A0)));
+    c.drawRect(Rect.fromLTRB(0, desk + 12, s.width, s.height), _fill(_a(0xFF284E5B)));
+  }
+
+  static const _bows = [
+    0xFFFF7A85, 0xFFFFB05C, 0xFFFFE07A, 0xFF8FDE9A, 0xFF7CC4F5, 0xFFB79CF0, //
+  ];
+
+  // Arco-íris: castelo nas nuvens, arco cintilando e estrelinhas.
+  void _rainbow(Canvas c, Size s) {
+    _bg(c, s, [0xFFBFD6FF, 0xFFDCE3FF, 0xFFFFE6F3]);
+    final o = Offset(s.width * .46, s.height * .66);
+    final band = s.width * .045;
+    for (var i = 0; i < 6; i++) {
+      c.drawArc(
+        Rect.fromCircle(center: o, radius: s.width * .74 - i * band),
+        math.pi,
+        math.pi,
+        false,
+        _stroke(_a(_bows[i], .9), band + 1)..strokeCap = StrokeCap.butt,
+      );
+    }
+    // Brilho que corre pelo arco.
+    final v = math.pi * (1 + (t * 2) % 1);
+    final shine = o + Offset(math.cos(v), math.sin(v)) * (s.width * .74 - band * 2.5);
+    _glow(c, shine, s.width * .22, _a(0xFFFFFFFF, .75));
+    void sparkle(Offset p, double r, double alpha) {
+      final path = Path();
+      for (var i = 0; i < 8; i++) {
+        final a = i * _tau / 8, k = i.isEven ? r : r * .32;
+        final q = p + Offset(math.cos(a), math.sin(a)) * k;
+        i == 0 ? path.moveTo(q.dx, q.dy) : path.lineTo(q.dx, q.dy);
+      }
+      c.drawPath(path..close(), _fill(_a(0xFFFFFFFF, alpha)));
+    }
+
+    for (var i = 0; i < 16 + _extra(14); i++) {
+      final tw = .5 + .5 * math.sin(t * _tau * (2 + i % 3) + i * 2.1);
+      sparkle(Offset(_r(i, 150) * s.width, _r(i, 151) * s.height * .62),
+          4 + _r(i, 152) * 7, tw);
+    }
+    for (var i = 0; i < 3; i++) {
+      final p = (t + i / 3 + .1) % 1;
+      _cloud(c, Offset(p * (s.width + 220) - 110, s.height * (.1 + i * .11)),
+          .7 - i * .12, _a(0xFFFFFFFF, .92));
+    }
+    // Castelo flutuando de leve numa nuvem.
+    final k = Offset(s.width * .5, s.height * .65 + math.sin(t * _tau * 2) * 6);
+    final u = s.width / 100;
+    void tower(double x, double w, double h, int wall, int roof) {
+      final r = Rect.fromLTWH(k.dx + x * u - w * u / 2, k.dy - h * u, w * u, h * u);
+      c.drawRect(r, _fill(_a(wall)));
+      c.drawPath(
+        Path()
+          ..moveTo(r.left - u * 1.6, r.top)
+          ..lineTo(r.center.dx, r.top - w * u * 1.35)
+          ..lineTo(r.right + u * 1.6, r.top)
+          ..close(),
+        _fill(_a(roof)),
+      );
+      c.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset(r.center.dx, r.top + w * u * .75), width: w * u * .3, height: w * u * .5),
+            Radius.circular(w * u * .15)),
+        _fill(_a(0xFF8D7BD6)),
+      );
+      final top = Offset(r.center.dx, r.top - w * u * 1.35);
+      final wave = math.sin(t * _tau * 6 + x) * 2.5;
+      c.drawLine(top, top.translate(0, -u * 5), _stroke(_a(0xFF8D7BD6), 1.8));
+      c.drawPath(
+        Path()
+          ..moveTo(top.dx, top.dy - u * 5)
+          ..lineTo(top.dx + u * 5, top.dy - u * 3.8 + wave)
+          ..lineTo(top.dx, top.dy - u * 2.4)
+          ..close(),
+        _fill(_a(0xFFFF8FB5)),
+      );
+    }
+
+    tower(-13, 8, 26, 0xFFF1ECFF, 0xFFFF9EC0);
+    tower(13, 8, 26, 0xFFF1ECFF, 0xFFFF9EC0);
+    tower(0, 11, 34, 0xFFFFFFFF, 0xFFB79CF0);
+    c.drawRect(Rect.fromLTRB(k.dx - 19 * u, k.dy - 14 * u, k.dx + 19 * u, k.dy), _fill(_a(0xFFE4DCFB)));
+    for (var i = 0; i < 6; i++) {
+      c.drawRect(Rect.fromLTWH(k.dx + (-19 + i * 7) * u, k.dy - 17 * u, 3.6 * u, 3.6 * u),
+          _fill(_a(0xFFE4DCFB)));
+    }
+    c.drawRRect(
+      RRect.fromRectAndCorners(Rect.fromCenter(center: k.translate(0, -4.5 * u), width: 9 * u, height: 11 * u),
+          topLeft: Radius.circular(4.5 * u), topRight: Radius.circular(4.5 * u)),
+      _fill(_a(0xFF8D7BD6)),
+    );
+    _cloud(c, k.translate(-14 * u, 5 * u), .82, _a(0xFFFFFFFF));
+    _cloud(c, k.translate(15 * u, 6 * u), .82, _a(0xFFFFFFFF));
+    _cloud(c, k.translate(0, 9 * u), 1, _a(0xFFFFFFFF));
+    // Mar de nuvens.
+    for (var row = 0; row < 3; row++) {
+      final drift = math.sin(t * _tau + row * 2) * 14;
+      for (var i = -1; i < 6; i++) {
+        final x = i * s.width * .24 + row * 37 + drift;
+        c.drawCircle(Offset(x, s.height * (.9 + row * .05)), s.width * (.15 + _r(i + 9, 153 + row) * .05),
+            _fill(_a(const [0xFFE6DCFF, 0xFFF5E6FA, 0xFFFFFFFF][row])));
+      }
+      c.drawRect(Rect.fromLTRB(0, s.height * (.94 + row * .05), s.width, s.height),
+          _fill(_a(const [0xFFE6DCFF, 0xFFF5E6FA, 0xFFFFFFFF][row])));
+    }
+  }
+
+  // Cinema: telão, feixe do projetor, cortinas, plateia e pipoca.
+  void _cinema(Canvas c, Size s) {
+    _bg(c, s, [0xFF0E0C13, 0xFF1A1620, 0xFF120F17]);
+    final screen = Rect.fromLTWH(s.width * .13, s.height * .13, s.width * .74, s.height * .27);
+    final flick = math.sin(t * _tau * 18) * .04 + math.sin(t * _tau * 7) * .03;
+    _glow(c, screen.center, s.width * .9, _a(0xFFBFD4FF, .22 + flick));
+    // Feixe de luz com poeirinha.
+    final lens = Offset(s.width * .5, s.height * .93);
+    c.drawPath(
+      Path()
+        ..moveTo(lens.dx, lens.dy)
+        ..lineTo(screen.left, screen.bottom)
+        ..lineTo(screen.right, screen.bottom)
+        ..close(),
+      _fill(_a(0xFFDDE6FF, .07 + flick * .4)),
+    );
+    c.drawRect(screen.inflate(7), _fill(_a(0xFF000000)));
+    c.drawRect(screen, _fill(_a(0xFFE9E3D0)));
+    c.save();
+    c.clipRect(screen);
+    // Em cartaz: um foguete dando a volta na lua.
+    final moon = screen.center.translate(-screen.width * .12, 4);
+    c.drawRect(screen, _fill(_a(0xFF25304F)));
+    for (var i = 0; i < 26; i++) {
+      c.drawCircle(
+        Offset(screen.left + _r(i, 160) * screen.width, screen.top + _r(i, 161) * screen.height),
+        1 + _r(i, 162),
+        _fill(_a(0xFFFFFFFF, .4 + .5 * (.5 + .5 * math.sin(t * _tau * 4 + i)))),
+      );
+    }
+    final mr = screen.height * .3;
+    final fly = t * _tau * 2;
+    void rocket() {
+      final q = moon + Offset(math.cos(fly) * mr * 1.9, math.sin(fly) * mr * .75);
+      c.save();
+      c.translate(q.dx, q.dy);
+      c.rotate(math.atan2(math.cos(fly) * .75, -math.sin(fly) * 1.9));
+      c.drawPath(
+        Path()
+          ..moveTo(-13, -4)
+          ..lineTo(-24 - math.sin(t * _tau * 30) * 4, 0)
+          ..lineTo(-13, 4)
+          ..close(),
+        _fill(_a(0xFFFFA24C)),
+      );
+      c.drawOval(Rect.fromCenter(center: Offset.zero, width: 30, height: 12), _fill(_a(0xFFF8F2E9)));
+      c.drawCircle(const Offset(5, 0), 3, _fill(_a(0xFF56B9EE)));
+      c.restore();
+    }
+
+    if (math.sin(fly) < 0) rocket();
+    c.drawCircle(moon, mr, _fill(_a(0xFFF1E3B4)));
+    for (final (x, y, k) in [(-.35, -.25, .2), (.3, .1, .26), (-.1, .45, .15)]) {
+      c.drawCircle(moon.translate(x * mr, y * mr), k * mr, _fill(_a(0xFFD9C78F)));
+    }
+    if (math.sin(fly) >= 0) rocket();
+    c.drawRect(screen, _fill(_a(0xFFFFFFFF, .04 + flick)));
+    c.restore();
+    // Cortinas e lambrequim.
+    for (final side in [0, 1]) {
+      for (var i = 0; i < 4; i++) {
+        final w = s.width * .035;
+        final x = side == 0 ? i * w - 4 : s.width - (i + 1) * w + 4;
+        final sway = math.sin(t * _tau * 2 + i) * 2;
+        c.drawPath(
+          Path()
+            ..moveTo(x, 0)
+            ..lineTo(x + w + 1, 0)
+            ..quadraticBezierTo(x + w + 1 + sway, s.height * .3, x + w + 1, s.height * .56)
+            ..lineTo(x, s.height * .56)
+            ..close(),
+          _fill(_a(i.isEven ? 0xFFA3242C : 0xFF7E1820)),
+        );
+      }
+    }
+    for (var i = 0; i < 7; i++) {
+      final w = s.width / 7;
+      c.drawOval(Rect.fromLTWH(i * w - 2, -s.height * .07, w + 4, s.height * .14),
+          _fill(_a(i.isEven ? 0xFFB92C35 : 0xFF9A2029)));
+      c.drawArc(Rect.fromLTWH(i * w - 2, -s.height * .07, w + 4, s.height * .14), .3, math.pi - .6,
+          false, _stroke(_a(0xFFF2C14E), 3));
+    }
+    // Luzinhas correndo em volta da tela.
+    for (var i = 0; i < 24; i++) {
+      final k = i / 24;
+      final x = screen.left - 4 + k * (screen.width + 8);
+      final on = (i + (t * 48).floor()) % 3 == 0;
+      c.drawCircle(Offset(x, screen.bottom + 15), 2.8, _fill(_a(0xFFF2C14E, on ? 1 : .3)));
+    }
+    for (var i = 0; i < 12; i++) {
+      final p = (_r(i, 163) + t) % 1;
+      final y = lens.dy - (lens.dy - screen.bottom) * p;
+      c.drawCircle(
+        Offset(lens.dx + (_r(i, 164) - .5) * screen.width * p, y),
+        1.2,
+        _fill(_a(0xFFFFFFFF, .5 * math.sin(p * math.pi))),
+      );
+    }
+    // Pipocas pulando com a escrita.
+    for (var i = 0; i < 6 + _extra(10); i++) {
+      final p = (t * 3 + _r(i, 165)) % 1;
+      final o = Offset(
+        s.width * (.2 + _r(i, 166) * .6) + (p - .5) * 40 * (_r(i, 167) - .5),
+        s.height * .86 - math.sin(p * math.pi) * s.height * (.08 + _r(i, 168) * .16),
+      );
+      for (final (x, y) in [(-3.5, 0.0), (3.5, -1.0), (0.0, -4.0), (0.0, 3.0)]) {
+        c.drawCircle(o.translate(x, y), 4.2, _fill(_a(0xFFFFF3D0)));
+      }
+      c.drawCircle(o, 2, _fill(_a(0xFFE9B95F)));
+    }
+    // Poltronas.
+    for (var row = 0; row < 3; row++) {
+      final n = 5 + (row.isOdd ? 1 : 0);
+      final w = s.width / 5, y = s.height * (.76 + row * .085);
+      for (var i = 0; i < n; i++) {
+        final x = (i - (row.isOdd ? .5 : 0)) * w;
+        c.drawRRect(
+          RRect.fromRectAndCorners(Rect.fromLTWH(x + 4, y, w - 8, s.height * .12),
+              topLeft: const Radius.circular(18), topRight: const Radius.circular(18)),
+          _fill(_a(const [0xFF4E1A22, 0xFF64202A, 0xFF7E2631][row])),
+        );
+        c.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromLTWH(x + 13, y + 9, w - 26, s.height * .04), const Radius.circular(9)),
+          _fill(_a(const [0xFF60222C, 0xFF7A2A36, 0xFF97313D][row])),
+        );
+      }
+    }
+  }
+
+  // Fazenda: celeiro, moinho girando, cerca e ovelhas pastando.
+  void _farm(Canvas c, Size s) {
+    _bg(c, s, [0xFF9FD8EE, 0xFFD5EEF0, 0xFFFFF3CF]);
+    final sun = Offset(s.width * .2, s.height * .16);
+    _glow(c, sun, s.width * .34, _a(0xFFFFE27A, .7));
+    c.drawCircle(sun, s.width * .075, _fill(_a(0xFFFFD84F)));
+    for (var i = 0; i < 3; i++) {
+      final p = (t + i / 3 + .2) % 1;
+      _cloud(c, Offset(p * (s.width + 220) - 110, s.height * (.09 + i * .09)),
+          .7 - i * .13, _a(0xFFFFFFFF, .9));
+    }
+    c.drawPath(_wave(s, s.height * .56, 16, .8, .6), _fill(_a(0xFFB5D98A)));
+    // Moinho.
+    final hub = Offset(s.width * .24, s.height * .42);
+    c.drawPath(
+      Path()
+        ..moveTo(hub.dx - 15, hub.dy)
+        ..lineTo(hub.dx + 15, hub.dy)
+        ..lineTo(hub.dx + 27, s.height * .62)
+        ..lineTo(hub.dx - 27, s.height * .62)
+        ..close(),
+      _fill(_a(0xFFFBF1DF)),
+    );
+    c.drawPath(
+      Path()
+        ..moveTo(hub.dx - 19, hub.dy)
+        ..quadraticBezierTo(hub.dx, hub.dy - 34, hub.dx + 19, hub.dy)
+        ..close(),
+      _fill(_a(0xFFB5524A)),
+    );
+    c.save();
+    c.translate(hub.dx, hub.dy);
+    c.rotate(t * _tau * 2);
+    for (var i = 0; i < 4; i++) {
+      c.save();
+      c.rotate(i * math.pi / 2);
+      final len = s.height * .115;
+      c.drawRect(Rect.fromLTWH(2, 9, 15, len - 9), _fill(_a(0xFFFFFFFF, .92)));
+      final slat = _stroke(_a(0xFF9C6B4A), 1.4);
+      for (var k = 1; k < 5; k++) {
+        c.drawLine(Offset(2, 9 + k * (len - 9) / 5), Offset(17, 9 + k * (len - 9) / 5), slat);
+      }
+      c.drawLine(Offset.zero, Offset(0, len), _stroke(_a(0xFF7A4E34), 4));
+      c.restore();
+    }
+    c.drawCircle(Offset.zero, 6, _fill(_a(0xFF7A4E34)));
+    c.restore();
+    // Celeiro.
+    final b = Rect.fromLTWH(s.width * .52, s.height * .46, s.width * .38, s.height * .17);
+    c.drawPath(
+      Path()
+        ..moveTo(b.left, b.bottom)
+        ..lineTo(b.left, b.top)
+        ..lineTo(b.left + b.width * .2, b.top - b.height * .42)
+        ..lineTo(b.center.dx, b.top - b.height * .66)
+        ..lineTo(b.right - b.width * .2, b.top - b.height * .42)
+        ..lineTo(b.right, b.top)
+        ..lineTo(b.right, b.bottom)
+        ..close(),
+      _fill(_a(0xFFC4433A)),
+    );
+    c.drawPath(
+      Path()
+        ..moveTo(b.left - 8, b.top + 5)
+        ..lineTo(b.left + b.width * .2, b.top - b.height * .42)
+        ..lineTo(b.center.dx, b.top - b.height * .68)
+        ..lineTo(b.right - b.width * .2, b.top - b.height * .42)
+        ..lineTo(b.right + 8, b.top + 5),
+      _stroke(_a(0xFF6E3B34), 9),
+    );
+    final door = Rect.fromLTWH(b.center.dx - b.width * .19, b.bottom - b.height * .62, b.width * .38, b.height * .62);
+    final trim = _stroke(_a(0xFFFFF6E8), 3.4);
+    c.drawRect(door, _fill(_a(0xFFA8342C)));
+    c.drawRect(door, trim);
+    c.drawLine(door.topLeft, door.bottomRight, trim);
+    c.drawLine(door.topRight, door.bottomLeft, trim);
+    c.drawCircle(Offset(b.center.dx, b.top - b.height * .22), b.height * .13, _fill(_a(0xFFFFF6E8)));
+    c.drawCircle(Offset(b.center.dx, b.top - b.height * .22), b.height * .09, _fill(_a(0xFF6E3B34)));
+    c.drawPath(_wave(s, s.height * .64, 12, 1, 2.4), _fill(_a(0xFF97C66B)));
+    // Ovelhas: comem e levantam a cabeça.
+    void sheep(Offset o, double k, double phase, int dir) {
+      final nod = math.max(0.0, math.sin(t * _tau * 2 + phase)) * 13 * k;
+      c.save();
+      c.translate(o.dx, o.dy);
+      c.scale(dir * k, k);
+      final leg = _stroke(_a(0xFF4A3B3B), 5);
+      for (final x in [-13.0, -5.0, 8.0, 15.0]) {
+        c.drawLine(Offset(x, -12), Offset(x, 0), leg);
+      }
+      final wool = _fill(_a(0xFFFFFDF6));
+      for (final (x, y, r) in [(-15.0, -22.0, 12.0), (-4.0, -29.0, 13.0), (9.0, -28.0, 13.0), (17.0, -19.0, 11.0), (0.0, -17.0, 14.0)]) {
+        c.drawCircle(Offset(x, y), r, wool);
+      }
+      final h = Offset(28, -27 + nod / k);
+      c.drawOval(Rect.fromCenter(center: h, width: 17, height: 14), _fill(_a(0xFF4A3B3B)));
+      c.drawCircle(h.translate(-5, -7), 6.5, wool);
+      c.drawCircle(h.translate(4, -2), 1.6, _fill(_a(0xFFFFFFFF)));
+      c.restore();
+    }
+
+    sheep(Offset(s.width * .3, s.height * .73), .85, 0, 1);
+    sheep(Offset(s.width * .74, s.height * .75), 1, 2.4, -1);
+    c.drawPath(_wave(s, s.height * .79, 10, 1.3, 4), _fill(_a(0xFF7CB257)));
+    sheep(Offset(s.width * .5, s.height * .88), 1.35, 4.2, 1);
+    // Cerca e capim.
+    final fence = _fill(_a(0xFFFBF1DF));
+    final y = s.height * .915;
+    for (final d in [12.0, 32.0]) {
+      c.drawRect(Rect.fromLTWH(0, y + d, s.width, 7), fence);
+    }
+    for (var x = 8.0; x < s.width; x += 40) {
+      c.drawPath(
+        Path()
+          ..moveTo(x, y + 56)
+          ..lineTo(x, y + 6)
+          ..lineTo(x + 7, y - 4)
+          ..lineTo(x + 14, y + 6)
+          ..lineTo(x + 14, y + 56)
+          ..close(),
+        fence,
+      );
+    }
+    for (var i = 0; i < (s.width / 9).round(); i++) {
+      final x = i * 9.0;
+      c.drawLine(
+        Offset(x, s.height + 4),
+        Offset(x + math.sin(t * _tau * 2 + i * .5) * 5, s.height - 12 - _r(i, 200) * 20),
+        _stroke(_a(i.isEven ? 0xFF5F9A40 : 0xFF6FAE4C), 4),
+      );
+    }
+  }
+
+  // Abissal: águas-vivas, peixes-lanterna e corais que brilham no escuro.
+  void _abyss(Canvas c, Size s) {
+    _bg(c, s, [0xFF0B2A47, 0xFF071A30, 0xFF030B17]);
+    for (var i = 0; i < 4; i++) {
+      final x = s.width * (.1 + i * .27) + math.sin(t * _tau + i) * 14;
+      c.drawPath(
+        Path()
+          ..moveTo(x, -10)
+          ..lineTo(x + 46, -10)
+          ..lineTo(x + 6, s.height * .5)
+          ..lineTo(x - 66, s.height * .5)
+          ..close(),
+        _fill(_a(0xFF4FA3C9, .05 + .025 * math.sin(t * _tau * 2 + i))),
+      );
+    }
+    const lights = [0xFF5CF2E3, 0xFFB58CFF, 0xFFFF7FC0, 0xFF6FC0FF];
+    void jelly(Offset o, double r, int hex, double phase) {
+      final pulse = math.sin(t * _tau * 5 + phase);
+      final w = r * (1 + pulse * .09), h = r * (1 - pulse * .12);
+      _glow(c, o, r * 2.7, _a(hex, .3));
+      for (var i = 0; i < 6; i++) {
+        final x = o.dx + (i - 2.5) * w * .33;
+        final path = Path()..moveTo(x, o.dy);
+        for (var k = 1; k <= 8; k++) {
+          path.lineTo(
+            x + math.sin(t * _tau * 4 + phase + k * .8 + i) * 2.2 * k * r / 30,
+            o.dy + k * r * (i.isEven ? .33 : .25),
+          );
+        }
+        c.drawPath(path, _stroke(_a(hex, .55), i.isEven ? 2.6 : 1.6));
+      }
+      final bell = Path()
+        ..moveTo(o.dx - w, o.dy)
+        ..cubicTo(o.dx - w, o.dy - h * 1.5, o.dx + w, o.dy - h * 1.5, o.dx + w, o.dy);
+      for (var i = 0; i < 5; i++) {
+        final x = o.dx + w - (i + 1) * w * .4;
+        bell.quadraticBezierTo(x + w * .2, o.dy + h * .28, x, o.dy);
+      }
+      c.drawPath(bell..close(), _fill(_a(hex, .5)));
+      c.drawOval(
+          Rect.fromCenter(center: o.translate(-w * .28, -h * .66), width: w * .6, height: h * .34),
+          _fill(_a(0xFFFFFFFF, .4)));
+      c.drawPath(bell, _stroke(_a(hex, .95), 2));
+    }
+
+    for (final (x, y, r, hex, ph) in [
+      (.72, .2, 34.0, 0xFFB58CFF, 0.0),
+      (.24, .33, 24.0, 0xFFFF7FC0, 1.6),
+      (.8, .52, 18.0, 0xFF5CF2E3, 3.0),
+      (.42, .13, 14.0, 0xFF6FC0FF, 4.2),
+    ]) {
+      jelly(
+        Offset(s.width * x + math.sin(t * _tau + ph) * 12,
+            s.height * y + math.sin(t * _tau * 2 + ph) * 16),
+        r,
+        hex,
+        ph,
+      );
+    }
+    // Peixe-lanterna que cruza o fundo.
+    final p = (t + .28) % 1;
+    final f = Offset(p * (s.width + 240) - 120, s.height * .67 + math.sin(t * _tau * 2) * 14);
+    final lure = f.translate(56, -20 + math.sin(t * _tau * 6) * 4);
+    _glow(c, lure, 88, _a(0xFFFFF0A0, .5));
+    c.drawPath(
+      Path()
+        ..moveTo(f.dx + 6, f.dy - 24)
+        ..quadraticBezierTo(f.dx + 30, f.dy - 62, lure.dx, lure.dy),
+      _stroke(_a(0xFF2F5876), 3),
+    );
+    c.drawCircle(lure, 6.5, _fill(_a(0xFFFFF6C4)));
+    final skin = _a(0xFF1D3F5B);
+    final tail = math.sin(t * _tau * 14) * 7;
+    c.drawPath(
+      Path()
+        ..moveTo(f.dx - 28, f.dy)
+        ..lineTo(f.dx - 58, f.dy - 19 + tail)
+        ..lineTo(f.dx - 49, f.dy + tail)
+        ..lineTo(f.dx - 58, f.dy + 19 + tail)
+        ..close(),
+      _fill(skin),
+    );
+    c.drawOval(Rect.fromCenter(center: f, width: 78, height: 54), _fill(skin));
+    c.drawPath(
+      Path()
+        ..moveTo(f.dx + 40, f.dy - 2)
+        ..quadraticBezierTo(f.dx + 14, f.dy + 25, f.dx + 6, f.dy + 6)
+        ..close(),
+      _fill(_a(0xFF0A1626)),
+    );
+    for (var i = 0; i < 4; i++) {
+      final x = f.dx + 12 + i * 7;
+      c.drawPath(
+        Path()
+          ..moveTo(x, f.dy + 4.5 - i * 1.6)
+          ..lineTo(x + 5, f.dy + 4 - i * 1.6)
+          ..lineTo(x + 2.5, f.dy + 11 - i * 1.2)
+          ..close(),
+        _fill(_a(0xFFE6F6FF)),
+      );
+    }
+    c.drawCircle(f.translate(16, -9), 6.5, _fill(_a(0xFFE6F6FF)));
+    c.drawCircle(f.translate(18, -9), 3, _fill(_a(0xFF071728)));
+    // Corais luminosos no chão.
+    c.drawPath(_wave(s, s.height * .87, 13, 1.1, 2), _fill(_a(0xFF0A2036)));
+    void coral(Offset o, double len, double v, int depth, int hex) {
+      final end = o + Offset(math.cos(v), math.sin(v)) * len;
+      c.drawLine(o, end, _stroke(_a(hex, .8), depth * 2.2));
+      if (depth == 1) {
+        final on = .5 + .5 * math.sin(t * _tau * 3 + o.dx);
+        _glow(c, end, 13, _a(hex, .6 * on));
+        c.drawCircle(end, 2.6, _fill(_a(0xFFFFFFFF, .4 + .6 * on)));
+        return;
+      }
+      final sway = math.sin(t * _tau * 2 + o.dx) * .04;
+      coral(end, len * .74, v - .48 + sway, depth - 1, hex);
+      coral(end, len * .74, v + .44 + sway, depth - 1, hex);
+    }
+
+    for (var i = 0; i < 5; i++) {
+      coral(Offset(s.width * (.07 + i * .22), s.height * (.92 + (i % 2) * .04)),
+          s.height * (.035 + _r(i, 210) * .02), -math.pi / 2, 4, lights[i % 4]);
+    }
+    c.drawPath(_wave(s, s.height * .95, 9, 1.5, 4), _fill(_a(0xFF040E1B)));
+    for (var i = 0; i < 34 + _extra(24); i++) {
+      final k = (_r(i, 211) + t * (1 + i % 2)) % 1;
+      c.drawCircle(
+        Offset(_r(i, 212) * s.width + math.sin(k * 9 + i) * 8, s.height * (1 - k)),
+        .8 + _r(i, 213) * 1.6,
+        _fill(_a(lights[i % 4], .75 * math.sin(k * math.pi))),
+      );
+    }
+  }
+
+  // Acampamento: barraca acesa, fogueira, lago e estrelas cadentes.
+  void _camp(Canvas c, Size s) {
+    _bg(c, s, [0xFF171A33, 0xFF2D3057, 0xFF5B4568]);
+    _stars(c, s, 90, .55, _a(0xFFFFF6DC));
+    final moon = Offset(s.width * .78, s.height * .13);
+    _glow(c, moon, s.width * .24, _a(0xFFFFF0C4, .4));
+    c.drawCircle(moon, s.width * .06, _fill(_a(0xFFFFF3D2)));
+    c.drawCircle(moon.translate(-s.width * .017, -s.width * .012), s.width * .013, _fill(_a(0xFFE9D9AC)));
+    c.drawCircle(moon.translate(s.width * .02, s.width * .02), s.width * .01, _fill(_a(0xFFE9D9AC)));
+    // Uma estrela cadente por volta.
+    final fall = ((t - .3) / .12).clamp(0.0, 1.0);
+    if (fall > 0 && fall < 1) {
+      final o = Offset(s.width * (.1 + fall * .5), s.height * (.08 + fall * .16));
+      c.drawLine(o, o.translate(-52, -29), _stroke(_a(0xFFFFFFFF, .8 * math.sin(fall * math.pi)), 2.4));
+    }
+    for (var layer = 0; layer < 2; layer++) {
+      final base = s.height * (.58 + layer * .04);
+      final p = Path()..moveTo(-10, base + 60);
+      for (var i = 0; i <= 8; i++) {
+        p.lineTo(s.width * i / 8 + (layer * 17), base - (i.isEven ? .03 : .12 + _r(i, 220 + layer) * .06) * s.height);
+      }
+      p
+        ..lineTo(s.width + 20, base + 60)
+        ..close();
+      c.drawPath(p, _fill(_a(layer == 0 ? 0xFF474268 : 0xFF38365A)));
+    }
+    // Lago com o reflexo da lua.
+    c.drawRect(Rect.fromLTRB(0, s.height * .6, s.width, s.height * .74), _fill(_a(0xFF3E4A78)));
+    for (var i = 0; i < 8; i++) {
+      final w = s.width * (.05 + _r(i, 222) * .08) * (1 + .3 * math.sin(t * _tau * 3 + i));
+      c.drawLine(
+        Offset(moon.dx - w, s.height * (.615 + i * .014)),
+        Offset(moon.dx + w, s.height * (.615 + i * .014)),
+        _stroke(_a(0xFFFFF0C4, .45), 2.6),
+      );
+    }
+    _pines(c, s, s.height * .665, 24, 2, _a(0xFF23233D));
+    c.drawPath(_wave(s, s.height * .72, 9, 1, 1), _fill(_a(0xFF2B3A3C)));
+    final flick = .5 + .3 * math.sin(t * _tau * 13) + .2 * math.sin(t * _tau * 21 + 1);
+    final fire = Offset(s.width * .7, s.height * .87);
+    _glow(c, fire, s.width * (.5 + .04 * flick), _a(0xFFFF9A3D, .42));
+    // Barraca com luz dentro.
+    final top = Offset(s.width * .29, s.height * .6);
+    final by = s.height * .84;
+    _glow(c, Offset(top.dx, by - 34), s.width * .32, _a(0xFFFFC56B, .3));
+    c.drawPath(
+      Path()
+        ..moveTo(top.dx, top.dy)
+        ..lineTo(s.width * .55, by - 14)
+        ..lineTo(s.width * .43, by)
+        ..close(),
+      _fill(_a(0xFFC25A2E)),
+    );
+    c.drawPath(
+      Path()
+        ..moveTo(top.dx, top.dy)
+        ..lineTo(s.width * .43, by)
+        ..lineTo(s.width * .06, by)
+        ..close(),
+      _fill(_a(0xFFF08A3E)),
+    );
+    c.drawPath(
+      Path()
+        ..moveTo(top.dx - 2, top.dy + (by - top.dy) * .24)
+        ..lineTo(s.width * .325, by)
+        ..lineTo(s.width * .175, by)
+        ..close(),
+      _fill(_a(0xFFFFE2A0)),
+    );
+    c.drawPath(
+      Path()
+        ..moveTo(top.dx - 2, top.dy + (by - top.dy) * .24)
+        ..lineTo(s.width * .175, by)
+        ..lineTo(s.width * .13, by)
+        ..close(),
+      _fill(_a(0xFFD8702F)),
+    );
+    // Bandeirolas de lampadinhas entre a barraca e o pinheiro.
+    final line = Path()
+      ..moveTo(top.dx, top.dy)
+      ..quadraticBezierTo(s.width * .62, s.height * .66, s.width + 5, s.height * .53);
+    c.drawPath(line, _stroke(_a(0xFF171A33), 2));
+    for (final m in line.computeMetrics()) {
+      for (var i = 1; i < 9; i++) {
+        final o = m.getTangentForOffset(m.length * i / 9)!.position.translate(0, 6);
+        final on = .55 + .45 * math.sin(t * _tau * 4 + i * 1.4);
+        _glow(c, o, 17, _a(0xFFFFD98A, .5 * on));
+        c.drawCircle(o, 4, _fill(_a(0xFFFFE9B4, .5 + .5 * on)));
+      }
+    }
+    c.drawPath(_wave(s, s.height * .92, 7, 1.4, 3), _fill(_a(0xFF1C2829)));
+    // Fogueira.
+    for (final v in [-.35, .35]) {
+      c.save();
+      c.translate(fire.dx, fire.dy + 9);
+      c.rotate(v);
+      c.drawRRect(
+          RRect.fromRectAndRadius(const Rect.fromLTWH(-34, -5, 68, 11), const Radius.circular(5)),
+          _fill(_a(0xFF6E4630)));
+      c.restore();
+    }
+    for (final (k, hex) in [(1.0, 0xFFFF6B2C), (.7, 0xFFFFA23A), (.42, 0xFFFFE27A)]) {
+      final h = 82 * k * (.86 + .22 * flick), w = 26 * k;
+      final lean = math.sin(t * _tau * 7 + k * 3) * 7 * k;
+      c.drawPath(
+        Path()
+          ..moveTo(fire.dx - w, fire.dy)
+          ..cubicTo(fire.dx - w * 1.2, fire.dy - h * .5, fire.dx - w * .1 + lean, fire.dy - h * .5, fire.dx + lean, fire.dy - h)
+          ..cubicTo(fire.dx + w * .4 + lean, fire.dy - h * .55, fire.dx + w * 1.3, fire.dy - h * .4, fire.dx + w, fire.dy)
+          ..quadraticBezierTo(fire.dx, fire.dy + 12 * k, fire.dx - w, fire.dy),
+        _fill(_a(hex)),
+      );
+    }
+    for (var i = 0; i < 16 + _extra(22); i++) {
+      final p = (_r(i, 223) + t * (4 + i % 3)) % 1;
+      c.drawCircle(
+        Offset(fire.dx + math.sin(p * 7 + i * 2) * (8 + p * 34), fire.dy - 40 - p * s.height * .34),
+        1 + _r(i, 224) * 1.8,
+        _fill(_a(0xFFFFC46B, (1 - p) * .95)),
+      );
+    }
+  }
+
+  // Estádio: refletores, arquibancada pulando e gramado listrado.
+  void _stadium(Canvas c, Size s) {
+    _bg(c, s, [0xFF0B1E33, 0xFF16385A, 0xFF1F4F6E]);
+    // Arquibancada: a torcida faz ola.
+    final top = s.height * .23, bottom = s.height * .5;
+    c.drawRect(Rect.fromLTRB(0, top, s.width, bottom), _fill(_a(0xFF17304A)));
+    const shirts = [0xFFFFE14A, 0xFF3FA45B, 0xFFFFFFFF, 0xFF3C74D6, 0xFFFFE14A, 0xFFE2584F];
+    for (var row = 0; row < 8; row++) {
+      final y = top + 14 + row * (bottom - top) / 8;
+      final step = s.width / 17;
+      for (var i = 0; i < 18; i++) {
+        final n = row * 18 + i;
+        final x = (i + (row.isOdd ? .5 : 0)) * step;
+        final wave = math.pow(math.max(0, math.sin(t * _tau * 2 - i * .37)), 6) * 9;
+        final o = Offset(x, y - wave);
+        c.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromCenter(center: o.translate(0, 11), width: step * .72, height: 15), const Radius.circular(5)),
+          _fill(_a(shirts[(_r(n, 230) * 6).floor()], .82)),
+        );
+        c.drawCircle(o, step * .23, _fill(_a(const [0xFFF1C7A0, 0xFFB97B53, 0xFF7C4B33, 0xFFE0A97C][n % 4])));
+      }
+    }
+    // Torcida na penumbra: o texto das notas passa por cima dela.
+    c.drawRect(Rect.fromLTRB(0, top, s.width, bottom), _fill(_a(0xFF0E2438, .5)));
+    c.drawRect(Rect.fromLTRB(0, bottom - 4, s.width, bottom + 13), _fill(_a(0xFFF4FFF2)));
+    for (var i = 0; i < 6; i++) {
+      c.drawRect(Rect.fromLTWH(((i / 6 + t * 1) % 1) * (s.width + 90) - 90, bottom + 1, 48, 8),
+          _fill(_a(i.isEven ? 0xFF1F8A4C : 0xFFFFC52E)));
+    }
+    // Refletores nos dois cantos.
+    for (final d in [0.0, 1.0]) {
+      final o = Offset(s.width * (.12 + d * .76), s.height * .1);
+      c.drawRect(Rect.fromLTRB(o.dx - 4, o.dy, o.dx + 4, top), _fill(_a(0xFF60788C)));
+      final dir = d == 0 ? 1 : -1;
+      c.drawPath(
+        Path()
+          ..moveTo(o.dx - 30, o.dy)
+          ..lineTo(o.dx + 30, o.dy)
+          ..lineTo(o.dx + dir * s.width * .75, s.height * .9)
+          ..lineTo(o.dx + dir * s.width * .1, s.height * .9)
+          ..close(),
+        _fill(_a(0xFFFFFFFF, .055 + .02 * math.sin(t * _tau * 3 + d))),
+      );
+      _glow(c, o, s.width * .3, _a(0xFFF4FAFF, .5));
+      c.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromCenter(center: o, width: 74, height: 36), const Radius.circular(5)),
+          _fill(_a(0xFF3C5266)));
+      for (var i = 0; i < 8; i++) {
+        c.drawCircle(o.translate(-26.0 + (i % 4) * 17.4, i < 4 ? -8 : 8), 6.4, _fill(_a(0xFFFFFFFF)));
+      }
+    }
+    // Gramado em perspectiva.
+    final far = bottom + 13;
+    for (var i = 0; i < 9; i++) {
+      double y(int k) => far + (s.height - far) * math.pow(k / 9, 1.5);
+      c.drawRect(Rect.fromLTRB(0, y(i), s.width, y(i + 1) + 1),
+          _fill(_a(i.isEven ? 0xFF2C9A55 : 0xFF258A4A)));
+    }
+    final chalk = _stroke(_a(0xFFFFFFFF, .82), 3.4);
+    final gy = far + (s.height - far) * .09;
+    c.drawLine(Offset(0, gy), Offset(s.width, gy), chalk);
+    c.drawPath(
+      Path()
+        ..moveTo(s.width * .16, gy)
+        ..lineTo(s.width * .04, gy + s.height * .13)
+        ..lineTo(s.width * .96, gy + s.height * .13)
+        ..lineTo(s.width * .84, gy),
+      chalk,
+    );
+    c.drawArc(Rect.fromCenter(center: Offset(s.width * .5, gy + s.height * .13), width: s.width * .34, height: s.height * .07),
+        0, math.pi, false, chalk);
+    // Gol com a rede balançando quando a bola entra.
+    final goal = Rect.fromLTRB(s.width * .29, gy - s.height * .105, s.width * .71, gy);
+    final shot = (t * 3) % 1;
+    final hit = shot > .5 ? math.max(0.0, 1 - (shot - .5) * 4) : 0.0;
+    final net = _stroke(_a(0xFFFFFFFF, .42), 1.1);
+    for (var i = 0; i <= 12; i++) {
+      final x = goal.left + goal.width * i / 12;
+      final near = 1 - ((i / 12 - .68).abs() * 3).clamp(0.0, 1.0);
+      c.drawPath(
+        Path()
+          ..moveTo(x, goal.top)
+          ..quadraticBezierTo(x + math.sin(shot * 40) * 6 * hit * near, goal.center.dy - 12 * hit * near, x, goal.bottom),
+        net,
+      );
+    }
+    for (var i = 0; i <= 5; i++) {
+      final y = goal.top + goal.height * i / 5;
+      c.drawLine(Offset(goal.left, y), Offset(goal.right, y), net);
+    }
+    c.drawPath(
+      Path()
+        ..moveTo(goal.left, goal.bottom)
+        ..lineTo(goal.left, goal.top)
+        ..lineTo(goal.right, goal.top)
+        ..lineTo(goal.right, goal.bottom),
+      _stroke(_a(0xFFFFFFFF), 5),
+    );
+    // A bola: sai da marca, faz a curva e entra no ângulo.
+    final spot = Offset(s.width * .42, s.height * .84);
+    final corner = Offset(goal.left + goal.width * .7, goal.top + goal.height * .4);
+    final k = Curves.easeOut.transform((shot / .5).clamp(0.0, 1.0));
+    final fade = shot > .84 ? 1 - (shot - .84) / .16 : 1.0;
+    final ball = Offset.lerp(spot, corner, k)! + Offset(math.sin(k * math.pi) * -52, -math.sin(k * math.pi) * 46);
+    final r = 19 - k * 10;
+    c.drawOval(
+        Rect.fromCenter(center: Offset(ball.dx, spot.dy + (gy - spot.dy) * k + r), width: r * 2, height: r * .6),
+        _fill(_a(0xFF0B3A20, .4 * fade)));
+    c.drawCircle(ball, r, _fill(_a(0xFFFFFFFF, fade)));
+    c.save();
+    c.clipPath(Path()..addOval(Rect.fromCircle(center: ball, radius: r)));
+    c.translate(ball.dx, ball.dy);
+    c.rotate(k * 9);
+    final dark = _fill(_a(0xFF20303A, fade));
+    c.drawCircle(Offset.zero, r * .34, dark);
+    for (var i = 0; i < 5; i++) {
+      c.drawCircle(Offset.fromDirection(i * _tau / 5, r * .95), r * .3, dark);
+    }
+    c.restore();
+    // Papel picado da torcida.
+    for (var i = 0; i < 16 + _extra(26); i++) {
+      final p = (_r(i, 231) + t * (1 + i % 2)) % 1;
+      c.save();
+      c.translate(_r(i, 232) * s.width + math.sin(p * 9 + i) * 16, s.height * (.16 + p * .6));
+      c.rotate(p * 14 + i);
+      c.drawRect(const Rect.fromLTWH(-3.5, -2, 7, 4),
+          _fill(_a(shirts[i % 6], .9 * math.sin(p * math.pi))));
+      c.restore();
+    }
+  }
+
+  // Padaria: forno aceso, prateleiras de pão, vapor e farinha no ar.
+  void _bakery(Canvas c, Size s) {
+    _bg(c, s, [0xFFFBEBD3, 0xFFF6DDB9, 0xFFEFCFA3]);
+    // Azulejos.
+    final joint = _stroke(_a(0xFFEBCB9F, .75), 1.6);
+    const tile = 42.0;
+    for (var row = 0; row * tile < s.height * .8; row++) {
+      final y = row * tile;
+      c.drawLine(Offset(0, y), Offset(s.width, y), joint);
+      for (var x = row.isEven ? 0.0 : tile * .75; x < s.width; x += tile * 1.5) {
+        c.drawLine(Offset(x, y), Offset(x, y + tile), joint);
+      }
+    }
+    void steam(double x, double y, double h, int salt) {
+      for (var i = 0; i < 3; i++) {
+        final p = (t * 3 + i / 3 + salt * .17) % 1;
+        final path = Path()..moveTo(x + (i - 1) * 13, y - p * h);
+        for (var k = 1; k < 7; k++) {
+          path.lineTo(x + (i - 1) * 13 + math.sin(k * 1.1 + t * _tau * 3 + i) * 5,
+              y - p * h - k * h * .06);
+        }
+        c.drawPath(path, _stroke(_a(0xFFFFFFFF, .85 * math.sin(p * math.pi)), 5));
+      }
+    }
+
+    void loaf(Offset o, double w, double h, int hex) {
+      final body = Path()
+        ..moveTo(o.dx - w, o.dy)
+        ..cubicTo(o.dx - w * 1.15, o.dy - h * 1.35, o.dx + w * 1.15, o.dy - h * 1.35, o.dx + w, o.dy)
+        ..close();
+      c.drawPath(body, _fill(_a(hex)));
+      c.save();
+      c.clipPath(body);
+      for (var i = -1; i <= 1; i++) {
+        c.drawLine(Offset(o.dx + i * w * .52 - 7, o.dy - h * .4), Offset(o.dx + i * w * .52 + 7, o.dy - h * .95),
+            _stroke(_a(0xFFFFE3AE), 5));
+      }
+      c.restore();
+    }
+
+    void croissant(Offset o, double r) {
+      for (var i = 0; i < 5; i++) {
+        final v = math.pi + (i + .5) / 5 * math.pi;
+        final k = 1 - (i - 2).abs() * .2;
+        c.drawCircle(o + Offset(math.cos(v) * r, math.sin(v) * r * .62), r * .44 * k,
+            _fill(_a(i.isEven ? 0xFFD98B3E : 0xFFE8A353)));
+      }
+    }
+
+    for (final (y, side) in [(.23, 0), (.4, 1)]) {
+      final floor = s.height * y;
+      c.drawRect(Rect.fromLTWH(s.width * .05, floor, s.width * .9, 11), _fill(_a(0xFF9A6238)));
+      c.drawRect(Rect.fromLTWH(s.width * .05, floor + 11, s.width * .9, 5), _fill(_a(0xFF7A4826, .5)));
+      for (var i = 0; i < 4; i++) {
+        final o = Offset(s.width * (.17 + i * .22), floor);
+        if ((i + side).isEven) {
+          loaf(o, s.width * .09, s.height * .05, const [0xFFD08138, 0xFFC06F2C][side]);
+        } else {
+          croissant(o.translate(0, 2), s.width * .062);
+        }
+      }
+      steam(s.width * (side == 0 ? .17 : .61), floor - s.height * .055, s.height * .055, side);
+    }
+    // Forno de tijolos com fogo.
+    final oven = Rect.fromLTWH(s.width * .2, s.height * .5, s.width * .6, s.height * .29);
+    final dome = Path()
+      ..moveTo(oven.left, oven.bottom)
+      ..lineTo(oven.left, oven.top + oven.height * .45)
+      ..cubicTo(oven.left, oven.top - oven.height * .14, oven.right, oven.top - oven.height * .14, oven.right,
+          oven.top + oven.height * .45)
+      ..lineTo(oven.right, oven.bottom)
+      ..close();
+    c.drawPath(dome, _fill(_a(0xFFC46B45)));
+    c.save();
+    c.clipPath(dome);
+    final mortar = _stroke(_a(0xFFE09A72), 2.6);
+    for (var row = 0; row < 13; row++) {
+      final y = oven.top + row * oven.height / 12;
+      c.drawLine(Offset(oven.left, y), Offset(oven.right, y), mortar);
+      for (var x = oven.left + (row.isEven ? 0 : 17); x < oven.right; x += 34) {
+        c.drawLine(Offset(x, y), Offset(x, y + oven.height / 12), mortar);
+      }
+    }
+    c.restore();
+    final mouth = Path()
+      ..moveTo(oven.center.dx - oven.width * .3, oven.bottom - 12)
+      ..lineTo(oven.center.dx - oven.width * .3, oven.center.dy + oven.height * .1)
+      ..cubicTo(oven.center.dx - oven.width * .3, oven.center.dy - oven.height * .28,
+          oven.center.dx + oven.width * .3, oven.center.dy - oven.height * .28, oven.center.dx + oven.width * .3,
+          oven.center.dy + oven.height * .1)
+      ..lineTo(oven.center.dx + oven.width * .3, oven.bottom - 12)
+      ..close();
+    c.drawPath(mouth, _stroke(_a(0xFF8A4A30), 13));
+    c.drawPath(mouth, _fill(_a(0xFF3A1A10)));
+    c.save();
+    c.clipPath(mouth);
+    final flick = math.sin(t * _tau * 11) * .5 + math.sin(t * _tau * 17) * .5;
+    _glow(c, Offset(oven.center.dx, oven.bottom - 26), oven.width * .42, _a(0xFFFF9A3D, .85));
+    for (var i = 0; i < 7; i++) {
+      final x = oven.center.dx + (i - 3) * oven.width * .085;
+      final h = oven.height * (.27 + _r(i, 240) * .14) * (1 + .16 * math.sin(t * _tau * (9 + i % 3) + i * 2));
+      c.drawPath(
+        Path()
+          ..moveTo(x - 14, oven.bottom - 10)
+          ..quadraticBezierTo(x - 9, oven.bottom - h * .6, x + flick * 4, oven.bottom - h - 10)
+          ..quadraticBezierTo(x + 11, oven.bottom - h * .55, x + 14, oven.bottom - 10)
+          ..close(),
+        _fill(_a(i.isEven ? 0xFFFF7A2C : 0xFFFFC04A)),
+      );
+    }
+    c.restore();
+    // Bancada com massa crescendo, farinha e o rolo.
+    final desk = s.height * .79;
+    c.drawRect(Rect.fromLTRB(0, desk, s.width, s.height), _fill(_a(0xFFB97B4C)));
+    c.drawRect(Rect.fromLTRB(0, desk, s.width, desk + 12), _fill(_a(0xFFD49A66)));
+    for (var i = 1; i < 5; i++) {
+      c.drawLine(Offset(0, desk + 12 + i * s.height * .045), Offset(s.width, desk + 12 + i * s.height * .045),
+          _stroke(_a(0xFFA56A3E), 1.8));
+    }
+    c.drawOval(Rect.fromCenter(center: Offset(s.width * .45, s.height * .905), width: s.width * .74, height: s.height * .07),
+        _fill(_a(0xFFFFF8EA, .75)));
+    final rise = 1 + .07 * math.sin(t * _tau * 2);
+    final dough = Offset(s.width * .3, s.height * .915);
+    c.drawPath(
+      Path()
+        ..moveTo(dough.dx - 54, dough.dy)
+        ..cubicTo(dough.dx - 62, dough.dy - 56 * rise, dough.dx + 62, dough.dy - 56 * rise, dough.dx + 54, dough.dy)
+        ..quadraticBezierTo(dough.dx, dough.dy + 13, dough.dx - 54, dough.dy),
+      _fill(_a(0xFFFFEBC4)),
+    );
+    c.drawOval(Rect.fromCenter(center: dough.translate(-17, -27 * rise), width: 34, height: 13),
+        _fill(_a(0xFFFFFFFF, .7)));
+    final roll = s.width * (.7 + math.sin(t * _tau * 2) * .05);
+    c.save();
+    c.translate(roll, s.height * .91);
+    c.rotate(-.28);
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-66, -5, 132, 10), const Radius.circular(5)),
+        _fill(_a(0xFFA84A16)));
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-43, -12, 86, 24), const Radius.circular(9)),
+        _fill(_a(0xFFEBC08A)));
+    c.drawLine(const Offset(-35, -5), const Offset(35, -5), _stroke(_a(0xFFFFE3B8), 3.4));
+    c.restore();
+    for (var i = 0; i < 22 + _extra(26); i++) {
+      final p = (_r(i, 241) + t * (1 + i % 2)) % 1;
+      c.drawCircle(
+        Offset(_r(i, 242) * s.width + math.sin(p * 8 + i) * 14, s.height * (.94 - p * .7)),
+        1 + _r(i, 243) * 2,
+        _fill(_a(0xFFFFFFFF, .8 * math.sin(p * math.pi))),
+      );
+    }
+  }
+
   @override
   bool shouldRepaint(SkinScenePainter old) =>
       old.t != t ||
@@ -2046,6 +4720,11 @@ class _SkinSceneBackgroundState extends State<SkinSceneBackground>
       }
     } else {
       _ticker.stop();
+    }
+    // Fundo liso (acessibilidade): só a cor do tema, sem desenho.
+    if (NotoSkinTheme.plainOf(context)) {
+      _ticker.stop();
+      return IgnorePointer(child: ColoredBox(color: cs.surface));
     }
     final surface = pal?.surface ?? cs.surface;
     // Posição do cursor agora, nas coordenadas desta cena.
