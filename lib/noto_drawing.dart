@@ -183,7 +183,7 @@ class _DrawingPageState extends State<DrawingPage> {
       if (mounted) {
         setState(() => _saving = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(duration: const Duration(seconds: 2), content: Text('Não deu para salvar o desenho.')),
+          const SnackBar(duration: Duration(seconds: 2), content: Text('Não deu para salvar o desenho.')),
         );
       }
     }

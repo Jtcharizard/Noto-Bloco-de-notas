@@ -112,10 +112,11 @@ class _NotoCodeBlockState extends State<NotoCodeBlock> {
                     await Clipboard.setData(
                       ClipboardData(text: controller.text),
                     );
-                    if (context.mounted)
+                    if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(duration: const Duration(seconds: 2), content: Text('Código copiado')),
+                        const SnackBar(duration: Duration(seconds: 2), content: Text('Código copiado')),
                       );
+                    }
                   },
                 ),
                 IconButton(

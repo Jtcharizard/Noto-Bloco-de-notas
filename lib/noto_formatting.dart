@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Edits only the selected range, leaving the persisted plain-text format intact.

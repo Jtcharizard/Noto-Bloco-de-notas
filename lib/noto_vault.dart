@@ -11,6 +11,7 @@ import 'noto_extras.dart';
 import 'noto_features.dart';
 import 'noto_models.dart';
 import 'noto_store.dart';
+import 'noto_tiles.dart';
 
 const _forgot = '__esqueci__';
 
@@ -23,6 +24,26 @@ String _normalizeAnswer(String value) =>
 String _newSalt() {
   final random = Random.secure();
   return base64UrlEncode(List.generate(16, (_) => random.nextInt(256)));
+}
+
+const _biometric = MethodChannel('noto/biometric');
+
+/// O aparelho tem digital (ou rosto) cadastrada e pronta.
+Future<bool> biometricReady() async {
+  try {
+    return await _biometric.invokeMethod<bool>('available') ?? false;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Pede a digital. False quando a pessoa prefere a senha ou não deu certo.
+Future<bool> askBiometric(String title) async {
+  try {
+    return await _biometric.invokeMethod<String>('ask', {'title': title}) == 'ok';
+  } catch (_) {
+    return false;
+  }
 }
 
 bool _checkPin(AppStore store, String pin) =>
@@ -101,6 +122,7 @@ Future<bool> ensureVault(BuildContext context, AppStore store) async {
 
 /// Pede a senha. Tem "Esqueci a senha", que usa a pergunta secreta.
 Future<bool> unlockVault(BuildContext context, AppStore store) async {
+  if (store.vaultBiometric && await askBiometric('Abrir o cofre')) return true;
   while (context.mounted) {
     final pin = await _askPin(
       context,
@@ -143,7 +165,7 @@ Future<bool> resetVaultPin(BuildContext context, AppStore store) async {
   if (answer == null || !context.mounted) return false;
   if (!_checkAnswer(store, answer)) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(duration: const Duration(seconds: 2), content: Text('Resposta diferente da cadastrada.')),
+      const SnackBar(duration: Duration(seconds: 2), content: Text('Resposta diferente da cadastrada.')),
     );
     return false;
   }
@@ -152,7 +174,7 @@ Future<bool> resetVaultPin(BuildContext context, AppStore store) async {
   await _setPin(store, pin);
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(duration: const Duration(seconds: 2), content: Text('Senha nova salva.')),
+      const SnackBar(duration: Duration(seconds: 2), content: Text('Senha nova salva.')),
     );
   }
   return true;
@@ -173,7 +195,7 @@ Future<void> changeVaultPin(BuildContext context, AppStore store) async {
   }
   if (!_checkPin(store, current)) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(duration: const Duration(seconds: 2), content: Text('Senha errada.')),
+      const SnackBar(duration: Duration(seconds: 2), content: Text('Senha errada.')),
     );
     return;
   }
@@ -182,7 +204,7 @@ Future<void> changeVaultPin(BuildContext context, AppStore store) async {
   await _setPin(store, pin);
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(duration: const Duration(seconds: 2), content: Text('Senha trocada.')),
+      const SnackBar(duration: Duration(seconds: 2), content: Text('Senha trocada.')),
     );
   }
 }
@@ -202,7 +224,7 @@ Future<String?> _askNewPin(BuildContext context) async {
   if (second == null || !context.mounted) return null;
   if (first != second) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(duration: const Duration(seconds: 2), content: Text('As senhas não batem. Tente de novo.')),
+      const SnackBar(duration: Duration(seconds: 2), content: Text('As senhas não batem. Tente de novo.')),
     );
     return null;
   }
@@ -414,9 +436,9 @@ class _VaultSetupSheetState extends State<_VaultSetupSheet> {
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(
-      20,
       16,
       20,
+      16,
       MediaQuery.viewInsetsOf(context).bottom + 24,
     ),
     child: SingleChildScrollView(
@@ -424,13 +446,7 @@ class _VaultSetupSheetState extends State<_VaultSetupSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Criar o cofre',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 8),
+          const NotoSheetTitle('Criar o cofre'),
           const Text(
             'Notas no cofre somem da tela inicial, da busca, do calendário e '
             'do widget. Para abrir o cofre, segure a saudação no topo da tela '
@@ -556,9 +572,23 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
   String? error;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.store.vaultBiometric) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _touch());
+    }
+  }
+
+  @override
   void dispose() {
     controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _touch() async {
+    if (await askBiometric('Abrir o cofre') && mounted) {
+      widget.store.releaseVaultLock();
+    }
   }
 
   void _try() {
@@ -611,7 +641,7 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
                   width: 220,
                   child: TextField(
                     controller: controller,
-                    autofocus: true,
+                    autofocus: !widget.store.vaultBiometric,
                     obscureText: true,
                     keyboardType: TextInputType.number,
                     maxLength: 6,
@@ -626,6 +656,12 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
                 ),
                 const SizedBox(height: 10),
                 FilledButton(onPressed: _try, child: const Text('Abrir')),
+                if (widget.store.vaultBiometric)
+                  TextButton.icon(
+                    onPressed: _touch,
+                    icon: const Icon(Icons.fingerprint_rounded),
+                    label: const Text('Usar a digital'),
+                  ),
                 TextButton(
                   onPressed: widget.onLeave,
                   child: const Text('Sair do cofre'),
@@ -673,15 +709,9 @@ Future<void> showVaultGuide(BuildContext context) => showModalBottomSheet<void>(
       ),
       child: ListView(
         shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
         children: [
-          Text(
-            'Como funciona o cofre',
-            style: Theme.of(sheetContext).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 18),
+          const NotoSheetTitle('Como funciona o cofre'),
           item(
             Icons.touch_app_outlined,
             'Para abrir',
@@ -707,6 +737,12 @@ Future<void> showVaultGuide(BuildContext context) => showModalBottomSheet<void>(
             'Se você sair do app com o cofre aberto, ele pede a senha de novo '
                 'ao voltar. O tempo dá para mudar no menu ⋮ do cofre. Com o '
                 'cofre aberto, o celular não deixa tirar print.',
+          ),
+          item(
+            Icons.fingerprint_rounded,
+            'Com a digital',
+            'No menu ⋮ do cofre dá para ligar a digital do celular. A senha '
+                'continua valendo.',
           ),
           item(
             Icons.help_outline_rounded,
@@ -749,6 +785,25 @@ class _VaultPageState extends State<VaultPage> {
       builder: (_) => EditorPage(store: store, note: note, isNew: isNew),
     ),
   );
+
+  Future<void> _toggleTouch() async {
+    final on = !store.vaultBiometric;
+    // Só liga depois de a digital funcionar uma vez.
+    if (on && !await askBiometric('Confirme a sua digital')) return;
+    store.vaultBiometric = on;
+    await store.save();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 3),
+        content: Text(
+          on
+              ? 'Pronto. A senha continua valendo se a digital falhar.'
+              : 'O cofre voltou a pedir só a senha.',
+        ),
+      ),
+    );
+  }
 
   Future<void> _pickLockTime() async {
     // Seletor em folha inferior, igual ao do resto do app, com um check
@@ -825,26 +880,39 @@ class _VaultPageState extends State<VaultPage> {
                 tooltip: 'Opções do cofre',
                 icon: const Icon(Icons.more_vert_rounded),
                 onPressed: () async {
+                  final hasTouch = await biometricReady();
+                  if (!context.mounted) return;
                   final value = await showNotoOptionSheet<String>(
                     context,
                     title: 'Opções do cofre',
-                    options: const [
-                      NotoSheetOption(
+                    options: [
+                      const NotoSheetOption(
                         value: 'lock',
                         label: 'Trancar agora',
                         icon: Icons.lock_rounded,
                       ),
-                      NotoSheetOption(
+                      if (hasTouch || store.vaultBiometric)
+                        NotoSheetOption(
+                          value: 'touch',
+                          label: store.vaultBiometric
+                              ? 'Parar de usar a digital'
+                              : 'Abrir com a digital',
+                          subtitle: store.vaultBiometric
+                              ? 'O cofre volta a pedir só a senha'
+                              : 'Vale qualquer digital cadastrada neste celular',
+                          icon: Icons.fingerprint_rounded,
+                        ),
+                      const NotoSheetOption(
                         value: 'guide',
                         label: 'Como funciona o cofre',
                         icon: Icons.info_outline_rounded,
                       ),
-                      NotoSheetOption(
+                      const NotoSheetOption(
                         value: 'lock-time',
                         label: 'Quando pedir a senha',
                         icon: Icons.timer_outlined,
                       ),
-                      NotoSheetOption(
+                      const NotoSheetOption(
                         value: 'pin',
                         label: 'Trocar senha',
                         icon: Icons.password_rounded,
@@ -858,10 +926,11 @@ class _VaultPageState extends State<VaultPage> {
                     final messenger = ScaffoldMessenger.of(context);
                     Navigator.popUntil(context, (route) => route.isFirst);
                     messenger.showSnackBar(
-                      const SnackBar(duration: const Duration(seconds: 2), content: Text('Cofre trancado')),
+                      const SnackBar(duration: Duration(seconds: 2), content: Text('Cofre trancado')),
                     );
                     return;
                   }
+                  if (value == 'touch') _toggleTouch();
                   if (value == 'guide') showVaultGuide(context);
                   if (value == 'lock-time') _pickLockTime();
                   if (value == 'pin') changeVaultPin(context, store);
@@ -885,11 +954,10 @@ class _VaultPageState extends State<VaultPage> {
               : ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
                   itemCount: items.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, __) => const SizedBox.shrink(),
                   itemBuilder: (_, index) {
                     final note = items[index];
-                    return Card(
-                      child: ListTile(
+                    return NotoListTile(
                         leading: const Icon(Icons.lock_outline_rounded),
                         title: Text(displayTitle(note)),
                         subtitle: Text(
@@ -928,8 +996,7 @@ class _VaultPageState extends State<VaultPage> {
                             if (value == 'trash') store.delete(note);
                           },
                         ),
-                      ),
-                    );
+                      );
                   },
                 ),
           floatingActionButton: FloatingActionButton(

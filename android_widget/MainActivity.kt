@@ -9,10 +9,13 @@ import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.util.Locale
 
 /**
  * Recebe texto de outros apps ("Compartilhar > Noto") e entrega para o Flutter
@@ -21,10 +24,42 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var pending: Map<String, String>? = null
+    private var speech: MethodChannel? = null
+    private var voice: TextToSpeech? = null
+    private var voiceReady = false
+    private var audio: NotoAudio? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         pending = sharedText(intent)
+        audio?.dispose()
+        audio = NotoAudio(this, flutterEngine.dartExecutor.binaryMessenger)
+        NotoBiometric(this, flutterEngine.dartExecutor.binaryMessenger)
+        speech = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "noto/speech").also {
+            it.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "speak" -> withVoice { tts ->
+                        if (tts == null) {
+                            result.success(false)
+                        } else {
+                            tts.setSpeechRate((call.argument<Number>("rate") ?: 1.0).toFloat())
+                            val done = tts.speak(
+                                call.argument<String>("text") ?: "",
+                                TextToSpeech.QUEUE_FLUSH,
+                                null,
+                                call.argument<String>("id") ?: "",
+                            )
+                            result.success(done == TextToSpeech.SUCCESS)
+                        }
+                    }
+                    "stop" -> {
+                        voice?.stop()
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "noto/share").also {
             it.setMethodCallHandler { call, result ->
                 if (call.method == "takeSharedText") {
@@ -119,6 +154,61 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+    }
+
+    /** Voz do próprio Android, criada só quando alguém pede para ouvir. */
+    private fun withVoice(use: (TextToSpeech?) -> Unit) {
+        if (voiceReady) {
+            use(voice)
+            return
+        }
+        voice?.shutdown()
+        voice = TextToSpeech(applicationContext) { status ->
+            runOnUiThread {
+                val tts = voice
+                if (status != TextToSpeech.SUCCESS || tts == null) {
+                    use(null)
+                    return@runOnUiThread
+                }
+                // Sem português instalado, fica a voz padrão do aparelho.
+                val brazil = Locale("pt", "BR")
+                if (tts.isLanguageAvailable(brazil) >= TextToSpeech.LANG_AVAILABLE) {
+                    tts.language = brazil
+                }
+                tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(id: String?) = Unit
+
+                    override fun onDone(id: String?) = tell("done", id)
+
+                    @Deprecated("Android antigo")
+                    override fun onError(id: String?) = tell("error", id)
+                })
+                voiceReady = true
+                use(tts)
+            }
+        }
+    }
+
+    private fun tell(event: String, id: String?) {
+        runOnUiThread { speech?.invokeMethod(event, id) }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == NotoAudio.PERMISSION_REQUEST) audio?.onPermission(grantResults)
+    }
+
+    override fun onDestroy() {
+        audio?.dispose()
+        audio = null
+        voice?.shutdown()
+        voice = null
+        voiceReady = false
+        super.onDestroy()
     }
 
     private fun startPopupService(intent: Intent) {
