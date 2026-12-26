@@ -50,6 +50,7 @@ Path _inSleepy(Size s, double t) => _below(
 
 /// Sushi: fileiras correm em sentidos contrários, como esteiras.
 Path _inSushi(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), h = s.height / 6;
   for (var i = 0; i < 6; i++) {
     final w = (s.width + h * 2) * _soft(t, i * .05, .72);
@@ -60,6 +61,7 @@ Path _inSushi(Size s, double t) {
 
 /// Pizzaria: a pizza é servida fatia por fatia.
 Path _inPizzeria(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), c = _mid(s);
   for (var i = 0; i < 8; i++) {
     final r = _diag(s) * .8 * _soft(t, i * .085, .38);
@@ -76,6 +78,7 @@ Path _inPizzeria(Size s, double t) {
 
 /// Melancia: mordidas da direita para a esquerda.
 Path _inWatermelon(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path();
   if (t <= 0) return p;
   final r = s.height / 9, x = s.width + r - (s.width + r * 2.4) * Curves.easeInOut.transform(t);
@@ -87,6 +90,7 @@ Path _inWatermelon(Size s, double t) {
 
 /// Chocolate: a calda escorre do alto.
 Path _inChocolate(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), w = s.width / 9;
   for (var i = 0; i < 9; i++) {
     final y = (s.height + w * 2) * _soft(t, _rnd(i, 3) * .3, .68) - w;
@@ -97,6 +101,7 @@ Path _inChocolate(Size s, double t) {
 
 /// Hamburgueria: as camadas caem e se empilham de baixo para cima.
 Path _inBurger(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), h = s.height / 7;
   for (var i = 0; i < 7; i++) {
     final k = Curves.easeIn.transform(_part(t, i * .1, .38));
@@ -109,6 +114,7 @@ Path _inBurger(Size s, double t) {
 
 /// Churrasco: a brasa pega embaixo e sobe queimando.
 Path _inBarbecue(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path();
   _cells(s, 6, (o, side, col, row, rows) {
     final r = side * 1.05 * _soft(t, (1 - row / rows) * .5 + _rnd(col + row * 6, 2) * .16, .3);
@@ -119,6 +125,7 @@ Path _inBarbecue(Size s, double t) {
 
 /// Caverna: estalactites e estalagmites se encontram.
 Path _inCave(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), k = Curves.easeInOut.transform(t), w = s.width / 6;
   if (t <= 0) return p;
   // Cada lado é uma fileira de dentes; o fundo dela anda junto.
@@ -144,6 +151,7 @@ extension on List<double> {
 
 /// Horta: os canteiros brotam de baixo para cima, em tufos.
 Path _inVeggies(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path();
   const rows = 7;
   final gap = s.height / rows, w = s.width / 6;
@@ -190,6 +198,7 @@ Path _inTulips(Size s, double t) => t <= 0
 
 /// Submarino: as vigias se abrem uma a uma.
 Path _inSubmarine(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path();
   const spots = [(.5, .5, 0.0), (.18, .24, .1), (.82, .3, .16), (.2, .78, .2), (.8, .76, .24), (.5, .06, .28), (.5, .96, .3)];
   for (final (x, y, d) in spots) {
@@ -201,6 +210,7 @@ Path _inSubmarine(Size s, double t) {
 
 /// Navio Pirata: a vela desce estufada pelo vento.
 Path _inPirate(Size s, double t) {
+  if (s.isEmpty) return Path();
   final y = s.height * 1.12 * Curves.easeInOut.transform(t) - s.height * .02, belly = s.height * .16 * math.sin(t * math.pi);
   return Path()
     ..moveTo(-10, -20)
@@ -220,6 +230,7 @@ void _onPirate(Canvas c, Size s, double t) {
 
 /// Atlântida: as colunas engrossam até virar parede.
 Path _inAtlantis(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), w = s.width / 5;
   for (var i = 0; i < 5; i++) {
     final d = (i - 2).abs() * .08, k = _soft(t, d, .8);
@@ -234,6 +245,7 @@ Path _inAtlantis(Size s, double t) {
 
 /// Iceberg: a montanha de gelo emerge.
 Path _inIceberg(Size s, double t) {
+  if (s.isEmpty) return Path();
   final w = s.width, h = s.height, y = h * (1.02 - 1.75 * Curves.easeInOut.transform(t));
   return _poly([-w * .3, h * 2, -w * .3, y + h * .72, w * .12, y + h * .4, w * .28, y + h * .36, w * .52, y, w * .68, y + h * .24, w * .84, y + h * .3, w * 1.3, y + h * .72, w * 1.3, h * 2]);
 }
@@ -254,6 +266,7 @@ void _onSurf(Canvas c, Size s, double t) {
 
 /// Furacão: braços em espiral que engrossam girando.
 Path _inHurricane(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), c = _mid(s), far = _diag(s) * .62;
   if (t <= 0) return p;
   final w = math.pi / 5 * 1.04 * Curves.easeInOut.transform(t), reach = far * math.min(1, t * 1.8);
@@ -272,6 +285,7 @@ Path _inHurricane(Size s, double t) {
 
 /// Amanhecer: os raios se abrem até tudo virar dia.
 Path _inDawn(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), c = Offset(s.width / 2, s.height * 1.04), r = _diag(s) * 1.2;
   if (t <= 0) return p;
   final w = math.pi / 18 * 1.05 * Curves.easeInOut.transform(t);
@@ -300,6 +314,7 @@ void _onKites(Canvas c, Size s, double t) {
 
 /// Marte: a poeira do pouso se espalha baixa e depois sobe.
 Path _inMars(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path();
   if (t <= 0) return p;
   final w = s.width * 2.6 * math.pow(t, .8), h = s.height * 2.7 * t * t;
@@ -318,6 +333,7 @@ Path _inSaturn(Size s, double t) => t <= 0
 
 /// Buraco Negro: a tela antiga é engolida pelo centro.
 Path _inBlackHole(Size s, double t) {
+  if (s.isEmpty) return Path();
   final k = 1 - Curves.easeInOut.transform(t), p = Path()..fillType = PathFillType.evenOdd;
   if (t <= 0) return Path();
   p.addRect(Rect.fromLTRB(-_diag(s), -_diag(s), s.width + _diag(s), s.height + _diag(s)));
@@ -334,6 +350,7 @@ void _onBlackHole(Canvas c, Size s, double t) {
 
 /// Constelações: estrelas de quatro pontas acendem e se juntam.
 Path _inConstellations(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path();
   for (var i = 0; i < 9; i++) {
     final o = Offset(s.width * (.16 + (i % 3) * .34 + (_rnd(i, 1) - .5) * .12), s.height * (.14 + (i ~/ 3) * .36 + (_rnd(i, 2) - .5) * .1));
@@ -345,6 +362,7 @@ Path _inConstellations(Size s, double t) {
 
 /// Microscópio: a célula se divide em duas, quatro, oito...
 Path _inMicroscope(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path();
   if (t <= 0) return p;
   final a = _soft(t, .1, .35), b = _soft(t, .35, .4), r = s.longestSide * (.05 * math.min(1, t * 5) + .36 * t * t + .1 * t);
@@ -357,6 +375,7 @@ Path _inMicroscope(Size s, double t) {
 
 /// Egito: a pirâmide cresce em degraus.
 Path _inEgypt(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), n = 12, h = s.height / n, k = Curves.easeInOut.transform(t);
   for (var i = 0; i < n; i++) {
     final half = s.width * (1.75 * k - i * .1);
@@ -367,6 +386,7 @@ Path _inEgypt(Size s, double t) {
 
 /// Veneza: três janelas em arco sobem lado a lado.
 Path _inVenice(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), w = s.width / 3;
   for (var i = 0; i < 3; i++) {
     final y = s.height + w - (s.height + w * 2.1) * _soft(t, [.12, 0.0, .2][i], .78), open = .8 + .22 * _part(t, .5, .4), x = (i + .5) * w;
@@ -377,6 +397,7 @@ Path _inVenice(Size s, double t) {
 
 /// Grécia: a escadaria sobe degrau por degrau.
 Path _inGreece(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), w = s.width / 8;
   for (var i = 0; i < 8; i++) {
     final y = s.height * (1.02 - 1.06 * _soft(t, i * .07, .46));
@@ -387,6 +408,7 @@ Path _inGreece(Size s, double t) {
 
 /// Rio de Janeiro: faixas onduladas engrossam como um calçadão.
 Path _inRio(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), n = 9, gap = s.height / n;
   if (t <= 0) return p;
   final half = gap * .56 * Curves.easeInOut.transform(t);
@@ -431,6 +453,7 @@ Path _inMorocco(Size s, double t) => t <= 0
 
 /// Tóquio: portas de papel correm para os lados.
 Path _inTokyo(Size s, double t) {
+  if (s.isEmpty) return Path();
   final half = s.width * .52 * Curves.easeInOut.transform(t);
   return Path()..addRect(Rect.fromLTRB(s.width / 2 - half, -10, s.width / 2 + half, s.height + 10));
 }
@@ -451,6 +474,7 @@ void _onTokyo(Canvas c, Size s, double t) {
 
 /// Metrô: linhas com curva engrossam como no mapa.
 Path _inSubway(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), n = 6, gap = s.height * 1.5 / n;
   final half = gap * .58 * _soft(t, .25, .75) + 5 * math.min(1, t * 8);
   if (t <= 0) return p;
@@ -468,6 +492,7 @@ Path _inSubway(Size s, double t) {
 
 /// Aeroporto: as plaquinhas do painel viram em sequência.
 Path _inAirport(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path();
   _cells(s, 8, (o, side, col, row, rows) {
     final k = _soft(t, (col / 8 + row / rows) * .33, .34);
@@ -483,6 +508,7 @@ Path _inLaundry(Size s, double t) => t <= 0
 
 /// Fadas: o pó brilhante gira e se espalha.
 Path _inFairies(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path();
   for (var i = 0; i < 46; i++) {
     final q = i / 45, k = _soft(t, q * .5, .48);
@@ -494,6 +520,7 @@ Path _inFairies(Size s, double t) {
 
 /// Magia: a estrela de sete pontas gira e toma a tela.
 Path _inMagic(Size s, double t) {
+  if (s.isEmpty) return Path();
   if (t <= 0) return Path();
   final r = _diag(s) * (.08 * math.min(1, t * 5) + 1.1 * t * t);
   return _around(_mid(s), 14, (k) => (k * 14).round().isEven ? r : r * (.48 + .4 * t), turn: t * 2.2);
@@ -501,6 +528,7 @@ Path _inMagic(Size s, double t) {
 
 /// Sereia: a concha abre em leque.
 Path _inMermaid(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), c = Offset(s.width / 2, s.height * 1.02), r = _diag(s) * 1.05 * Curves.easeOut.transform(_part(t, 0, .75));
   if (t <= 0) return p;
   final spread = math.pi * .56 * _soft(t, .06, .9);
@@ -517,6 +545,7 @@ Path _inMermaid(Size s, double t) {
 
 /// Ilhas Flutuantes: as ilhas sobem e se encostam.
 Path _inSkyIslands(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path();
   for (var i = 0; i < 8; i++) {
     final k = _soft(t, i * 3 % 8 * .035, .74);
@@ -566,6 +595,7 @@ Path _inLabyrinth(Size s, double t) {
 
 /// Xadrez: as casas pretas entram por um lado, as brancas pelo outro.
 Path _inChess(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path();
   _cells(s, 6, (o, side, col, row, rows) {
     final dark = (col + row).isEven, k = _soft(t, (dark ? row / rows : 1 - row / rows) * .32 + (dark ? 0 : .3), .36);
@@ -576,6 +606,7 @@ Path _inChess(Size s, double t) {
 
 /// Baralho: o leque de cartas varre a tela.
 Path _inCards(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), c = Offset(s.width / 2, s.height * 1.25), len = s.height * 1.5;
   const n = 11;
   for (var i = 0; i < n; i++) {
@@ -608,6 +639,7 @@ Path _inSkate(Size s, double t) => _below(s, (k) {
 
 /// Corrida: faixas inclinadas passam voando.
 Path _inRacing(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), h = s.height / 7, lean = h * .8;
   for (var i = 0; i < 7; i++) {
     final x = (s.width + lean * 2) * Curves.easeIn.transform(_part(t, i * 3 % 7 * .055, .6)) - lean;
@@ -618,6 +650,7 @@ Path _inRacing(Size s, double t) {
 
 /// Aquarela: manchas de tinta se espalham no papel.
 Path _inWatercolor(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path();
   const spots = [(.3, .24), (.76, .4), (.24, .66), (.7, .84), (.86, .08), (.5, .5), (.1, .96)];
   for (final (i, (x, y)) in spots.indexed) {
@@ -630,6 +663,7 @@ Path _inWatercolor(Size s, double t) {
 
 /// Piano: as teclas descem em escala.
 Path _inPiano(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), w = s.width / 7;
   for (var i = 0; i < 7; i++) {
     final y = s.height * 1.04 * Curves.easeOutCubic.transform(_part(t, .02 + i * .085, .42));
@@ -654,6 +688,7 @@ Path _inRock(Size s, double t) => t <= 0
 
 /// Vitral: os vidros da rosácea acendem em anéis.
 Path _inStainedGlass(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), c = _mid(s), far = _diag(s) * .56;
   const n = 12, rings = 4;
   for (var r = 0; r < rings; r++) {
@@ -675,6 +710,7 @@ Path _inStainedGlass(Size s, double t) {
 
 /// Olaria: um vaso gira no torno e cresce.
 Path _inPottery(Size s, double t) {
+  if (s.isEmpty) return Path();
   if (t <= 0) return Path();
   final spin = 1 + math.sin(t * 26) * .12 * (1 - t);
   final vase = Path()
@@ -692,6 +728,7 @@ Path _inPottery(Size s, double t) {
 
 /// Circo: a lona desce em gomos a partir do mastro.
 Path _inCircus(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), c = Offset(s.width / 2, -s.height * .06);
   const n = 9;
   for (var i = 0; i < n; i++) {
@@ -709,6 +746,7 @@ Path _inCircus(Size s, double t) {
 
 /// Synthwave: faixas de sol se abrem a partir do horizonte.
 Path _inRetrowave(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), n = 10, h = s.height / 2 / n;
   for (var i = 0; i < n; i++) {
     final k = _soft(t, i * .045, .5);
@@ -743,6 +781,7 @@ void _onPolaroid(Canvas c, Size s, double t) {
 
 /// Máquina de Escrever: cada tecla batida marca um círculo.
 Path _inTypewriter(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path();
   _cells(s, 5, (o, side, col, row, rows) {
     final i = col + row * 5, k = Curves.easeOutBack.transform(_part(t, i * 7 % (rows * 5) / (rows * 5) * .68, .26));
@@ -770,6 +809,7 @@ void _onBlueprint(Canvas c, Size s, double t) {
 
 /// Madeira: as tábuas entram por cima e por baixo.
 Path _inWood(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path(), w = s.width / 5;
   for (var i = 0; i < 5; i++) {
     final h = s.height * 1.02 * _soft(t, i * .07, .66);
@@ -780,6 +820,7 @@ Path _inWood(Size s, double t) {
 
 /// Azulejo: cada peça gira até encaixar.
 Path _inTiles(Size s, double t) {
+  if (s.isEmpty) return Path();
   final p = Path();
   _cells(s, 5, (o, side, col, row, rows) {
     final k = _soft(t, (o - _mid(s)).distance / _diag(s) * .9, .46);
@@ -790,6 +831,7 @@ Path _inTiles(Size s, double t) {
 
 /// Breu: um olho que se abre no escuro.
 Path _inPitch(Size s, double t) {
+  if (s.isEmpty) return Path();
   if (t <= 0) return Path();
   final y = s.height / 2, open = s.height * 1.7 * Curves.easeInOut.transform(t), w = s.width * (.5 + .9 * t);
   return Path()
