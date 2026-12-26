@@ -21,6 +21,7 @@ import 'noto_models.dart';
 import 'noto_library.dart';
 import 'noto_store.dart';
 import 'noto_theme.dart';
+import 'noto_tiles.dart';
 
 String priorityLabel(int priority) => switch (priority) {
   1 => 'Baixa',
@@ -295,11 +296,7 @@ class _CalendarPageState extends State<CalendarPage> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      DateFormat("dd 'de' MMMM", 'pt_BR').format(day),
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
+                    child: NotoSheetTitle(DateFormat("dd 'de' MMMM", 'pt_BR').format(day)),
                   ),
                   if (widget.onCreate != null)
                     TextButton.icon(
@@ -339,13 +336,14 @@ class _CalendarPageState extends State<CalendarPage> {
                       ),
                     )
                   : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                       itemCount: notes.length,
                       itemBuilder: (_, index) {
                         final note = notes[index];
                         final dueHere =
                             note.dueAt != null && _sameDay(note.dueAt!, day);
                         final reminderHere = reminderOccursOn(note, day);
-                        return ListTile(
+                        return NotoListTile(
                           leading: Text(
                             note.emoji.isEmpty ? '•' : note.emoji,
                             style: const TextStyle(fontSize: 22),
@@ -449,6 +447,7 @@ class _CalendarPageState extends State<CalendarPage> {
             child: Row(
               children: [
                 IconButton(
+                  tooltip: 'Mês anterior',
                   onPressed: () => _changeMonth(-1),
                   icon: const Icon(Icons.chevron_left_rounded),
                 ),
@@ -461,6 +460,7 @@ class _CalendarPageState extends State<CalendarPage> {
                   ),
                 ),
                 IconButton(
+                  tooltip: 'Próximo mês',
                   onPressed: () => _changeMonth(1),
                   icon: const Icon(Icons.chevron_right_rounded),
                 ),
@@ -503,8 +503,9 @@ class _CalendarPageState extends State<CalendarPage> {
               itemCount: total,
               itemBuilder: (_, index) {
                 final dayNumber = index - startOffset + 1;
-                if (dayNumber < 1 || dayNumber > days)
+                if (dayNumber < 1 || dayNumber > days) {
                   return const SizedBox.shrink();
+                }
                 final day = DateTime(month.year, month.month, dayNumber);
                 final notes = _notesFor(day);
                 final today = _sameDay(day, DateTime.now());
@@ -538,7 +539,12 @@ class _CalendarPageState extends State<CalendarPage> {
                           ),
                         ),
                         if (notes.isNotEmpty) ...[
-                          const SizedBox(height: 5),
+                          const SizedBox(height: 4),
+                          // Ponto e quantidade na mesma linha: um embaixo do
+                          // outro não cabia no quadradinho do dia.
+                          Flexible(child: FittedBox(child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
                           Container(
                             width: 6,
                             height: 6,
@@ -551,9 +557,11 @@ class _CalendarPageState extends State<CalendarPage> {
                           ),
                           if (notes.length > 1)
                             Text(
-                              '${notes.length}',
+                              ' ${notes.length}',
                               style: Theme.of(context).textTheme.labelSmall,
                             ),
+                            ],
+                          ))),
                         ],
                       ],
                     ),
@@ -612,12 +620,12 @@ class UpcomingRemindersPage extends StatelessWidget {
                 ),
               )
             : ListView.separated(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 itemCount: items.length,
-                separatorBuilder: (_, __) => const Divider(height: 1),
+                separatorBuilder: (_, __) => const SizedBox.shrink(),
                 itemBuilder: (_, index) {
                   final (note, next) = items[index];
-                  return ListTile(
+                  return NotoListTile(
                     leading: Icon(
                       note.reminderRepeat > 0
                           ? Icons.repeat_rounded
@@ -838,14 +846,9 @@ class _PowerNoteStyleSheetState extends State<PowerNoteStyleSheet> {
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * .82,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
           children: [
-            Text(
-              'Estilo da nota',
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w900),
-            ),
-            const SizedBox(height: 16),
+            const NotoSheetTitle('Estilo da nota'),
             TextField(
               controller: emoji,
               maxLength: 4,
@@ -912,8 +915,7 @@ class _PowerNoteStyleSheetState extends State<PowerNoteStyleSheet> {
               }),
             ),
             const SizedBox(height: 12),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
+            NotoListTile(
               leading: const Icon(Icons.title_rounded),
               title: const Text('Fonte do título'),
               subtitle: Text(
@@ -925,8 +927,7 @@ class _PowerNoteStyleSheetState extends State<PowerNoteStyleSheet> {
               ),
               onTap: () => _pickFont(title: true),
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
+            NotoListTile(
               leading: const Icon(Icons.notes_rounded),
               title: const Text('Fonte do corpo'),
               subtitle: Text(
@@ -938,8 +939,7 @@ class _PowerNoteStyleSheetState extends State<PowerNoteStyleSheet> {
               ),
               onTap: () => _pickFont(title: false),
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
+            NotoListTile(
               leading: const Icon(Icons.image_outlined),
               title: const Text('Capa no card'),
               subtitle: Text(
@@ -954,8 +954,7 @@ class _PowerNoteStyleSheetState extends State<PowerNoteStyleSheet> {
                     ),
               onTap: _pickCover,
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
+            NotoListTile(
               leading: const Icon(Icons.wallpaper_outlined),
               title: const Text('Wallpaper da nota'),
               subtitle: const Text('Imagem de fundo ao abrir a nota'),

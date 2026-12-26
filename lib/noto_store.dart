@@ -10,12 +10,15 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import 'noto_audio.dart';
 import 'noto_features.dart';
+import 'noto_habit.dart';
 import 'noto_library.dart';
 import 'noto_models.dart';
 import 'noto_rich_editor.dart';
 import 'noto_skins.dart';
 import 'noto_smart.dart';
+import 'noto_rhythm.dart';
 
 final notifications = FlutterLocalNotificationsPlugin();
 
@@ -144,40 +147,68 @@ class AppStore extends ChangeNotifier {
   bool homeShowToday = true;
 
   // Personalização
-  bool pureBlack = false;
 
-  /// Acessibilidade: aumenta as letras do app inteiro em 15%.
-  bool largeText = false;
+  // Acessibilidade (4.13)
 
-  int cardRadius = 16;
+  /// Tamanho das letras do app, além do ajuste do Android: um dos passos
+  /// de [uiTextScales]. Até a 4.12 era só um liga/desliga de 15%.
+  int uiTextSize = 0;
+  static const uiTextScales = [1.0, 1.15, 1.3, 1.5];
+
+  /// Fonte Lexend no app inteiro, no lugar das fontes das skins.
+  bool readingFont = false;
+
+  /// Mais espaço entre letras, palavras e linhas.
+  bool roomyText = false;
+  bool boldText = false;
+
+  /// Fundo preto ou branco puro, com texto e bordas fortes.
+  bool highContrast = false;
+
+  /// Sem transições, pets e cenas em movimento.
+  bool reduceMotion = false;
+
+  /// Sem o desenho do tema atrás das notas.
+  bool plainBackground = false;
+
+  /// Vibração curta nos toques.
+  bool haptics = true;
+
+  /// Transição de tela de cada tema e abertura animada (4.13).
+  bool themeTransitions = true;
+  bool openingAnimation = true;
+
+  // Opções aposentadas na 5.1, quando os Ajustes foram enxugados: todo
+  // mundo usa o valor padrão, e o que estava salvo é ignorado.
+  bool get pureBlack => false;
+  int get cardStyle => 0;
+  bool get glassCards => false;
+  int get cardRadius => 16;
+  bool get compactCards => false;
+  bool get cardShowFolder => true;
+  bool get cardShowTags => true;
+  bool get cardShowDate => true;
+  int get plusAction => 0;
+  int get newNoteColor => 0;
+  bool get askNoteFont => false;
+  bool get roundChecks => false;
+  bool get celebrate => true;
+  double get editorLineHeight => 1.6;
+
+
   int gridColumns = 2;
   int previewLines = 4;
-  bool cardShowFolder = true;
-  bool cardShowDate = true;
-  bool cardShowTags = true;
-  double editorLineHeight = 1.6;
-  String homeTitle = '';
 
   /// Como a pessoa quer ser chamada na saudação da tela inicial.
   String userName = '';
 
-  /// Emoji que aparece como avatar na saudação ('' = inicial do nome).
-  String userAvatar = '';
 
-  /// Frase abaixo da saudação ('' = mostra a data de hoje).
-  String headerPhrase = '';
 
   /// Mostra o cartão de saudação no topo da tela inicial.
   bool showGreeting = true;
 
-  /// Cards translúcidos, deixando o fundo do app aparecer.
-  bool glassCards = false;
 
-  /// Caixas de marcar redondas (como no Lembretes do iPhone).
-  bool roundChecks = false;
 
-  /// Estilo dos cards: 0 = borda, 1 = sombra, 2 = liso.
-  int cardStyle = 0;
 
   /// Skin do app (NotoSkin.all): 0 = padrão, 1 = pixelada...
   int _skin = 0;
@@ -217,14 +248,19 @@ class AppStore extends ChangeNotifier {
   /// Estilo dos widgets (widgetStyles): 0 = igual ao app.
   int widgetStyle = 0;
 
-  /// Confete quando a última tarefa da lista é marcada.
-  bool celebrate = true;
 
   /// Fundo da skin reagindo à escrita no editor (4.10.0).
   bool livingBackground = true;
 
   /// Marca no estilo da skin que aparece a cada letra escrita (4.10.5).
   bool writingFx = true;
+
+  /// Pet do tema no editor (mascote na 4.11): fica com a pessoa enquanto ela
+  /// digita e brinca com um objeto do tema atual.
+  bool mascotEnabled = true;
+
+  /// Estilo do pet: 0 = redondinho, 1 = pixelado.
+  int mascotStyle = 0;
 
   /// Emoji de cada pasta ("Mercado" -> "🛒").
   final Map<String, String> folderEmojis = {};
@@ -235,15 +271,11 @@ class AppStore extends ChangeNotifier {
     return emoji == null || emoji.isEmpty ? folder : '$emoji $folder';
   }
 
-  /// O que o botão + faz: 0 = perguntar, 1 = nota em branco, 2 = lista de tarefas.
-  int plusAction = 0;
 
   /// O que deslizar o card faz: 0 arquivar, 1 lixeira, 2 fixar, 3 favoritar, 4 nada.
   int swipeRight = 0;
   int swipeLeft = 1;
 
-  /// Cards mais baixos, para caber mais notas na tela.
-  bool compactCards = false;
 
   /// Mostra os atalhos de pastas e filtros rápidos na tela inicial.
   bool showFolderChips = true;
@@ -258,11 +290,80 @@ class AppStore extends ChangeNotifier {
   int vaultWrongSinceOpen = 0;
   DateTime? vaultLastWrongAt;
 
-  /// Cor das notas novas (índice em NotoAppearance.noteColors; 0 = sem cor).
-  int newNoteColor = 0;
 
   /// Mostra a barra Arquivadas · Lixeira · Pastas · Tags no topo.
   bool showShortcutsBar = true;
+
+  /// Nomes que a pessoa deu aos pets (4.16): tema -> nome.
+  final Map<String, String> petNames = {};
+
+  /// Pontos de evolução de cada pet (4.18): tema -> pontos.
+  final Map<String, int> petPoints = {};
+
+  /// Forma escolhida quando a pessoa prefere uma anterior: tema -> forma.
+  final Map<String, int> petForms = {};
+
+  /// Hábitos do dia a dia (4.18).
+  final List<Habit> habits = [];
+
+  /// Abrir o cofre com a digital. Só vale neste aparelho: não vai no backup.
+  bool vaultBiometric = false;
+
+  /// Soma [points] ao pet do tema [skinName]; nunca fica negativo.
+  void addPetPoints(String skinName, int points) {
+    if (points == 0) return;
+    final next = (petPoints[skinName] ?? 0) + points;
+    petPoints[skinName] = next < 0 ? 0 : next;
+  }
+
+  void readPetPoints(Object? raw) => _readCounts(raw, petPoints);
+  void readPetForms(Object? raw) => _readCounts(raw, petForms, max: 3);
+
+  static void _readCounts(Object? raw, Map<String, int> into, {int max = 1 << 40}) {
+    if (raw is! Map) return;
+    raw.forEach((key, value) {
+      if (value is num && value >= 0 && value <= max) into['$key'] = value.toInt();
+    });
+  }
+
+  void readHabits(Object? raw) {
+    if (raw is! List) return;
+    for (final item in raw) {
+      final habit = Habit.tryParse(item);
+      if (habit == null || habits.any((h) => h.id == habit.id)) continue;
+      habits.add(habit);
+    }
+  }
+
+
+  /// Palavras novas escritas em cada dia (4.15): 'aaaa-mm-dd' -> total.
+  final Map<String, int> activity = {};
+
+  /// Meta de palavras por dia (0 = sem meta).
+  int dailyGoal = 0;
+
+  /// Buscas guardadas com nome: texto e filtros, prontos para repetir.
+  final List<Map<String, dynamic>> savedSearches = [];
+
+  /// Anota o que foi escrito hoje. Apagar texto não desconta.
+  void _countWriting(String before, String after, Note note) {
+    final today = dayKey(DateTime.now());
+    final added = countWords(after) - countWords(before);
+    activity[today] = (activity[today] ?? 0) + (added > 0 ? added : 0);
+    // O pet do tema da nota cresce junto. Colar um texto enorme de uma vez
+    // vale pouco: quem evolui o pet é a escrita.
+    if (added > 0) {
+      addPetPoints(NotoSkin.skinForNote(note.skin, skin).name, added.clamp(0, 120).toInt());
+    }
+  }
+
+  /// Põe na lista uma nota feita de textos que já existiam (juntar, dividir):
+  /// não conta como palavras novas de hoje.
+  void addFromExisting(Note note) {
+    notes.add(note);
+    _savedContent[note.id] =
+        _SavedNoteContent(note.title, note.body, copyEditor(note.editor));
+  }
 
   /// Últimas buscas feitas (mais recente primeiro).
   final List<String> recentSearches = [];
@@ -563,25 +664,24 @@ class AppStore extends ChangeNotifier {
       ..clear()
       ..addAll(prefs.getStringList('notoSeenTips') ?? const []);
     homeShowToday = prefs.getBool('homeShowToday') ?? true;
-    pureBlack = prefs.getBool('pureBlack') ?? false;
-    largeText = prefs.getBool('largeText') ?? false;
-    cardRadius = (prefs.getInt('cardRadius') ?? 16).clamp(0, 28).toInt();
+    // Quem tinha "Letras maiores" ligado continua com 15% a mais.
+    uiTextSize = (prefs.getInt('uiTextSize') ??
+            ((prefs.getBool('largeText') ?? false) ? 1 : 0))
+        .clamp(0, uiTextScales.length - 1)
+        .toInt();
+    readingFont = prefs.getBool('readingFont') ?? false;
+    roomyText = prefs.getBool('roomyText') ?? false;
+    boldText = prefs.getBool('boldText') ?? false;
+    highContrast = prefs.getBool('highContrast') ?? false;
+    reduceMotion = prefs.getBool('reduceMotion') ?? false;
+    plainBackground = prefs.getBool('plainBackground') ?? false;
+    haptics = prefs.getBool('haptics') ?? true;
+    themeTransitions = prefs.getBool('themeTransitions') ?? true;
+    openingAnimation = prefs.getBool('openingAnimation') ?? true;
     gridColumns = (prefs.getInt('gridColumns') ?? 2).clamp(2, 3).toInt();
     previewLines = (prefs.getInt('previewLines') ?? 4).clamp(0, 8).toInt();
-    cardShowFolder = prefs.getBool('cardShowFolder') ?? true;
-    cardShowDate = prefs.getBool('cardShowDate') ?? true;
-    cardShowTags = prefs.getBool('cardShowTags') ?? true;
-    editorLineHeight = (prefs.getDouble('editorLineHeight') ?? 1.6)
-        .clamp(1.2, 2.2)
-        .toDouble();
-    homeTitle = prefs.getString('homeTitle') ?? '';
     userName = prefs.getString('userName') ?? '';
-    userAvatar = prefs.getString('userAvatar') ?? '';
-    headerPhrase = prefs.getString('headerPhrase') ?? '';
     showGreeting = prefs.getBool('showGreeting') ?? true;
-    glassCards = prefs.getBool('glassCards') ?? false;
-    roundChecks = prefs.getBool('roundChecks') ?? false;
-    cardStyle = (prefs.getInt('cardStyle') ?? 0).clamp(0, 2).toInt();
     _skin = prefs.getInt('skin') ?? 0;
     skinSchedule = prefs.getBool('skinSchedule') ?? false;
     final scheduled = prefs.getStringList('scheduledSkins');
@@ -589,9 +689,10 @@ class AppStore extends ChangeNotifier {
       scheduledSkins = [for (final v in scheduled) int.tryParse(v) ?? 0];
     }
     widgetStyle = prefs.getInt('widgetStyle') ?? 0;
-    celebrate = prefs.getBool('celebrate') ?? true;
     livingBackground = prefs.getBool('livingBackground') ?? true;
     writingFx = prefs.getBool('writingFx') ?? true;
+    mascotEnabled = prefs.getBool('mascotEnabled') ?? true;
+    mascotStyle = (prefs.getInt('mascotStyle') ?? 0).clamp(0, 1).toInt();
     folderEmojis.clear();
     try {
       final raw = prefs.getString('folderEmojis');
@@ -601,10 +702,8 @@ class AppStore extends ChangeNotifier {
     } catch (_) {
       /* Emojis estragados: começa sem. */
     }
-    plusAction = (prefs.getInt('plusAction') ?? 0).clamp(0, 2).toInt();
     swipeRight = (prefs.getInt('swipeRight') ?? 0).clamp(0, 4).toInt();
     swipeLeft = (prefs.getInt('swipeLeft') ?? 1).clamp(0, 4).toInt();
-    compactCards = prefs.getBool('compactCards') ?? false;
     showFolderChips = prefs.getBool('showFolderChips') ?? true;
     pinnedFolders
       ..clear()
@@ -612,9 +711,6 @@ class AppStore extends ChangeNotifier {
     calendarOnlyDated = prefs.getBool('calendarOnlyDated') ?? false;
     vaultWrongSinceOpen = prefs.getInt('vaultWrongSinceOpen') ?? 0;
     vaultLastWrongAt = DateTime.tryParse(prefs.getString('vaultLastWrongAt') ?? '');
-    newNoteColor = (prefs.getInt('newNoteColor') ?? 0)
-        .clamp(0, NotoAppearance.noteColors.length - 1)
-        .toInt();
     showShortcutsBar = prefs.getBool('showShortcutsBar') ?? false;
     // 2.8: Arquivadas, Lixeira, Pastas e Tags agora ficam no menu da tela
     // inicial. A barra antiga some uma vez; dá para ligar de novo nos Ajustes.
@@ -625,6 +721,27 @@ class AppStore extends ChangeNotifier {
     recentSearches
       ..clear()
       ..addAll(prefs.getStringList('recentSearches') ?? const []);
+    dailyGoal = (prefs.getInt('dailyGoal') ?? 0).clamp(0, 100000).toInt();
+    readActivity(_jsonOr(prefs.getString('activity')));
+    readPetNames(_jsonOr(prefs.getString('petNames')));
+    petPoints.clear();
+    petForms.clear();
+    habits.clear();
+    if (prefs.containsKey('petPoints')) {
+      readPetPoints(_jsonOr(prefs.getString('petPoints')));
+    } else if (activity.isNotEmpty) {
+      // Quem já escrevia antes da 4.18 não começa do zero, mas também não
+      // pula direto para a última forma.
+      final words = activity.values.fold(0, (a, b) => a + b);
+      addPetPoints(
+        NotoSkin.all[NotoSkin.safeIndex(skin)].name,
+        words.clamp(0, 600).toInt(),
+      );
+    }
+    readPetForms(_jsonOr(prefs.getString('petForms')));
+    readHabits(_jsonOr(prefs.getString('habits')));
+    vaultBiometric = prefs.getBool('vaultBiometric') ?? false;
+    readSavedSearches(_jsonOr(prefs.getString('savedSearches')));
     vaultLockSeconds = (prefs.getInt('vaultLockSeconds') ?? 30).clamp(0, 3600).toInt();
     pinnedNotificationNoteId = prefs.getString('pinnedNotificationNoteId');
     await prefs.remove('homeShowPulse');
@@ -684,6 +801,8 @@ class AppStore extends ChangeNotifier {
       notes.remove(note);
       histories.remove(note.id);
       _savedContent.remove(note.id);
+      // Sem isso, um rascunho esquecido trazia a nota de volta.
+      _forgetDraft(note.id);
     }
 
     loaded = true;
@@ -698,6 +817,15 @@ class AppStore extends ChangeNotifier {
     // Backup automático: roda sozinho em segundo plano, sem travar a tela.
     // Se falhar, só não marca como feito — o app continua normal.
     unawaited(maybeRunAutoBackup(this));
+    unawaited(
+      cleanOrphanAudios(
+        jsonEncode([
+          for (final note in notes) note.editor['audios'],
+          for (final list in histories.values)
+            for (final revision in list) revision.editor['audios'],
+        ]),
+      ),
+    );
     runDailyResets();
   }
 
@@ -711,6 +839,13 @@ class AppStore extends ChangeNotifier {
   }
 
   Future<void> _saveQueue = Future<void>.value();
+
+  /// Muda uma opção: a tela responde na hora e a gravação vem depois.
+  Future<void> apply(VoidCallback change) {
+    change();
+    notifyListeners();
+    return save();
+  }
 
   Future<void> save() {
     // Nunca grava antes de ler: se a leitura falhou, gravar apagaria as notas.
@@ -805,37 +940,33 @@ class AppStore extends ChangeNotifier {
     await prefs.setInt('autoBackup', autoBackup);
     await prefs.setString('vaultQuestion', vaultQuestion);
     await prefs.setBool('homeShowToday', homeShowToday);
-    await prefs.setBool('pureBlack', pureBlack);
-    await prefs.setBool('largeText', largeText);
-    await prefs.setInt('cardRadius', cardRadius);
+    await prefs.setInt('uiTextSize', uiTextSize);
+    await prefs.setBool('readingFont', readingFont);
+    await prefs.setBool('roomyText', roomyText);
+    await prefs.setBool('boldText', boldText);
+    await prefs.setBool('highContrast', highContrast);
+    await prefs.setBool('reduceMotion', reduceMotion);
+    await prefs.setBool('plainBackground', plainBackground);
+    await prefs.setBool('haptics', haptics);
+    await prefs.setBool('themeTransitions', themeTransitions);
+    await prefs.setBool('openingAnimation', openingAnimation);
     await prefs.setInt('gridColumns', gridColumns);
     await prefs.setInt('previewLines', previewLines);
-    await prefs.setBool('cardShowFolder', cardShowFolder);
-    await prefs.setBool('cardShowDate', cardShowDate);
-    await prefs.setBool('cardShowTags', cardShowTags);
-    await prefs.setDouble('editorLineHeight', editorLineHeight);
-    await prefs.setString('homeTitle', homeTitle);
     await prefs.setString('userName', userName);
-    await prefs.setString('userAvatar', userAvatar);
-    await prefs.setString('headerPhrase', headerPhrase);
     await prefs.setBool('showGreeting', showGreeting);
-    await prefs.setBool('glassCards', glassCards);
-    await prefs.setBool('roundChecks', roundChecks);
-    await prefs.setInt('cardStyle', cardStyle);
     await prefs.setInt('skin', _skin);
     await prefs.setBool('skinSchedule', skinSchedule);
     await prefs.setStringList('scheduledSkins', [
       for (final v in scheduledSkins) '$v',
     ]);
     await prefs.setInt('widgetStyle', widgetStyle);
-    await prefs.setBool('celebrate', celebrate);
     await prefs.setBool('livingBackground', livingBackground);
     await prefs.setBool('writingFx', writingFx);
+    await prefs.setBool('mascotEnabled', mascotEnabled);
+    await prefs.setInt('mascotStyle', mascotStyle);
     await prefs.setString('folderEmojis', jsonEncode(folderEmojis));
-    await prefs.setInt('plusAction', plusAction);
     await prefs.setInt('swipeRight', swipeRight);
     await prefs.setInt('swipeLeft', swipeLeft);
-    await prefs.setBool('compactCards', compactCards);
     await prefs.setBool('showFolderChips', showFolderChips);
     await prefs.setStringList('pinnedFolders', pinnedFolders);
     await prefs.setBool('calendarOnlyDated', calendarOnlyDated);
@@ -845,9 +976,16 @@ class AppStore extends ChangeNotifier {
     } else {
       await prefs.setString('vaultLastWrongAt', vaultLastWrongAt!.toIso8601String());
     }
-    await prefs.setInt('newNoteColor', newNoteColor);
     await prefs.setBool('showShortcutsBar', showShortcutsBar);
     await prefs.setStringList('recentSearches', recentSearches);
+    await prefs.setInt('dailyGoal', dailyGoal);
+    await prefs.setString('petNames', jsonEncode(petNames));
+    await prefs.setString('petPoints', jsonEncode(petPoints));
+    await prefs.setString('petForms', jsonEncode(petForms));
+    await prefs.setString('habits', jsonEncode([for (final h in habits) h.toJson()]));
+    await prefs.setBool('vaultBiometric', vaultBiometric);
+    await prefs.setString('activity', jsonEncode(activity));
+    await prefs.setString('savedSearches', jsonEncode(savedSearches));
     await prefs.setInt('vaultLockSeconds', vaultLockSeconds);
     if (pinnedNotificationNoteId == null) {
       await prefs.remove('pinnedNotificationNoteId');
@@ -870,9 +1008,59 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  static Object? _jsonOr(String? raw) {
+    if (raw == null) return null;
+    try {
+      return jsonDecode(raw);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Lê os dias escritos (das preferências ou de um backup), ignorando o que
+  /// vier estragado. Com o mesmo dia nos dois, vale o maior.
+  void readActivity(Object? raw) {
+    if (raw is! Map) return;
+    raw.forEach((key, value) {
+      if (value is! num || DateTime.tryParse('$key') == null) return;
+      final words = value.toInt();
+      if (words >= (activity['$key'] ?? 0)) activity['$key'] = words;
+    });
+  }
+
+  void readPetNames(Object? raw) {
+    if (raw is! Map) return;
+    raw.forEach((key, value) {
+      if (value is String && value.trim().isNotEmpty) petNames['$key'] = value;
+    });
+  }
+
+  void readSavedSearches(Object? raw) {
+    if (raw is! List) return;
+    for (final item in raw) {
+      if (item is! Map || item['name'] is! String) continue;
+      saveSearch(Map<String, dynamic>.from(item));
+    }
+  }
+
+  /// Guarda uma busca; outra com o mesmo nome é trocada.
+  void saveSearch(Map<String, dynamic> search) {
+    savedSearches
+      ..removeWhere((item) => item['name'] == search['name'])
+      ..add(search);
+  }
+
   void _captureRevisions() {
     for (final note in notes) {
       final previous = _savedContent[note.id];
+      if (previous == null) {
+        // Nota que nasceu agora; as importadas trazem a data original.
+        if (DateTime.now().difference(note.createdAt).inMinutes < 5) {
+          _countWriting('', note.body, note);
+        }
+      } else if (previous.body != note.body) {
+        _countWriting(previous.body, note.body, note);
+      }
       if (previous != null &&
           (previous.title != note.title ||
               previous.body != note.body ||
@@ -1220,6 +1408,8 @@ class AppStore extends ChangeNotifier {
 
   /// Reagenda com o texto atual (ex.: ao mover para o cofre, esconde o conteúdo).
   Future<void> refreshReminder(Note note) async {
+    // Nota na lixeira não avisa (um backup pode trazer nota apagada).
+    if (note.deletedAt != null) return;
     final next = nextReminder(note);
     if (next == null || !next.isAfter(DateTime.now())) return;
     await scheduleReminder(note, next, note.reminderRepeat);
@@ -1339,13 +1529,16 @@ class AppStore extends ChangeNotifier {
   }
 
   void delete(Note note) {
-    cancelReminder(note);
+    // Só desmarca o aviso: a nota guarda o horário, para o lembrete voltar
+    // se ela sair da lixeira. Antes ele se perdia no "Desfazer".
+    _cancelScheduled(note);
     note.deletedAt = DateTime.now();
     save();
   }
 
   void restore(Note note) {
     note.deletedAt = null;
+    unawaited(refreshReminder(note));
     save();
   }
 
@@ -1357,6 +1550,20 @@ class AppStore extends ChangeNotifier {
       SharedPreferences.getInstance().then(
         (prefs) => prefs.remove('editor.draft.$id'),
       ),
+    );
+  }
+
+  /// Alguma nota além de [except], ou versão antiga dela, usa este arquivo.
+  bool fileInUse(String path, {Note? except}) {
+    bool inside(Map<String, dynamic> editor) =>
+        editor['drawing'] == path ||
+        (editor['photos'] as List? ?? const []).contains(path);
+    return notes.any(
+      (note) =>
+          !identical(note, except) &&
+          (inside(note.editor) ||
+              (histories[note.id] ?? const <NoteRevision>[])
+                  .any((r) => inside(r.editor))),
     );
   }
 

@@ -70,7 +70,7 @@ void main() {
   );
 
   test('migrates old tables but leaves fenced code intact', () {
-    final old =
+    const old =
         'Antes\n| A | B |\n| --- | --- |\n| 1 | 2 |\nDepois\n```\n| A | B |\n| --- | --- |\n```';
     final migrated = migrateTables(old);
     expect(migrated.tables, hasLength(1));
@@ -169,7 +169,7 @@ void main() {
     final p1 = File('${dir.path}/foto1.png')..writeAsBytesSync(png);
     final p2 = File('${dir.path}/foto2.png')..writeAsBytesSync(png);
     final store = AppStore()..loaded = true;
-    final original =
+    const original =
         'Antes\n$notoPhotoMarker\nMeio\n$notoPhotoMarker\nFim';
     final note = Note(
       id: 'fotos',
@@ -233,7 +233,7 @@ void main() {
     final p1 = File('${dir.path}/foto1.png')..writeAsBytesSync(png);
     final p2 = File('${dir.path}/foto2.png')..writeAsBytesSync(png);
     final store = AppStore()..loaded = true;
-    final original = 'A\n$notoPhotoMarker$notoPhotoMarker\nB';
+    const original = 'A\n$notoPhotoMarker$notoPhotoMarker\nB';
     final note = Note(
       id: 'fotos3',
       title: 'Fotos',
@@ -284,7 +284,7 @@ void main() {
     final p1 = File('${dir.path}/foto1.png')..writeAsBytesSync(png);
     final p2 = File('${dir.path}/foto2.png')..writeAsBytesSync(png);
     final store = AppStore()..loaded = true;
-    final original =
+    const original =
         'A\n$notoPhotoMarker\nMeio\n$notoPhotoMarker\nB';
     final note = Note(
       id: 'fotos2',
@@ -306,8 +306,13 @@ void main() {
       (w) => w is TextField && w.controller is NotoRichController,
     );
     final controller = tester.widget<TextField>(field).controller!;
-    // Toca no X do segundo cartão.
-    await tester.tap(find.byIcon(Icons.close_rounded).at(1));
+    // Toca no X do segundo cartão. A foto inteira ocupa a largura do texto
+    // (sem teto de altura), então o segundo cartão pode ficar abaixo da
+    // dobra: rola até ele antes de tocar.
+    final closeSecond = find.byIcon(Icons.close_rounded).at(1);
+    await tester.ensureVisible(closeSecond);
+    await tester.pump();
+    await tester.tap(closeSecond);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(controller.text, 'A\n$notoPhotoMarker\nMeio\nB');

@@ -19,10 +19,16 @@ import 'noto_features.dart';
 import 'noto_models.dart';
 import 'noto_power_tools.dart';
 import 'noto_library.dart';
+import 'noto_secrets.dart';
 import 'noto_settings.dart';
+import 'noto_rhythm.dart';
+import 'noto_evolution_page.dart';
+import 'noto_habits.dart';
+import 'noto_join.dart';
 import 'noto_smart.dart';
 import 'noto_store.dart';
 import 'noto_theme.dart';
+import 'noto_tiles.dart';
 import 'noto_dictation.dart';
 import 'noto_tasks.dart';
 import 'noto_vault.dart';
@@ -42,13 +48,13 @@ class _HomeShellState extends State<HomeShell> {
   int sortOrder = 0;
 
   // Saudação sorteada do período atual (manhã, tarde, noite ou madrugada):
-  // uma por abertura do app, e outra quando pedir nos Ajustes.
+  // uma por abertura do app, sem repetir a última.
   NotoGreeting _greeting = NotoGreeting.pick();
   final _searchFocus = FocusNode();
 
   final Set<String> selectedIds = {};
   void _select(Note note) => setState(() {
-    HapticFeedback.selectionClick();
+    NotoHaptics.selectionClick();
     if (!selectedIds.add(note.id)) selectedIds.remove(note.id);
   });
   Future<String?> _askText(String title, String label, String action) async {
@@ -103,28 +109,30 @@ class _HomeShellState extends State<HomeShell> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text(
-                title,
-                style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+              child: Column(
+                children: [
+                  NotoSheetTitle(title),
+                  NotoListTile(
+                    leading: const Icon(Icons.add_rounded),
+                    title: Text(createLabel),
+                    onTap: () => Navigator.pop(ctx, '\u0000novo'),
+                  ),
+                ],
               ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.add_rounded),
-              title: Text(createLabel),
-              onTap: () => Navigator.pop(ctx, '\u0000novo'),
             ),
             Flexible(
               child: ListView(
                 shrinkWrap: true,
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.viewPaddingOf(ctx).bottom + 12,
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  0,
+                  16,
+                  MediaQuery.viewPaddingOf(ctx).bottom + 12,
                 ),
                 children: [
                   for (final item in items)
-                    ListTile(
+                    NotoListTile(
                       leading: Icon(icon),
                       title: Text(item),
                       onTap: () => Navigator.pop(ctx, item),
@@ -224,7 +232,12 @@ class _HomeShellState extends State<HomeShell> {
                     allPinned ? Icons.push_pin : Icons.push_pin_outlined,
                     allPinned ? 'Desfixar' : 'Fixar',
                   ),
-                  action('archive', Icons.archive_outlined, 'Arquivar'),
+                  // Com duas ou mais, juntar vale mais que arquivar (que
+                  // continua em Mais).
+                  if (chosen.length >= 2)
+                    action('merge', Icons.call_merge_rounded, 'Juntar')
+                  else
+                    action('archive', Icons.archive_outlined, 'Arquivar'),
                   action(
                     'trash',
                     Icons.delete_outline_rounded,
@@ -264,22 +277,16 @@ class _HomeShellState extends State<HomeShell> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                chosen.length == 1
+              NotoSheetTitle(chosen.length == 1
                     ? 'Mais para 1 nota'
-                    : 'Mais para ${chosen.length} notas',
-                style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 12),
+                    : 'Mais para ${chosen.length} notas'),
               GridView.count(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 crossAxisCount: 3,
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 10,
-                childAspectRatio: 1.15,
+                childAspectRatio: 1.15 / math.sqrt(notoTextGrowth(ctx)),
                 children: [
                   tile('tag', Icons.label_outline_rounded, 'Adicionar tag'),
                   tile(
@@ -289,7 +296,7 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                   tile('share', Icons.ios_share_rounded, 'Compartilhar'),
                   if (chosen.length >= 2)
-                    tile('merge', Icons.call_merge_rounded, 'Juntar'),
+                    tile('archive', Icons.archive_outlined, 'Arquivar'),
                   tile('vault', Icons.lock_outline_rounded, 'Cofre'),
                 ],
               ),
@@ -301,60 +308,76 @@ class _HomeShellState extends State<HomeShell> {
     if (choice != null && mounted) await _bulk(choice);
   }
 
-  /// Junta as notas escolhidas numa nova; as originais vão para a lixeira.
-  Future<void> _mergeNotes(List<Note> chosen) async {
-    if (chosen.length < 2) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(duration: const Duration(seconds: 2), content: Text('Escolha pelo menos 2 notas para juntar.')),
-      );
-      return;
-    }
-    final ok = await _confirm(
-      'Juntar ${chosen.length} notas?',
-      'Vira uma nota nova com tudo junto. As originais vão para a lixeira, '
-          'e dá para recuperar de lá.',
-      'Juntar',
-    );
-    if (!ok || !mounted) return;
-    final ordered = List.of(chosen)
-      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
-    final parts = <String>[];
-    final tables = <dynamic>[];
-    final code = <dynamic>[];
-    final tags = <String>{};
-    for (final note in ordered) {
-      parts.add('## ${displayTitle(note)}\n${note.body.trim()}');
-      tables.addAll((note.editor['tables'] as List?) ?? const []);
-      code.addAll((note.editor['code'] as List?) ?? const []);
-      tags.addAll(note.tags);
-    }
-    final merged = Note(
+  /// Junta as notas escolhidas numa nova, na ordem e do jeito que a pessoa
+  /// decidir na janela.
+  Future<void> _mergeNotes() async {
+    // Na ordem em que foram tocadas, não na da tela.
+    final byId = {for (final n in _active) n.id: n};
+    final chosen = [
+      for (final id in selectedIds)
+        if (byId[id] != null) byId[id]!,
+    ];
+    if (chosen.length < 2) return;
+    final plan = await askJoin(context, chosen);
+    if (plan == null || !mounted) return;
+    final store = widget.store;
+    final merged = joinNotes(
+      plan,
       id: DateTime.now().microsecondsSinceEpoch.toString(),
-      title: 'Notas juntas',
-      body: parts.join('\n\n'),
-      updatedAt: DateTime.now(),
-      folder: ordered.first.folder,
-      tags: tags.toList(),
-      checklist: ordered.any((n) => n.checklist),
-      font: widget.store.defaultNoteFont,
-      editor: {'tables': tables, 'code': code},
+      now: DateTime.now(),
     );
-    widget.store.notes.add(merged);
-    for (final note in chosen) {
-      widget.store.cancelReminder(note);
-      note.deletedAt = DateTime.now();
+    final before = [for (final n in plan.notes) (n, n.reminderAt, n.reminderRepeat)];
+    store.addFromExisting(merged);
+    if (plan.trashOriginals) {
+      for (final note in plan.notes) {
+        store.cancelReminder(note);
+        note.deletedAt = DateTime.now();
+      }
+    } else {
+      // As originais ficam: o lembrete toca só nelas, não em dobro.
+      merged
+        ..reminderAt = null
+        ..reminderRepeat = 0;
     }
-    await widget.store.save();
+    await store.save();
+    if (merged.reminderAt != null) await store.refreshReminder(merged);
     if (!mounted) return;
     setState(selectedIds.clear);
     await _openNote(merged);
+    if (!mounted || !store.notes.contains(merged) || merged.deletedAt != null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 6),
+        persist: false,
+        content: Text('${plan.notes.length} notas viraram uma'),
+        action: SnackBarAction(
+          label: 'Separar de novo',
+          onPressed: () async {
+            store.cancelReminder(merged);
+            // Vai para a lixeira, e não embora: ela pode ter sido editada.
+            merged.deletedAt = DateTime.now();
+            for (final (note, at, repeat) in before) {
+              note
+                ..deletedAt = null
+                ..reminderAt = at
+                ..reminderRepeat = repeat;
+            }
+            await store.save();
+            for (final (note, at, _) in before) {
+              if (at != null) await store.refreshReminder(note);
+            }
+            if (mounted) setState(() {});
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _bulk(String action) async {
     final chosen = _active.where((n) => selectedIds.contains(n.id)).toList();
     if (chosen.isEmpty) return;
     if (action == 'merge') {
-      await _mergeNotes(chosen);
+      await _mergeNotes();
       return;
     }
     if (action == 'share') {
@@ -444,7 +467,7 @@ class _HomeShellState extends State<HomeShell> {
     };
     final undoable = action == 'archive' || action == 'trash';
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(duration: const Duration(seconds: 2),
+      SnackBar(duration: const Duration(seconds: 6), persist: false,
         content: Text(message),
         action: undoable
             ? SnackBarAction(
@@ -554,16 +577,6 @@ class _HomeShellState extends State<HomeShell> {
     color: widget.store.newNoteColor,
   );
 
-  Future<void> _pickAvatar() async {
-    final picked = await pickAvatar(
-      context,
-      current: widget.store.userAvatar,
-    );
-    if (picked == null || !mounted) return;
-    setState(() => widget.store.userAvatar = picked);
-    await widget.store.save();
-  }
-
   /// Nota do dia (como no Obsidian e no Logseq): uma por dia, na pasta Diário.
   Future<void> _openToday() async {
     final now = DateTime.now();
@@ -607,7 +620,9 @@ class _HomeShellState extends State<HomeShell> {
     Widget item(String label, Widget icon, VoidCallback onTap) => Expanded(
       child: Tooltip(
         message: label,
-        child: InkWell(
+        child: NotoTapScale(
+          scale: .92,
+          child: InkWell(
           onTap: onTap,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -625,6 +640,7 @@ class _HomeShellState extends State<HomeShell> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );
@@ -649,7 +665,11 @@ class _HomeShellState extends State<HomeShell> {
           top: false,
           child: SizedBox(
             height: 68,
-            child: Row(
+            // Com letra enorme os nomes se atropelavam; os ícones e a
+            // dica de toque longo continuam no tamanho cheio.
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3,
+              child: Row(
               children: [
                 item(
                   'Menu',
@@ -684,7 +704,7 @@ class _HomeShellState extends State<HomeShell> {
                           onTap: _createNote,
                           // Segurar o + cria direto o outro tipo de nota.
                           onLongPress: () {
-                            HapticFeedback.mediumImpact();
+                            NotoHaptics.mediumImpact();
                             _createNote(direct: list ? 'blank' : 'checklist');
                           },
                           child: SizedBox(
@@ -716,6 +736,7 @@ class _HomeShellState extends State<HomeShell> {
                   _openSettings,
                 ),
               ],
+            ),
             ),
           ),
         ),
@@ -932,7 +953,7 @@ class _HomeShellState extends State<HomeShell> {
     final list = _active.where((note) {
       if (scope == _NoteScope.favorites && !note.favorite) return false;
       if (scope == _NoteScope.pinned && !note.pinned) return false;
-      if (folder != null && note.folder != folder) return false;
+      if (folder != null && !_inFolder(note.folder, folder!)) return false;
       if (tag != null &&
           !note.tags.any((item) => item.toLowerCase() == tag!.toLowerCase())) {
         return false;
@@ -991,10 +1012,14 @@ class _HomeShellState extends State<HomeShell> {
       }
       if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
       if (sortOrder == 1) return a.updatedAt.compareTo(b.updatedAt);
-      if (sortOrder == 2)
-        return a.title.toLowerCase().compareTo(b.title.toLowerCase());
-      if (sortOrder == 3)
-        return b.title.toLowerCase().compareTo(a.title.toLowerCase());
+      if (sortOrder == 2) {
+        return foldForSearch(displayTitle(a))
+            .compareTo(foldForSearch(displayTitle(b)));
+      }
+      if (sortOrder == 3) {
+        return foldForSearch(displayTitle(b))
+            .compareTo(foldForSearch(displayTitle(a)));
+      }
       if (sortOrder == 4) return b.createdAt.compareTo(a.createdAt);
       if (sortOrder == 6) {
         final ad = a.dueAt, bd = b.dueAt;
@@ -1007,6 +1032,17 @@ class _HomeShellState extends State<HomeShell> {
       return b.updatedAt.compareTo(a.updatedAt);
     });
     return list;
+  }
+
+  /// Quantas arquivadas têm o que a pessoa procurou: a busca não olha lá, e
+  /// parecia que a nota tinha sumido.
+  int _archivedMatches() {
+    final wanted = foldForSearch(query.trim());
+    if (wanted.isEmpty) return 0;
+    return widget.store.notes
+        .where((n) => n.archived && n.deletedAt == null && !n.locked)
+        .where((n) => foldForSearch('${n.title} ${n.body}').contains(wanted))
+        .length;
   }
 
   bool get _hasFilters =>
@@ -1066,6 +1102,9 @@ class _HomeShellState extends State<HomeShell> {
       context,
       notoRoute<bool>(
         EditorPage(store: widget.store, note: note, isNew: isNew),
+        skin: note.skin == null
+            ? null
+            : NotoSkin.skinForNote(note.skin, widget.store.skin),
       ),
     );
   }
@@ -1085,21 +1124,16 @@ class _HomeShellState extends State<HomeShell> {
         builder: (context, setModalState) => SafeArea(
           child: Padding(
             padding: EdgeInsets.fromLTRB(
+              16,
               20,
-              12,
-              20,
+              16,
               MediaQuery.viewPaddingOf(sheetContext).bottom + 20,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Fonte da nota nova',
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 4),
+                const NotoSheetTitle('Fonte da nota nova'),
                 const Text(
                   'A nota já nasce com a fonte padrão. Dá para trocar '
                   'só desta vez.',
@@ -1122,8 +1156,7 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
+                NotoListTile(
                   leading: const Icon(Icons.font_download_outlined),
                   title: Text(NotoAppearance.fonts[chosen].name),
                   subtitle: chosen == store.defaultNoteFont
@@ -1199,24 +1232,12 @@ class _HomeShellState extends State<HomeShell> {
     final choice = shortcut ?? await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          14,
-          20,
-          MediaQuery.viewPaddingOf(sheetContext).bottom + 24,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Nova nota',
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 10),
+      builder: (sheetContext) => NotoSheetBody(
+        title: 'Nova nota',
+        children: [
+            
             _CreateRow(
+              icon: Icons.note_add_outlined,
               title: 'Em branco',
               subtitle: folder != null
                   ? 'Vai para a pasta $folder'
@@ -1226,13 +1247,15 @@ class _HomeShellState extends State<HomeShell> {
               onTap: () => Navigator.pop(sheetContext, 'blank'),
             ),
             _CreateRow(
+              icon: Icons.checklist_rounded,
               title: 'Lista de tarefas',
               subtitle: 'Com caixas para marcar',
               onTap: () => Navigator.pop(sheetContext, 'checklist'),
             ),
             if (canPaste)
               _CreateRow(
-                title: 'Colar o que copiei',
+                icon: Icons.content_paste_rounded,
+              title: 'Colar o que copiei',
                 subtitle: 'Cria a nota com o texto copiado',
                 onTap: () => Navigator.pop(sheetContext, 'paste'),
               ),
@@ -1240,6 +1263,7 @@ class _HomeShellState extends State<HomeShell> {
             // mesmo sem nenhum modelo salvo (antes ela sumia e os modelos
             // prontos ficavam inalcançáveis).
             _CreateRow(
+              icon: Icons.dashboard_customize_outlined,
               title: 'Usar um modelo',
               subtitle: widget.store.templates.isEmpty
                   ? '${starterTemplates.length} modelos prontos'
@@ -1247,7 +1271,6 @@ class _HomeShellState extends State<HomeShell> {
               onTap: () => Navigator.pop(sheetContext, 'template'),
             ),
           ],
-        ),
       ),
     );
     if (!mounted || choice == null) return;
@@ -1264,7 +1287,7 @@ class _HomeShellState extends State<HomeShell> {
       if (!mounted) return;
       if (pasted.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(duration: const Duration(seconds: 2), content: Text('Não tem texto copiado.')),
+          const SnackBar(duration: Duration(seconds: 2), content: Text('Não tem texto copiado.')),
         );
         return;
       }
@@ -1285,8 +1308,10 @@ class _HomeShellState extends State<HomeShell> {
     savedFolders.add(targetFolder);
     savedTags.addAll(targetTags);
     await _saveCollections();
-    // A fonte é confirmada aqui, antes de criar: sem ela, não cria nada.
-    final confirmedFont = await _confirmNewNoteFont();
+    // A fonte padrão vai direto, sem perguntar.
+    final confirmedFont = widget.store.askNoteFont
+        ? await _confirmNewNoteFont()
+        : widget.store.defaultNoteFont;
     if (confirmedFont == null || !mounted) return;
 
     final note = Note(
@@ -1315,23 +1340,19 @@ class _HomeShellState extends State<HomeShell> {
           ),
           child: ListView(
             shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(12, 14, 12, 24),
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                child: Text(
-                  'Meus modelos',
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
+                child: NotoSheetTitle('Meus modelos'),
               ),
               if (widget.store.templates.isEmpty)
                 const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
                   child: Text('Nenhum modelo seu ainda.'),
                 ),
               for (final template in widget.store.templates)
-                ListTile(
+                NotoListTile(
                   leading: Text(
                     template.emoji.isEmpty ? '📄' : template.emoji,
                     style: const TextStyle(fontSize: 20),
@@ -1351,7 +1372,7 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                 ),
               const Padding(
-                padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
+                padding: EdgeInsets.fromLTRB(4, 6, 4, 0),
                 child: Text(
                   'Para criar um modelo seu, abra uma nota e use o menu ⋮ > '
                   'Salvar como modelo.',
@@ -1359,7 +1380,7 @@ class _HomeShellState extends State<HomeShell> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 20, 8, 6),
+                padding: const EdgeInsets.fromLTRB(4, 20, 4, 6),
                 child: Text(
                   'Prontos para usar',
                   style: Theme.of(context).textTheme.titleMedium
@@ -1367,7 +1388,7 @@ class _HomeShellState extends State<HomeShell> {
                 ),
               ),
               for (final template in starterTemplates)
-                ListTile(
+                NotoListTile(
                   leading: Text(
                     template.emoji,
                     style: const TextStyle(fontSize: 20),
@@ -1624,17 +1645,13 @@ class _HomeShellState extends State<HomeShell> {
           ),
           child: ListView(
             shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
             children: [
               Row(
                 children: [
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      folders ? 'Pastas' : 'Tags',
-                      style: Theme.of(sheetContext).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
+                    child: NotoSheetTitle(folders ? 'Pastas' : 'Tags'),
                   ),
                   FilledButton.tonalIcon(
                     onPressed: () => Navigator.pop(sheetContext, 'new'),
@@ -1653,7 +1670,7 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                 ),
               for (final item in items)
-                ListTile(
+                NotoListTile(
                   leading: folders &&
                           (widget.store.folderEmojis[item] ?? '').isNotEmpty
                       ? SizedBox(
@@ -1680,25 +1697,13 @@ class _HomeShellState extends State<HomeShell> {
                               Navigator.pop(sheetContext, '$value:$item'),
                           itemBuilder: (_) => [
                             if (folders)
-                              const PopupMenuItem(
-                                value: 'emoji',
-                                child: Text('Escolher emoji'),
-                              ),
+                              notoMenuItem(value: 'emoji', icon: Icons.emoji_emotions_outlined, label: 'Escolher emoji'),
                             if (!(folders && item == 'Geral'))
-                              const PopupMenuItem(
-                                value: 'rename',
-                                child: Text('Renomear'),
-                              ),
+                              notoMenuItem(value: 'rename', icon: Icons.drive_file_rename_outline_rounded, label: 'Renomear'),
                             if (folders)
-                              const PopupMenuItem(
-                                value: 'export',
-                                child: Text('Exportar a pasta'),
-                              ),
+                              notoMenuItem(value: 'export', icon: Icons.ios_share_rounded, label: 'Exportar a pasta'),
                             if (!(folders && item == 'Geral'))
-                              const PopupMenuItem(
-                                value: 'delete',
-                                child: Text('Apagar'),
-                              ),
+                              notoMenuItem(value: 'delete', icon: Icons.delete_outline_rounded, label: 'Apagar', danger: true),
                           ],
                         ),
                 ),
@@ -1768,20 +1773,16 @@ class _HomeShellState extends State<HomeShell> {
           ),
           child: ListView(
             padding: EdgeInsets.fromLTRB(
-              20,
               16,
               20,
+              16,
               MediaQuery.viewPaddingOf(sheetContext).bottom + 28,
             ),
             children: [
               Row(
                 children: [
-                  Expanded(
-                    child: Text(
-                      'Busca avançada',
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
+                  const Expanded(
+                    child: NotoSheetTitle('Busca avançada'),
                   ),
                   TextButton(
                     onPressed: () => setModalState(() {
@@ -1800,16 +1801,14 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                 ],
               ),
-              RadioListTile<_NoteScope>(
-                contentPadding: EdgeInsets.zero,
+              NotoRadioTile<_NoteScope>(
                 value: _NoteScope.all,
                 groupValue: draftScope,
                 title: const Text('Todas'),
                 onChanged: (value) =>
                     setModalState(() => draftScope = value ?? _NoteScope.all),
               ),
-              RadioListTile<_NoteScope>(
-                contentPadding: EdgeInsets.zero,
+              NotoRadioTile<_NoteScope>(
                 value: _NoteScope.favorites,
                 groupValue: draftScope,
                 title: const Text('Favoritas'),
@@ -1817,8 +1816,7 @@ class _HomeShellState extends State<HomeShell> {
                   () => draftScope = value ?? _NoteScope.favorites,
                 ),
               ),
-              RadioListTile<_NoteScope>(
-                contentPadding: EdgeInsets.zero,
+              NotoRadioTile<_NoteScope>(
                 value: _NoteScope.pinned,
                 groupValue: draftScope,
                 title: const Text('Fixadas'),
@@ -1871,6 +1869,7 @@ class _HomeShellState extends State<HomeShell> {
               ],
               const SizedBox(height: 14),
               DropdownButtonFormField<int>(
+                isExpanded: true,
                 initialValue: draftPriority,
                 decoration: const InputDecoration(labelText: 'Prioridade'),
                 items: const [
@@ -1885,35 +1884,34 @@ class _HomeShellState extends State<HomeShell> {
                 onChanged: (value) =>
                     setModalState(() => draftPriority = value ?? 0),
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              NotoSwitchTile(
+                secondary: const Icon(Icons.notifications_none_rounded),
                 title: const Text('Só com lembrete'),
                 value: draftReminder,
                 onChanged: (value) =>
                     setModalState(() => draftReminder = value),
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              NotoSwitchTile(
+                secondary: const Icon(Icons.checklist_rounded),
                 title: const Text('Só listas de tarefas'),
                 value: draftChecklist,
                 onChanged: (value) =>
                     setModalState(() => draftChecklist = value),
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              NotoSwitchTile(
+                secondary: const Icon(Icons.event_outlined),
                 title: const Text('Só com prazo'),
                 value: draftDue,
                 onChanged: (value) => setModalState(() => draftDue = value),
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              NotoSwitchTile(
+                secondary: const Icon(Icons.running_with_errors_rounded),
                 title: const Text('Só atrasadas'),
                 subtitle: const Text('Prazo já passou'),
                 value: draftOverdue,
                 onChanged: (value) => setModalState(() => draftOverdue = value),
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
+              NotoListTile(
                 leading: const Icon(Icons.date_range_outlined),
                 title: const Text('Editadas entre'),
                 subtitle: Text(
@@ -1964,6 +1962,55 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
+  void _openRhythm() => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => RhythmPage(store: widget.store),
+        ),
+      );
+
+  /// Guarda a busca atual (texto e filtros) com um nome.
+  Future<void> _saveSearch() async {
+    final name = await _askText('Guardar esta busca', 'Nome', 'Guardar');
+    if (name == null || !mounted) return;
+    setState(
+      () => widget.store.saveSearch({
+        'name': name,
+        'query': query.trim(),
+        'scope': scope.name,
+        'folder': folder,
+        'tag': tag,
+        'reminder': reminderOnly,
+        'checklist': checklistOnly,
+        'due': dueOnly,
+        'overdue': overdueOnly,
+        'priority': priorityFilter,
+        'from': updatedFrom?.toIso8601String(),
+        'to': updatedTo?.toIso8601String(),
+      }),
+    );
+    await widget.store.save();
+  }
+
+  void _useSearch(Map<String, dynamic> saved) {
+    DateTime? date(Object? raw) => raw is String ? DateTime.tryParse(raw) : null;
+    final text = saved['query'] is String ? saved['query'] as String : '';
+    _searchController.text = text;
+    setState(() {
+      query = text;
+      scope = _NoteScope.values.asNameMap()[saved['scope']] ?? _NoteScope.all;
+      folder = saved['folder'] is String ? saved['folder'] as String : null;
+      tag = saved['tag'] is String ? saved['tag'] as String : null;
+      reminderOnly = saved['reminder'] == true;
+      checklistOnly = saved['checklist'] == true;
+      dueOnly = saved['due'] == true;
+      overdueOnly = saved['overdue'] == true;
+      priorityFilter = saved['priority'] is int ? saved['priority'] as int : 0;
+      updatedFrom = date(saved['from']);
+      updatedTo = date(saved['to']);
+    });
+  }
+
   /// Menu único da tela inicial: tudo que não é nota fica aqui.
   Future<void> _openHub({required int archived, required int trash}) async {
     final reminders = widget.store.notes
@@ -1975,6 +2022,7 @@ class _HomeShellState extends State<HomeShell> {
               (n.reminderRepeat > 0 || n.reminderAt!.isAfter(DateTime.now())),
         )
         .length;
+    final habits = habitsLeft(widget.store.habits, DateTime.now());
     final choice = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
@@ -1988,50 +2036,51 @@ class _HomeShellState extends State<HomeShell> {
               badge: badge,
               onTap: () => Navigator.pop(ctx, id),
             );
-        return SingleChildScrollView(
-          child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            0,
-            16,
-            MediaQuery.viewPaddingOf(ctx).bottom + 16,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Menu',
-                style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w900,
+        return NotoSheetMotion(
+          child: SingleChildScrollView(
+            child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              0,
+              16,
+              MediaQuery.viewPaddingOf(ctx).bottom + 16,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const NotoSheetTitle('Menu'),
+                GridView.count(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 1.08 / math.sqrt(notoTextGrowth(ctx)),
+                  children: [
+                    tile('sort', Icons.sort_rounded, 'Ordenar'),
+                    tile('today', Icons.today_rounded, 'Hoje'),
+                    tile('reminders', Icons.notifications_active_outlined,
+                        'Lembretes', reminders > 0 ? '$reminders' : null),
+                    tile('calendar', Icons.calendar_month_outlined, 'Calendário'),
+                    tile('folders', Icons.folder_outlined, 'Pastas'),
+                    tile('tags', Icons.label_outline_rounded, 'Tags'),
+                    tile('archive', Icons.archive_outlined, 'Arquivadas',
+                        archived > 0 ? '$archived' : null),
+                    tile('trash', Icons.delete_outline_rounded, 'Lixeira',
+                        trash > 0 ? '$trash' : null),
+                    tile('habits', Icons.task_alt_rounded, 'Hábitos',
+                        habits > 0 ? '$habits' : null),
+                    tile('pet', Icons.pets_rounded, 'Meu pet'),
+                    tile('rhythm', Icons.local_fire_department_outlined, 'Seu ritmo'),
+                    tile('memories', Icons.auto_stories_outlined, 'Relembrar'),
+                    tile('templates', Icons.dashboard_customize_outlined, 'Modelos'),
+                    tile('backup', Icons.cloud_upload_outlined, 'Backup'),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 12),
-              GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 3,
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 1.15,
-                children: [
-                  tile('sort', Icons.sort_rounded, 'Ordenar'),
-                  tile('today', Icons.today_rounded, 'Hoje'),
-                  tile('reminders', Icons.notifications_active_outlined,
-                      'Lembretes', reminders > 0 ? '$reminders' : null),
-                  tile('calendar', Icons.calendar_month_outlined, 'Calendário'),
-                  tile('folders', Icons.folder_outlined, 'Pastas'),
-                  tile('tags', Icons.label_outline_rounded, 'Tags'),
-                  tile('archive', Icons.archive_outlined, 'Arquivadas',
-                      archived > 0 ? '$archived' : null),
-                  tile('trash', Icons.delete_outline_rounded, 'Lixeira',
-                      trash > 0 ? '$trash' : null),
-                  tile('templates', Icons.dashboard_customize_outlined, 'Modelos'),
-                  tile('backup', Icons.cloud_upload_outlined, 'Backup'),
-                ],
-              ),
-            ],
-          ),
+              ],
+            ),
+            ),
           ),
         );
       },
@@ -2057,6 +2106,35 @@ class _HomeShellState extends State<HomeShell> {
         );
       case 'calendar':
         _openCalendar();
+      case 'habits':
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => HabitsPage(store: widget.store),
+          ),
+        );
+      case 'pet':
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => EvolutionPage(
+              store: widget.store,
+              skin: NotoSkin.current,
+            ),
+          ),
+        );
+      case 'rhythm':
+        _openRhythm();
+      case 'memories':
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => MemoriesPage(
+              store: widget.store,
+              onOpen: (note) => _openNote(note),
+            ),
+          ),
+        );
       case 'folders':
         _manageCollection(folders: true);
       case 'tags':
@@ -2074,7 +2152,7 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
-  /// Aplica a ordem escolhida (no menu ⋯ ou nos Ajustes) e guarda para
+  /// Aplica a ordem escolhida no Menu e guarda para
   /// as próximas aberturas, no mesmo lugar de antes ('notoSortOrder').
   Future<void> _applySortOrder(int value) async {
     setState(() => sortOrder = value);
@@ -2082,35 +2160,26 @@ class _HomeShellState extends State<HomeShell> {
     await prefs.setInt('notoSortOrder', value);
   }
 
-  /// Sorteia outra saudação na hora (botão "Trocar a saudação" dos Ajustes).
-  void _reshuffleGreeting() {
-    setState(() => _greeting = NotoGreeting.pick());
-  }
-
-  /// Topo mínimo da tela inicial: avatar, saudação sorteada do horário
+  /// Topo mínimo da tela inicial: saudação sorteada do horário
   /// e a frase de baixo. A saudação quebra de linha em vez de cortar.
   /// Segurar o texto por 2 segundos abre o cofre (antes era no logo).
   Widget _topGreeting() {
     final store = widget.store;
+    // Halo da cor do fundo: separa a saudação do desenho do tema.
+    final glow = Theme.of(context).colorScheme.surface;
+    final halo = _hasWallpaper
+        ? null
+        : [
+            for (final blur in const [2.0, 3.0, 4.0, 6.0, 9.0])
+              Shadow(color: glow, blurRadius: blur),
+          ];
     final name = store.userName.trim();
-    final phrase = store.headerPhrase.trim();
-    final subtitle = store.showGreeting
-        ? (phrase.isNotEmpty ? phrase : _greeting.sub)
-        : null;
+    final subtitle = store.showGreeting ? _greeting.sub : null;
     final title = store.showGreeting
         ? _greeting.line(name)
-        : (store.homeTitle.trim().isEmpty ? 'Noto' : store.homeTitle.trim());
+        : 'Noto';
     return Row(
       children: [
-        Tooltip(
-          message: 'Trocar avatar',
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: _pickAvatar,
-            child: _avatarCircle(54),
-          ),
-        ),
-        const SizedBox(width: 14),
         Expanded(
           child: RawGestureDetector(
             gestures: {
@@ -2122,7 +2191,7 @@ class _HomeShellState extends State<HomeShell> {
                       duration: const Duration(seconds: 2),
                     ),
                     (instance) => instance.onLongPress = () {
-                      HapticFeedback.mediumImpact();
+                      NotoHaptics.mediumImpact();
                       openVault(context, widget.store);
                     },
                   ),
@@ -2130,8 +2199,12 @@ class _HomeShellState extends State<HomeShell> {
             child: GestureDetector(
               // Tocar na saudação volta ao começo da lista.
               onTap: _scrollToTop,
-              child: Column(
+              behavior: HitTestBehavior.opaque,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Column(
                 mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -2144,6 +2217,7 @@ class _HomeShellState extends State<HomeShell> {
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontSize: 23,
                       height: 1.1,
+                      shadows: halo,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
@@ -2154,14 +2228,20 @@ class _HomeShellState extends State<HomeShell> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
+                        fontFamily: Theme.of(context)
+                            .textTheme
+                            .bodyMedium
+                            ?.fontFamily,
                         fontSize: 13,
                         height: 1.25,
+                        shadows: halo,
                         color: Theme.of(context).colorScheme.onSurface
-                            .withValues(alpha: .68),
+                            .withValues(alpha: .85),
                       ),
                     ),
                   ],
                 ],
+              ),
               ),
             ),
           ),
@@ -2174,15 +2254,15 @@ class _HomeShellState extends State<HomeShell> {
           child: GestureDetector(
             onTap: _scrollToTop,
             onLongPress: () {
-              HapticFeedback.mediumImpact();
+              NotoHaptics.mediumImpact();
               openVault(context, widget.store);
             },
             child: ClipRRect(
               borderRadius: skinRadius(12),
               child: Image.asset(
                 'assets/app_icon.png',
-                width: 46,
-                height: 46,
+                width: 48,
+                height: 48,
               ),
             ),
           ),
@@ -2191,54 +2271,11 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  /// O avatar redondo do topo, igual ao do cartão antigo: imagem do
-  /// avatar escolhido, emoji, inicial do nome ou a mãozinha.
-  Widget _avatarCircle(double size) {
-    final cs = Theme.of(context).colorScheme;
-    final name = widget.store.userName.trim();
-    final avatar = widget.store.userAvatar.trim();
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [cs.primary, Color.lerp(cs.primary, cs.tertiary, .6)!],
-        ),
-      ),
-      child: avatarAsset(avatar) != null
-          ? Padding(
-              padding: const EdgeInsets.all(5),
-              child: Image.asset(avatarAsset(avatar)!),
-            )
-          : avatar.isNotEmpty
-          ? Text(avatar, style: TextStyle(fontSize: size * .5))
-          : name.isNotEmpty
-          ? Text(
-              name.characters.first.toUpperCase(),
-              style: TextStyle(
-                fontSize: size * .44,
-                fontWeight: FontWeight.w900,
-                color: cs.onPrimary,
-              ),
-            )
-          : Icon(
-              Icons.waving_hand_rounded,
-              color: cs.onPrimary,
-              size: size * .5,
-            ),
-    );
-  }
-
   void _openSettings() => Navigator.push(
     context,
     MaterialPageRoute(
       builder: (_) => SettingsPage(
         store: widget.store,
-        sortOrder: sortOrder,
-        onSortPicked: _applySortOrder,
-        onNewGreeting: _reshuffleGreeting,
       ),
     ),
   );
@@ -2269,7 +2306,7 @@ class _HomeShellState extends State<HomeShell> {
     setState(() => note.archived = true);
     widget.store.save();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(duration: const Duration(seconds: 2),
+      SnackBar(duration: const Duration(seconds: 6), persist: false,
         content: const Text('Nota arquivada'),
         action: SnackBarAction(
           label: 'Desfazer',
@@ -2287,7 +2324,7 @@ class _HomeShellState extends State<HomeShell> {
     setState(() => note.deletedAt = DateTime.now());
     widget.store.save();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(duration: const Duration(seconds: 2),
+      SnackBar(duration: const Duration(seconds: 6), persist: false,
         content: const Text('Nota movida para a lixeira'),
         action: SnackBarAction(
           label: 'Desfazer',
@@ -2320,12 +2357,12 @@ class _HomeShellState extends State<HomeShell> {
         return true;
       case 2:
         widget.store.togglePin(note);
-        HapticFeedback.selectionClick();
+        NotoHaptics.selectionClick();
         return false;
       case 3:
         note.favorite = !note.favorite;
         widget.store.save();
-        HapticFeedback.selectionClick();
+        NotoHaptics.selectionClick();
         return false;
     }
     return false;
@@ -2425,8 +2462,10 @@ class _HomeShellState extends State<HomeShell> {
         final row = rows[index];
         if (row is String) {
           return Padding(
-            padding: EdgeInsets.fromLTRB(4, index == 0 ? 2 : 14, 0, 8),
-            child: Text(
+            padding: EdgeInsets.fromLTRB(0, index == 0 ? 2 : 14, 0, 8),
+            child: Align(
+ alignment: Alignment.centerLeft,
+ child: SceneLabel(child: Text(
               row.toUpperCase(),
               style: TextStyle(
                 fontSize: 11.5,
@@ -2434,9 +2473,9 @@ class _HomeShellState extends State<HomeShell> {
                 letterSpacing: 1,
                 color: Theme.of(
                   context,
-                ).colorScheme.onSurface.withValues(alpha: .6),
+                ).colorScheme.onSurface.withValues(alpha: .82),
               ),
-            ),
+            ),)),
           );
         }
         return Padding(
@@ -2453,6 +2492,20 @@ class _HomeShellState extends State<HomeShell> {
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
       children: [
+        for (final saved in widget.store.savedSearches)
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: InputChip(
+              avatar: const Icon(Icons.bookmark_rounded, size: 16),
+              label: Text('${saved['name']}'),
+              onPressed: () => _useSearch(saved),
+              deleteButtonTooltipMessage: 'Apagar busca guardada',
+              onDeleted: () {
+                setState(() => widget.store.savedSearches.remove(saved));
+                widget.store.save();
+              },
+            ),
+          ),
         for (final item in widget.store.recentSearches)
           Padding(
             padding: const EdgeInsets.only(right: 8),
@@ -2501,13 +2554,13 @@ class _HomeShellState extends State<HomeShell> {
         },
         child: Scaffold(
         backgroundColor: _hasWallpaper ? Colors.transparent : null,
-        // Topo limpo (4.9): só avatar e saudação, sem barra sólida — o
+        // Topo limpo (4.9): só saudação, sem barra sólida — o
         // fundo do tema aparece até em cima. Menu, busca, nova nota,
         // tarefas e ajustes moram na barra de baixo.
         extendBodyBehindAppBar: true,
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          toolbarHeight: 92,
+          toolbarHeight: 92 * notoTextGrowth(context),
           titleSpacing: 18,
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
@@ -2552,9 +2605,10 @@ class _HomeShellState extends State<HomeShell> {
                 child: TextField(
                   controller: _searchController,
                   focusNode: _searchFocus,
-                  decoration: InputDecoration(
-                    hintText: 'Buscar no Noto (dica: #tag)',
-                    prefixIcon: IconButton(
+                  decoration: notoSearchDecoration(
+                    context,
+                    hint: 'Buscar no Noto (dica: #tag)',
+                    prefix: IconButton(
                       tooltip: 'Busca avançada',
                       onPressed: _showFilters,
                       icon: Badge(
@@ -2563,7 +2617,7 @@ class _HomeShellState extends State<HomeShell> {
                         child: const Icon(Icons.tune_rounded),
                       ),
                     ),
-                    suffixIcon: query.isEmpty
+                    suffix: query.isEmpty
                         ? IconButton(
                             tooltip: 'Buscar falando',
                             icon: const Icon(Icons.mic_none_rounded),
@@ -2589,13 +2643,25 @@ class _HomeShellState extends State<HomeShell> {
               ),
               if (searching &&
                   query.isEmpty &&
-                  widget.store.recentSearches.isNotEmpty)
+                  !_hasFilters &&
+                  (widget.store.recentSearches.isNotEmpty ||
+                      widget.store.savedSearches.isNotEmpty))
                 _recentSearches(),
               // Sem cartão grande de saudação e sem atalhos de pastas
               // abaixo da busca: a saudação mora no topo, e pastas e
               // filtros moram no menu ⋯ e na busca avançada.
               if (widget.store.homeShowToday)
-                _TodayLine(snapshot: snapshot, onTasks: _openTasks),
+                _TodayLine(
+                  snapshot: snapshot,
+                  onTasks: _openTasks,
+                  streak: currentStreak(
+                    writingDays(widget.store.activity, widget.store.notes)
+                        .keys
+                        .toSet(),
+                    DateTime.now(),
+                  ),
+                  onRhythm: _openRhythm,
+                ),
               if (widget.store.shouldNudgeBackup)
                 _TipCard(
                   text:
@@ -2624,15 +2690,17 @@ class _HomeShellState extends State<HomeShell> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: SceneLabel(child: Text(
                         _hasFilters || query.trim().isNotEmpty
                             ? '${notes.length} ${notes.length == 1 ? 'encontrada' : 'encontradas'}'
                             : '${notes.length} ${notes.length == 1 ? 'nota' : 'notas'}',
                         style: Theme.of(context).textTheme.labelLarge
                             ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
+                      ),)),
                     ),
-                    // A ordem das notas mora no menu ⋯ e nos Ajustes,
+                    // A ordem das notas mora no Menu,
                     // num só lugar, em vez de duplicada aqui.
                     if (folder != null)
                       Flexible(
@@ -2654,6 +2722,12 @@ class _HomeShellState extends State<HomeShell> {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
+                    if (_hasFilters || query.trim().isNotEmpty)
+                      IconButton(
+                        tooltip: 'Guardar esta busca',
+                        onPressed: _saveSearch,
+                        icon: const Icon(Icons.bookmark_add_outlined, size: 21),
+                      ),
                     if (_hasFilters)
                       TextButton(
                         onPressed: _clearFilters,
@@ -2668,6 +2742,8 @@ class _HomeShellState extends State<HomeShell> {
                         filtered: _hasFilters || query.trim().isNotEmpty,
                         query: query.trim(),
                         onCreate: _createNote,
+                        archived: _archivedMatches(),
+                        onArchive: _openArchive,
                         onClear: () {
                           _searchController.clear();
                           setState(() => query = '');
@@ -2687,7 +2763,8 @@ class _HomeShellState extends State<HomeShell> {
                                 crossAxisSpacing: 12,
                                 mainAxisSpacing: 12,
                                 mainAxisExtent:
-                                    widget.store.compactCards ? 168 : 224,
+                                    (widget.store.compactCards ? 168 : 224) *
+                                    notoTextGrowth(context),
                               );
                           // Fixadas e Outras em blocos separados (como no Keep).
                           final pinnedNotes =
@@ -2709,8 +2786,11 @@ class _HomeShellState extends State<HomeShell> {
                               SliverToBoxAdapter(
                                 child: Padding(
                                   padding:
-                                      const EdgeInsets.fromLTRB(22, 4, 20, 10),
-                                  child: Row(
+                                      const EdgeInsets.fromLTRB(20, 4, 20, 10),
+                                  child: Align(
+ alignment: Alignment.centerLeft,
+ child: SceneLabel(child: Row(
+ mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Icon(
                                         icon,
@@ -2728,11 +2808,11 @@ class _HomeShellState extends State<HomeShell> {
                                           fontWeight: FontWeight.w800,
                                           color: Theme.of(context)
                                               .colorScheme
-                                              .primary,
+                                              .onSurface,
                                         ),
                                       ),
                                     ],
-                                  ),
+                                  ),)),
                                 ),
                               );
                           return CustomScrollView(
@@ -2799,53 +2879,68 @@ class _HubTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Material(
-      color: cs.surfaceContainerHigh,
-      borderRadius: skinRadius(20),
-      child: InkWell(
-        borderRadius: skinRadius(20),
-        onTap: onTap,
-        child: Stack(
-          children: [
-            Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 28, color: cs.primary),
-                  const SizedBox(height: 8),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
+    final radius = skinRadius(14);
+    return NotoTapScale(
+      child: Material(
+        // Botão de verdade: véu do texto sobre a superfície, borda visível
+        // e sombra leve, em qualquer skin.
+        color: notoButtonFill(cs),
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: notoButtonLine(cs), width: 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
+            children: [
+              Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    NotoIconBox(size: 42, child: Icon(icon)),
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: FittedBox(
+                        // Fonte larga (a pixelada) encolhe em vez de cortar.
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            if (badge != null)
-              Positioned(
-                top: 8,
-                right: 8,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: cs.primary,
-                    borderRadius: skinRadius(10),
-                  ),
-                  child: Text(
-                    badge!,
-                    style: TextStyle(
-                      color: cs.onPrimary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
+              if (badge != null)
+                Positioned(
+                  top: 7,
+                  right: 7,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: cs.primary,
+                      borderRadius: skinRadius(10),
+                    ),
+                    child: Text(
+                      badge!,
+                      style: TextStyle(
+                        color: cs.onPrimary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -2853,7 +2948,16 @@ class _HubTile extends StatelessWidget {
 }
 
 class _TodayLine extends StatelessWidget {
-  const _TodayLine({required this.snapshot, required this.onTasks});
+  const _TodayLine({
+    required this.snapshot,
+    required this.onTasks,
+    required this.streak,
+    required this.onRhythm,
+  });
+
+  /// Dias seguidos escrevendo; aparece a partir de dois.
+  final int streak;
+  final VoidCallback onRhythm;
 
   final TodaySnapshot snapshot;
   final VoidCallback onTasks;
@@ -2882,6 +2986,8 @@ class _TodayLine extends StatelessWidget {
               ? '1 editada hoje'
               : '${snapshot.touched} editadas hoje',
         ),
+      if (streak > 1)
+        (Icons.local_fire_department_outlined, '$streak dias seguidos'),
     ];
     // Sem nada para mostrar, o resumo some em vez de ocupar espaço.
     if (items.isEmpty) return const SizedBox.shrink();
@@ -2895,9 +3001,12 @@ class _TodayLine extends StatelessWidget {
           for (final item in items)
             GestureDetector(
               // Tocar nas tarefas abre a lista com todas elas.
+              // e a sequência abre o ritmo.
               onTap: item.$1 == Icons.check_box_outline_blank_rounded
                   ? onTasks
-                  : null,
+                  : item.$1 == Icons.local_fire_department_outlined
+                      ? onRhythm
+                      : null,
               child: Container(
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 11),
@@ -2951,30 +3060,55 @@ class _TipCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    // Na cor do texto do cartão: a de destaque sumia em alguns temas.
+    final style = TextButton.styleFrom(foregroundColor: cs.onPrimaryContainer);
+    final buttons = [
+      if (actionLabel != null)
+        TextButton(style: style, onPressed: onAction, child: Text(actionLabel!)),
+      TextButton(
+        style: style,
+        onPressed: onClose,
+        child: Text(actionLabel == null ? 'Entendi' : 'Agora não'),
+      ),
+    ];
+    final body = Text(
+      text,
+      style: TextStyle(color: cs.onPrimaryContainer, height: 1.35),
+    );
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-      padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
+      padding: const EdgeInsets.fromLTRB(14, 10, 4, 2),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .32,
+      ),
       decoration: BoxDecoration(
         color: cs.primaryContainer,
         borderRadius: skinRadius(14),
       ),
-      child: Row(
-        children: [
-          Icon(Icons.lightbulb_outline_rounded, color: cs.onPrimaryContainer),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(color: cs.onPrimaryContainer, height: 1.35),
+      // Texto na largura toda e botões embaixo: do lado, ele virava uma
+      // coluna fina que tomava a tela.
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(0, 2, 10, 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.lightbulb_outline_rounded,
+                    size: 21,
+                    color: cs.onPrimaryContainer,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(child: body),
+                ],
+              ),
             ),
-          ),
-          if (actionLabel != null)
-            TextButton(onPressed: onAction, child: Text(actionLabel!)),
-          TextButton(
-            onPressed: onClose,
-            child: Text(actionLabel == null ? 'Entendi' : 'Agora não'),
-          ),
-        ],
+            Wrap(alignment: WrapAlignment.end, children: buttons),
+          ],
+        ),
       ),
     );
   }
@@ -3143,6 +3277,7 @@ class _NoteCard extends StatelessWidget {
     final accentText =
         customTextColor ?? (hasWallpaper ? Colors.white : cs.primary);
     final reminder = note.reminderAt;
+    final audios = (note.editor['audios'] as List? ?? const []).length;
     final showReminder =
         reminder != null &&
         (note.reminderRepeat > 0 || reminder.isAfter(DateTime.now()));
@@ -3337,6 +3472,30 @@ class _NoteCard extends StatelessWidget {
                                   ),
                                 ],
                               ),
+                            if (audios > 0)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.mic_none_rounded,
+                                    size: 12,
+                                    color: metadataColor,
+                                    semanticLabel: audios == 1
+                                        ? 'Com áudio'
+                                        : 'Com $audios áudios',
+                                  ),
+                                  if (audios > 1)
+                                    ExcludeSemantics(
+                                      child: Text(
+                                        ' $audios',
+                                        style: TextStyle(
+                                          color: metadataColor,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
                             if (showReminder)
                               Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -3488,19 +3647,36 @@ class _EmptyNotes extends StatelessWidget {
     required this.query,
     required this.onCreate,
     required this.onClear,
+    this.archived = 0,
+    this.onArchive,
   });
+  final int archived;
+  final VoidCallback? onArchive;
   final bool filtered;
   final String query;
   final VoidCallback onCreate;
   final VoidCallback onClear;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
+  Widget build(BuildContext context) {
+    final secret = archived == 0 ? searchSecretFor(query) : null;
+    final cs = Theme.of(context).colorScheme;
+    // Cartão com fundo e rolagem: solto na cena, o texto sumia no desenho.
+    return Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+      child: Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: cs.surface.withValues(alpha: .92),
+        borderRadius: skinRadius(20),
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (secret != null)
+            SecretAnswer(key: ValueKey(secret), secret: secret)
+          else ...[
           Icon(
             filtered ? Icons.search_off_rounded : Icons.edit_note_rounded,
             size: 48,
@@ -3516,7 +3692,20 @@ class _EmptyNotes extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium,
           ),
+          ],
           const SizedBox(height: 16),
+          if (filtered && archived > 0) ...[
+            FilledButton.icon(
+              onPressed: onArchive,
+              icon: const Icon(Icons.archive_outlined),
+              label: Text(
+                archived == 1
+                    ? 'Tem 1 nas arquivadas'
+                    : 'Tem $archived nas arquivadas',
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           if (filtered)
             OutlinedButton(
               onPressed: onClear,
@@ -3531,56 +3720,29 @@ class _EmptyNotes extends StatelessWidget {
         ],
       ),
     ),
+    ),
   );
+  }
 }
 
 class _CreateRow extends StatelessWidget {
   const _CreateRow({
+    required this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
   });
+  final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => NotoTile(
+    icon: icon,
+    title: title,
+    subtitle: subtitle,
     onTap: onTap,
-    child: Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 13),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: Theme.of(context).colorScheme.outlineVariant,
-          ),
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 2),
-                Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
-              ],
-            ),
-          ),
-          Icon(
-            Icons.arrow_forward_rounded,
-            size: 18,
-            color: Theme.of(context).colorScheme.onSurface
-                .withValues(alpha: .36),
-          ),
-        ],
-      ),
-    ),
   );
 }
 
@@ -3738,6 +3900,10 @@ class _AnimatedBackgroundState extends State<_AnimatedBackground>
     final bg = skin.background;
     // Tela OLED: preto de verdade, sem gradiente nem cena.
     if (widget.oled) return const ColoredBox(color: Colors.black);
+    if (NotoSkinTheme.plainOf(context)) {
+      _controller.stop();
+      return ColoredBox(color: cs.surface);
+    }
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     final duration = _wantedDuration();
     if (_controller.duration != duration) _controller.duration = duration;

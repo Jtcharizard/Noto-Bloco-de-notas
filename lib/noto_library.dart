@@ -8,6 +8,8 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'noto_audio.dart';
+import 'noto_secrets.dart';
 import 'noto_skins.dart';
 import 'noto_editor.dart';
 import 'noto_features.dart';
@@ -16,6 +18,7 @@ import 'noto_rich_editor.dart';
 import 'noto_smart.dart';
 import 'noto_store.dart';
 import 'noto_update.dart';
+import 'noto_tiles.dart';
 
 class FontPickerSheet extends StatefulWidget {
   const FontPickerSheet({super.key, required this.selected});
@@ -44,19 +47,14 @@ class _FontPickerSheetState extends State<FontPickerSheet> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  NotoSheetTitle(
                     'Fontes',
-                    style: Theme.of(context).textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w900),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${NotoAppearance.fonts.length} estilos para escolher',
-                    style: Theme.of(context).textTheme.bodyMedium,
+                    subtitle:
+                        '${NotoAppearance.fonts.length} estilos para escolher',
                   ),
                   const SizedBox(height: 14),
                   TextField(
@@ -78,21 +76,14 @@ class _FontPickerSheetState extends State<FontPickerSheet> {
             ),
             Expanded(
               child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                 itemCount: visible.length,
                 itemBuilder: (_, position) {
                   final index = visible[position];
                   final font = NotoAppearance.fonts[index];
                   final selected = widget.selected == index;
-                  return ListTile(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: skinRadius(16),
-                    ),
+                  return NotoListTile(
                     selected: selected,
-                    selectedTileColor: Theme.of(context)
-                        .colorScheme
-                        .primaryContainer
-                        .withValues(alpha: .55),
                     title: Text(
                       font.name,
                       style: TextStyle(
@@ -105,9 +96,6 @@ class _FontPickerSheetState extends State<FontPickerSheet> {
                       preview.trim().isEmpty ? font.subtitle : preview,
                       style: TextStyle(fontFamily: font.family),
                     ),
-                    trailing: selected
-                        ? const Icon(Icons.check_circle_rounded)
-                        : null,
                     onTap: () => Navigator.pop(context, index),
                   );
                 },
@@ -174,16 +162,11 @@ class WallpaperSheet extends StatelessWidget {
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * .72,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                note == null ? 'Fundo do aplicativo' : 'Fundo da nota',
-                style: Theme.of(context).textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 12),
+              NotoSheetTitle(note == null ? 'Fundo do aplicativo' : 'Fundo da nota'),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.tonalIcon(
@@ -197,8 +180,7 @@ class WallpaperSheet extends StatelessWidget {
               // escolhendo "Sem foto" na grade, o que ninguém descobria.
               if (hasCustom) ...[
                 const SizedBox(height: 12),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
+                NotoListTile(
                   leading: ClipRRect(
                     borderRadius: skinRadius(12),
                     child: Image.file(
@@ -323,15 +305,19 @@ class ArchivePage extends StatelessWidget {
           ),
         ),
         body: items.isEmpty
-            ? const Center(child: Text('Nenhuma nota arquivada.'))
+            ? const NotoEmptyState(
+                icon: Icons.archive_outlined,
+                title: 'Nenhuma nota arquivada',
+                text: 'Arquivar tira a nota da tela inicial sem apagar. '
+                    'Deslize um cartão para a direita ou use o menu da nota.',
+              )
             : ListView.separated(
                 padding: const EdgeInsets.all(16),
                 itemCount: items.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                separatorBuilder: (_, __) => const SizedBox.shrink(),
                 itemBuilder: (_, index) {
                   final note = items[index];
-                  return Card(
-                    child: ListTile(
+                  return NotoListTile(
                       leading: const Icon(Icons.archive_outlined),
                       title: Text(
                         displayTitle(note),
@@ -350,22 +336,34 @@ class ArchivePage extends StatelessWidget {
                       trailing: PopupMenuButton<String>(
                         tooltip: 'Opções',
                         onSelected: (value) {
-                          if (value == 'unarchive') store.unarchive(note);
-                          if (value == 'trash') store.delete(note);
+                          final back = value == 'unarchive';
+                          back ? store.unarchive(note) : store.delete(note);
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(
+                                duration: const Duration(seconds: 6),
+                                persist: false,
+                                content: Text(
+                                  back
+                                      ? 'De volta à tela inicial'
+                                      : 'Foi para a lixeira',
+                                ),
+                                action: SnackBarAction(
+                                  label: 'Desfazer',
+                                  onPressed: () => back
+                                      ? store.archive(note)
+                                      : store.restore(note),
+                                ),
+                              ),
+                            );
                         },
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(
-                            value: 'unarchive',
-                            child: Text('Desarquivar'),
-                          ),
-                          PopupMenuItem(
-                            value: 'trash',
-                            child: Text('Mover para a lixeira'),
-                          ),
+                        itemBuilder: (_) => [
+                          notoMenuItem(value: 'unarchive', icon: Icons.unarchive_outlined, label: 'Desarquivar'),
+                          notoMenuItem(value: 'trash', icon: Icons.delete_outline_rounded, label: 'Mover para a lixeira', danger: true),
                         ],
                       ),
-                    ),
-                  );
+                    );
                 },
               ),
       );
@@ -378,6 +376,61 @@ String _trashSubtitle(DateTime deletedAt) {
   final when = DateFormat('dd/MM').format(deletedAt);
   if (left <= 1) return 'Apagada em $when · some amanhã';
   return 'Apagada em $when · some em $left dias';
+}
+
+/// Mostra o que tem numa nota da lixeira, para decidir se ela volta.
+Future<void> _peekTrash(BuildContext context, AppStore store, Note note) async {
+  final text = note.locked ? '' : readablePreview(note.body);
+  final back = await showModalBottomSheet<bool>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    builder: (ctx) => NotoSheetBody(
+      title: note.locked ? 'Nota do cofre' : displayTitle(note),
+      subtitle: _trashSubtitle(note.deletedAt!),
+      children: [
+        NotoPanel(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(ctx).height * .4,
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: SingleChildScrollView(
+                child: Text(
+                  note.locked
+                      ? 'O texto só aparece com a senha do cofre. Restaure a '
+                          'nota para ela voltar para lá.'
+                      : text.isEmpty
+                          ? 'Nota sem texto.'
+                          : text,
+                  style: const TextStyle(height: 1.5),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => Navigator.pop(ctx, true),
+            icon: const Icon(Icons.restore_rounded),
+            label: const Text('Restaurar nota'),
+          ),
+        ),
+      ],
+    ),
+  );
+  if (back != true || note.deletedAt == null) return;
+  store.restore(note);
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      duration: Duration(seconds: 2),
+      content: Text('Nota restaurada'),
+    ),
+  );
 }
 
 class TrashPage extends StatelessWidget {
@@ -443,20 +496,18 @@ class TrashPage extends StatelessWidget {
           ],
         ),
         body: items.isEmpty
-            ? const Center(
-                child: Text(
-                  'A lixeira está vazia.\nO que fica aqui por mais de 30 dias é apagado sozinho.',
-                  textAlign: TextAlign.center,
-                ),
+            ? const NotoEmptyState(
+                icon: Icons.delete_outline_rounded,
+                title: 'A lixeira está vazia',
+                text: 'O que fica aqui por mais de 30 dias é apagado sozinho.',
               )
             : ListView.separated(
                 padding: const EdgeInsets.all(16),
                 itemCount: items.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                separatorBuilder: (_, __) => const SizedBox.shrink(),
                 itemBuilder: (_, index) {
                   final note = items[index];
-                  return Card(
-                    child: ListTile(
+                  return NotoListTile(
                       title: Text(
                         note.locked
                             ? 'Nota do cofre'
@@ -465,6 +516,7 @@ class TrashPage extends StatelessWidget {
                       subtitle: Text(
                         _trashSubtitle(note.deletedAt!),
                       ),
+                      onTap: () => _peekTrash(context, store, note),
                       trailing: PopupMenuButton<String>(
                         onSelected: (value) async {
                           if (value == 'restore') store.restore(note);
@@ -494,22 +546,12 @@ class TrashPage extends StatelessWidget {
                           }
 
                         },
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(
-                            value: 'restore',
-                            child: Text('Restaurar'),
-                          ),
-                          PopupMenuItem(
-                            value: 'delete',
-                            child: Text(
-                              'Apagar de vez',
-                              style: TextStyle(color: Colors.red),
-                            ),
-                          ),
+                        itemBuilder: (_) => [
+                          notoMenuItem(value: 'restore', icon: Icons.restore_rounded, label: 'Restaurar'),
+                          notoMenuItem(value: 'delete', icon: Icons.delete_forever_outlined, label: 'Apagar de vez', danger: true),
                         ],
                       ),
-                    ),
-                  );
+                    );
                 },
               ),
       );
@@ -520,7 +562,10 @@ class TrashPage extends StatelessWidget {
 /// Monta o conteúdo do backup (.noto): notas, modelos, ajustes e imagens.
 /// Usado pelo backup manual (que compartilha o arquivo) e pelo automático
 /// (que grava o arquivo na pasta do app).
-Future<Map<String, dynamic>> buildBackupData(AppStore store) async {
+Future<Map<String, dynamic>> buildBackupData(
+  AppStore store, {
+  bool audios = true,
+}) async {
   final images = <String, String>{};
   for (final note in store.notes) {
     final path = note.customWallpaper;
@@ -539,6 +584,19 @@ Future<Map<String, dynamic>> buildBackupData(AppStore store) async {
         await File(drawing).readAsBytes(),
       );
     }
+    // Fotos no meio do texto e áudios: um arquivo por posição.
+    for (final (i, item) in (note.editor['photos'] as List? ?? const []).indexed) {
+      if (await File('$item').exists()) {
+        images['photo${i}_${note.id}'] = base64Encode(await File('$item').readAsBytes());
+      }
+    }
+    if (audios) {
+      for (final (i, audio) in NoteAudio.listFrom(note.editor['audios']).indexed) {
+        if (await File(audio.path).exists()) {
+          images['audio${i}_${note.id}'] = base64Encode(await File(audio.path).readAsBytes());
+        }
+      }
+    }
   }
   if (store.customWallpaper != null &&
       await File(store.customWallpaper!).exists()) {
@@ -556,6 +614,7 @@ Future<Map<String, dynamic>> buildBackupData(AppStore store) async {
     'settings': {
       'mode': store.mode.index,
       'accent': store.accent,
+      'accentCustom': store.accentCustom,
       'font': store.font,
       'defaultNoteFont': store.defaultNoteFont,
       'fontSize': store.fontSize,
@@ -566,32 +625,40 @@ Future<Map<String, dynamic>> buildBackupData(AppStore store) async {
       'widgetNoteId': store.widgetNoteId,
       'layoutMode': store.layoutMode,
       'homeShowToday': store.homeShowToday,
-      'pureBlack': store.pureBlack,
-      'cardRadius': store.cardRadius,
       'gridColumns': store.gridColumns,
       'previewLines': store.previewLines,
-      'cardShowFolder': store.cardShowFolder,
-      'cardShowDate': store.cardShowDate,
-      'cardShowTags': store.cardShowTags,
-      'editorLineHeight': store.editorLineHeight,
-      'homeTitle': store.homeTitle,
       'userName': store.userName,
-      'userAvatar': store.userAvatar,
-      'headerPhrase': store.headerPhrase,
       'showGreeting': store.showGreeting,
-      'glassCards': store.glassCards,
-      'roundChecks': store.roundChecks,
-      'cardStyle': store.cardStyle,
       'skin': store.chosenSkin,
       'skinSchedule': store.skinSchedule,
       'scheduledSkins': store.scheduledSkins,
       'widgetStyle': store.widgetStyle,
-      'celebrate': store.celebrate,
       'livingBackground': store.livingBackground,
       'writingFx': store.writingFx,
+      'mascotEnabled': store.mascotEnabled,
+      'mascotStyle': store.mascotStyle,
       'folderEmojis': store.folderEmojis,
-      'plusAction': store.plusAction,
-      'newNoteColor': store.newNoteColor,
+      'swipeRight': store.swipeRight,
+      'swipeLeft': store.swipeLeft,
+      'calendarOnlyDated': store.calendarOnlyDated,
+      'autoBackup': store.autoBackup,
+      'uiTextSize': store.uiTextSize,
+      'readingFont': store.readingFont,
+      'roomyText': store.roomyText,
+      'boldText': store.boldText,
+      'highContrast': store.highContrast,
+      'reduceMotion': store.reduceMotion,
+      'plainBackground': store.plainBackground,
+      'haptics': store.haptics,
+      'themeTransitions': store.themeTransitions,
+      'openingAnimation': store.openingAnimation,
+      'dailyGoal': store.dailyGoal,
+      'petNames': store.petNames,
+      'petPoints': store.petPoints,
+      'petForms': store.petForms,
+      'habits': [for (final habit in store.habits) habit.toJson()],
+      'activity': store.activity,
+      'savedSearches': store.savedSearches,
       'showShortcutsBar': store.showShortcutsBar,
       // Só o resumo da senha, nunca a senha: o cofre continua funcionando
       // ao restaurar em outro celular.
@@ -634,7 +701,11 @@ Future<bool> runAutoBackup(AppStore store) async {
     if (!await backups.exists()) await backups.create(recursive: true);
     final stamp = DateFormat('yyyy-MM-dd-HHmm').format(DateTime.now());
     final file = File('${backups.path}/Noto-backup-auto-$stamp.noto');
-    await file.writeAsString(jsonEncode(await buildBackupData(store)));
+    // Sem os áudios: eles já estão nesta mesma pasta do app, e cinco cópias
+    // de cada gravação lotariam o aparelho.
+    await file.writeAsString(
+      jsonEncode(await buildBackupData(store, audios: false)),
+    );
     // Mantém só os 5 backups automáticos mais recentes.
     final autos = (await backups.list().toList())
         .whereType<File>()
@@ -663,6 +734,16 @@ Future<bool> runAutoBackup(AppStore store) async {
 Future<void> maybeRunAutoBackup(AppStore store) async {
   if (!store.autoBackupDue) return;
   await runAutoBackup(store);
+}
+
+Future<Map<String, dynamic>> _restoreAudio(
+  NoteAudio audio,
+  Object? encoded,
+  String path,
+) async {
+  if (encoded is! String) return audio.toJson();
+  await File(path).writeAsBytes(base64Decode(encoded));
+  return NoteAudio(path: path, ms: audio.ms, name: audio.name).toJson();
 }
 
 Future<void> importBackup(BuildContext context, AppStore store) async {
@@ -714,6 +795,25 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
           final file = File('${dir.path}/restored_drawing_${note.id}.png');
           await file.writeAsBytes(base64Decode(drawing));
           note.editor['drawing'] = file.path;
+        }
+        final photos = note.editor['photos'];
+        if (photos is List) {
+          for (var i = 0; i < photos.length; i++) {
+            final photo = images['photo${i}_${note.id}'];
+            if (photo == null) continue;
+            final file = File('${dir.path}/restored_photo${i}_${note.id}.jpg');
+            await file.writeAsBytes(base64Decode(photo));
+            photos[i] = file.path;
+          }
+        }
+        final audios = NoteAudio.listFrom(note.editor['audios']);
+        if (audios.isNotEmpty) {
+          await Directory('${dir.path}/audios').create(recursive: true);
+          note.editor['audios'] = [
+            for (final (i, audio) in audios.indexed)
+              await _restoreAudio(audio, images['audio${i}_${note.id}'],
+                  '${dir.path}/audios/restored_${i}_${note.id}.m4a'),
+          ];
         }
       } catch (_) {
         /* Imagem danificada: a nota entra sem ela. */
@@ -824,25 +924,10 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
         settings[key] is T ? settings[key] as T : fallback;
     store.layoutMode = pick<num>('layoutMode', store.layoutMode).toInt().clamp(0, 2).toInt();
     store.homeShowToday = pick('homeShowToday', store.homeShowToday);
-    store.pureBlack = pick('pureBlack', store.pureBlack);
-    store.cardRadius = pick<num>('cardRadius', store.cardRadius).toInt().clamp(0, 28).toInt();
     store.gridColumns = pick<num>('gridColumns', store.gridColumns).toInt().clamp(2, 3).toInt();
     store.previewLines = pick<num>('previewLines', store.previewLines).toInt().clamp(0, 8).toInt();
-    store.cardShowFolder = pick('cardShowFolder', store.cardShowFolder);
-    store.cardShowDate = pick('cardShowDate', store.cardShowDate);
-    store.cardShowTags = pick('cardShowTags', store.cardShowTags);
-    store.editorLineHeight = pick<num>('editorLineHeight', store.editorLineHeight)
-        .toDouble()
-        .clamp(1.2, 2.2)
-        .toDouble();
-    store.homeTitle = pick('homeTitle', store.homeTitle);
     store.userName = pick('userName', store.userName);
-    store.userAvatar = pick('userAvatar', store.userAvatar);
-    store.headerPhrase = pick('headerPhrase', store.headerPhrase);
     store.showGreeting = pick('showGreeting', store.showGreeting);
-    store.glassCards = pick('glassCards', store.glassCards);
-    store.roundChecks = pick('roundChecks', store.roundChecks);
-    store.cardStyle = pick<num>('cardStyle', store.cardStyle).toInt().clamp(0, 2).toInt();
     store.chosenSkin = pick<num>('skin', store.chosenSkin).toInt();
     store.skinSchedule = pick<bool>('skinSchedule', store.skinSchedule);
     final scheduledSkins = settings['scheduledSkins'];
@@ -852,20 +937,49 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
       ];
     }
     store.widgetStyle = pick<num>('widgetStyle', store.widgetStyle).toInt();
-    store.celebrate = pick('celebrate', store.celebrate);
+    store.dailyGoal =
+        pick<num>('dailyGoal', store.dailyGoal).toInt().clamp(0, 100000).toInt();
+    store.readActivity(settings['activity']);
+    store.readPetNames(settings['petNames']);
+    store.readPetPoints(settings['petPoints']);
+    store.readPetForms(settings['petForms']);
+    store.readHabits(settings['habits']);
+    store.readSavedSearches(settings['savedSearches']);
     store.livingBackground = pick('livingBackground', store.livingBackground);
     store.writingFx = pick('writingFx', store.writingFx);
+    store.mascotEnabled = pick('mascotEnabled', store.mascotEnabled);
+    store.mascotStyle = pick<num>('mascotStyle', store.mascotStyle)
+        .toInt()
+        .clamp(0, 1)
+        .toInt();
     final emojis = settings['folderEmojis'];
     if (emojis is Map) {
       store.folderEmojis
         ..clear()
         ..addAll(emojis.map((k, v) => MapEntry('$k', '$v')));
     }
-    store.plusAction = pick<num>('plusAction', store.plusAction).toInt().clamp(0, 2).toInt();
-    store.newNoteColor = pick<num>('newNoteColor', store.newNoteColor)
+    store.accentCustom = pick('accentCustom', store.accentCustom);
+    store.swipeRight =
+        pick<num>('swipeRight', store.swipeRight).toInt().clamp(0, 4).toInt();
+    store.swipeLeft =
+        pick<num>('swipeLeft', store.swipeLeft).toInt().clamp(0, 4).toInt();
+    store.calendarOnlyDated =
+        pick('calendarOnlyDated', store.calendarOnlyDated);
+    store.autoBackup =
+        pick<num>('autoBackup', store.autoBackup).toInt().clamp(0, 2).toInt();
+    store.uiTextSize = pick<num>('uiTextSize', store.uiTextSize)
         .toInt()
-        .clamp(0, NotoAppearance.noteColors.length - 1)
+        .clamp(0, AppStore.uiTextScales.length - 1)
         .toInt();
+    store.readingFont = pick('readingFont', store.readingFont);
+    store.roomyText = pick('roomyText', store.roomyText);
+    store.boldText = pick('boldText', store.boldText);
+    store.highContrast = pick('highContrast', store.highContrast);
+    store.reduceMotion = pick('reduceMotion', store.reduceMotion);
+    store.plainBackground = pick('plainBackground', store.plainBackground);
+    store.haptics = pick('haptics', store.haptics);
+    store.themeTransitions = pick('themeTransitions', store.themeTransitions);
+    store.openingAnimation = pick('openingAnimation', store.openingAnimation);
     store.showShortcutsBar = pick('showShortcutsBar', store.showShortcutsBar);
     if (settings['vaultPinHash'] is String) {
       store.vaultPinHash = settings['vaultPinHash'] as String;
@@ -931,7 +1045,7 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
   } catch (_) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(duration: const Duration(seconds: 2),
+        const SnackBar(duration: Duration(seconds: 2),
           content: Text('Esse arquivo não é um backup do Noto.'),
         ),
       );
@@ -939,20 +1053,26 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
   }
 }
 
-void showAboutNoto(BuildContext context) => showAboutDialog(
+void showAboutNoto(BuildContext context, AppStore store) => showAboutDialog(
   context: context,
   applicationName: 'Noto',
   // Manter igual à versão do pubspec.yaml (o número antes do +).
   applicationVersion: notoAppVersion,
-  applicationIcon: ClipRRect(
-    borderRadius: skinRadius(18),
-    child: Image.asset('assets/noto_mark.png', width: 68, height: 68),
+  applicationIcon: SecretIcon(
+    onFound: () => Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => PetReunionPage(store: store)),
+    ),
+    child: ClipRRect(
+      borderRadius: skinRadius(18),
+      child: Image.asset('assets/noto_mark.png', width: 68, height: 68),
+    ),
   ),
   children: const [
     Text('Um bloco de notas simples, offline e do seu jeito.'),
     SizedBox(height: 12),
     Text(
-      'Ilustrações do tutorial e avatares: Fluent Emoji, da Microsoft, licença MIT. '
+      'Ilustrações do tutorial: Fluent Emoji, da Microsoft, licença MIT. '
       'Fotos de fundo: Wikimedia Commons, em domínio público ou CC0.',
       style: TextStyle(fontSize: 12.5),
     ),
