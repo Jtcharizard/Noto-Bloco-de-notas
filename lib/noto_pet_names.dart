@@ -7,7 +7,7 @@ import 'noto_skins.dart';
 import 'noto_store.dart';
 
 /// Nome de batismo de cada pet, pelo tema. A pessoa pode trocar qualquer um
-/// segurando o pet ou em Ajustes > Pet.
+/// segurando o pet ou em Ajustes > Aparência.
 const petNicknames = <String, String>{
   'Padrão': 'Fiapo',
   'Pixelada': 'Bitoca',

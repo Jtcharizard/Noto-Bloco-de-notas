@@ -625,36 +625,21 @@ Future<Map<String, dynamic>> buildBackupData(
       'widgetNoteId': store.widgetNoteId,
       'layoutMode': store.layoutMode,
       'homeShowToday': store.homeShowToday,
-      'pureBlack': store.pureBlack,
-      'cardRadius': store.cardRadius,
       'gridColumns': store.gridColumns,
       'previewLines': store.previewLines,
-      'cardShowFolder': store.cardShowFolder,
-      'cardShowDate': store.cardShowDate,
-      'cardShowTags': store.cardShowTags,
-      'editorLineHeight': store.editorLineHeight,
-      'homeTitle': store.homeTitle,
       'userName': store.userName,
-      'userAvatar': store.userAvatar,
-      'headerPhrase': store.headerPhrase,
       'showGreeting': store.showGreeting,
-      'glassCards': store.glassCards,
-      'roundChecks': store.roundChecks,
-      'cardStyle': store.cardStyle,
       'skin': store.chosenSkin,
       'skinSchedule': store.skinSchedule,
       'scheduledSkins': store.scheduledSkins,
       'widgetStyle': store.widgetStyle,
-      'celebrate': store.celebrate,
       'livingBackground': store.livingBackground,
       'writingFx': store.writingFx,
       'mascotEnabled': store.mascotEnabled,
       'mascotStyle': store.mascotStyle,
       'folderEmojis': store.folderEmojis,
-      'plusAction': store.plusAction,
       'swipeRight': store.swipeRight,
       'swipeLeft': store.swipeLeft,
-      'compactCards': store.compactCards,
       'calendarOnlyDated': store.calendarOnlyDated,
       'autoBackup': store.autoBackup,
       'uiTextSize': store.uiTextSize,
@@ -667,9 +652,7 @@ Future<Map<String, dynamic>> buildBackupData(
       'haptics': store.haptics,
       'themeTransitions': store.themeTransitions,
       'openingAnimation': store.openingAnimation,
-      'newNoteColor': store.newNoteColor,
       'dailyGoal': store.dailyGoal,
-      'askNoteFont': store.askNoteFont,
       'petNames': store.petNames,
       'petPoints': store.petPoints,
       'petForms': store.petForms,
@@ -941,25 +924,10 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
         settings[key] is T ? settings[key] as T : fallback;
     store.layoutMode = pick<num>('layoutMode', store.layoutMode).toInt().clamp(0, 2).toInt();
     store.homeShowToday = pick('homeShowToday', store.homeShowToday);
-    store.pureBlack = pick('pureBlack', store.pureBlack);
-    store.cardRadius = pick<num>('cardRadius', store.cardRadius).toInt().clamp(0, 28).toInt();
     store.gridColumns = pick<num>('gridColumns', store.gridColumns).toInt().clamp(2, 3).toInt();
     store.previewLines = pick<num>('previewLines', store.previewLines).toInt().clamp(0, 8).toInt();
-    store.cardShowFolder = pick('cardShowFolder', store.cardShowFolder);
-    store.cardShowDate = pick('cardShowDate', store.cardShowDate);
-    store.cardShowTags = pick('cardShowTags', store.cardShowTags);
-    store.editorLineHeight = pick<num>('editorLineHeight', store.editorLineHeight)
-        .toDouble()
-        .clamp(1.2, 2.2)
-        .toDouble();
-    store.homeTitle = pick('homeTitle', store.homeTitle);
     store.userName = pick('userName', store.userName);
-    store.userAvatar = pick('userAvatar', store.userAvatar);
-    store.headerPhrase = pick('headerPhrase', store.headerPhrase);
     store.showGreeting = pick('showGreeting', store.showGreeting);
-    store.glassCards = pick('glassCards', store.glassCards);
-    store.roundChecks = pick('roundChecks', store.roundChecks);
-    store.cardStyle = pick<num>('cardStyle', store.cardStyle).toInt().clamp(0, 2).toInt();
     store.chosenSkin = pick<num>('skin', store.chosenSkin).toInt();
     store.skinSchedule = pick<bool>('skinSchedule', store.skinSchedule);
     final scheduledSkins = settings['scheduledSkins'];
@@ -969,11 +937,9 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
       ];
     }
     store.widgetStyle = pick<num>('widgetStyle', store.widgetStyle).toInt();
-    store.celebrate = pick('celebrate', store.celebrate);
     store.dailyGoal =
         pick<num>('dailyGoal', store.dailyGoal).toInt().clamp(0, 100000).toInt();
     store.readActivity(settings['activity']);
-    store.askNoteFont = pick('askNoteFont', store.askNoteFont);
     store.readPetNames(settings['petNames']);
     store.readPetPoints(settings['petPoints']);
     store.readPetForms(settings['petForms']);
@@ -992,13 +958,11 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
         ..clear()
         ..addAll(emojis.map((k, v) => MapEntry('$k', '$v')));
     }
-    store.plusAction = pick<num>('plusAction', store.plusAction).toInt().clamp(0, 2).toInt();
     store.accentCustom = pick('accentCustom', store.accentCustom);
     store.swipeRight =
         pick<num>('swipeRight', store.swipeRight).toInt().clamp(0, 4).toInt();
     store.swipeLeft =
         pick<num>('swipeLeft', store.swipeLeft).toInt().clamp(0, 4).toInt();
-    store.compactCards = pick('compactCards', store.compactCards);
     store.calendarOnlyDated =
         pick('calendarOnlyDated', store.calendarOnlyDated);
     store.autoBackup =
@@ -1016,10 +980,6 @@ Future<void> importBackup(BuildContext context, AppStore store) async {
     store.haptics = pick('haptics', store.haptics);
     store.themeTransitions = pick('themeTransitions', store.themeTransitions);
     store.openingAnimation = pick('openingAnimation', store.openingAnimation);
-    store.newNoteColor = pick<num>('newNoteColor', store.newNoteColor)
-        .toInt()
-        .clamp(0, NotoAppearance.noteColors.length - 1)
-        .toInt();
     store.showShortcutsBar = pick('showShortcutsBar', store.showShortcutsBar);
     if (settings['vaultPinHash'] is String) {
       store.vaultPinHash = settings['vaultPinHash'] as String;
@@ -1112,7 +1072,7 @@ void showAboutNoto(BuildContext context, AppStore store) => showAboutDialog(
     Text('Um bloco de notas simples, offline e do seu jeito.'),
     SizedBox(height: 12),
     Text(
-      'Ilustrações do tutorial e avatares: Fluent Emoji, da Microsoft, licença MIT. '
+      'Ilustrações do tutorial: Fluent Emoji, da Microsoft, licença MIT. '
       'Fotos de fundo: Wikimedia Commons, em domínio público ou CC0.',
       style: TextStyle(fontSize: 12.5),
     ),

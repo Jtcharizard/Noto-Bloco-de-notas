@@ -147,7 +147,6 @@ class AppStore extends ChangeNotifier {
   bool homeShowToday = true;
 
   // Personalização
-  bool pureBlack = false;
 
   // Acessibilidade (4.13)
 
@@ -179,35 +178,37 @@ class AppStore extends ChangeNotifier {
   bool themeTransitions = true;
   bool openingAnimation = true;
 
-  int cardRadius = 16;
+  // Opções aposentadas na 5.1, quando os Ajustes foram enxugados: todo
+  // mundo usa o valor padrão, e o que estava salvo é ignorado.
+  bool get pureBlack => false;
+  int get cardStyle => 0;
+  bool get glassCards => false;
+  int get cardRadius => 16;
+  bool get compactCards => false;
+  bool get cardShowFolder => true;
+  bool get cardShowTags => true;
+  bool get cardShowDate => true;
+  int get plusAction => 0;
+  int get newNoteColor => 0;
+  bool get askNoteFont => false;
+  bool get roundChecks => false;
+  bool get celebrate => true;
+  double get editorLineHeight => 1.6;
+
+
   int gridColumns = 2;
   int previewLines = 4;
-  bool cardShowFolder = true;
-  bool cardShowDate = true;
-  bool cardShowTags = true;
-  double editorLineHeight = 1.6;
-  String homeTitle = '';
 
   /// Como a pessoa quer ser chamada na saudação da tela inicial.
   String userName = '';
 
-  /// Emoji que aparece como avatar na saudação ('' = inicial do nome).
-  String userAvatar = '';
 
-  /// Frase abaixo da saudação ('' = mostra a data de hoje).
-  String headerPhrase = '';
 
   /// Mostra o cartão de saudação no topo da tela inicial.
   bool showGreeting = true;
 
-  /// Cards translúcidos, deixando o fundo do app aparecer.
-  bool glassCards = false;
 
-  /// Caixas de marcar redondas (como no Lembretes do iPhone).
-  bool roundChecks = false;
 
-  /// Estilo dos cards: 0 = borda, 1 = sombra, 2 = liso.
-  int cardStyle = 0;
 
   /// Skin do app (NotoSkin.all): 0 = padrão, 1 = pixelada...
   int _skin = 0;
@@ -247,8 +248,6 @@ class AppStore extends ChangeNotifier {
   /// Estilo dos widgets (widgetStyles): 0 = igual ao app.
   int widgetStyle = 0;
 
-  /// Confete quando a última tarefa da lista é marcada.
-  bool celebrate = true;
 
   /// Fundo da skin reagindo à escrita no editor (4.10.0).
   bool livingBackground = true;
@@ -272,15 +271,11 @@ class AppStore extends ChangeNotifier {
     return emoji == null || emoji.isEmpty ? folder : '$emoji $folder';
   }
 
-  /// O que o botão + faz: 0 = perguntar, 1 = nota em branco, 2 = lista de tarefas.
-  int plusAction = 0;
 
   /// O que deslizar o card faz: 0 arquivar, 1 lixeira, 2 fixar, 3 favoritar, 4 nada.
   int swipeRight = 0;
   int swipeLeft = 1;
 
-  /// Cards mais baixos, para caber mais notas na tela.
-  bool compactCards = false;
 
   /// Mostra os atalhos de pastas e filtros rápidos na tela inicial.
   bool showFolderChips = true;
@@ -295,8 +290,6 @@ class AppStore extends ChangeNotifier {
   int vaultWrongSinceOpen = 0;
   DateTime? vaultLastWrongAt;
 
-  /// Cor das notas novas (índice em NotoAppearance.noteColors; 0 = sem cor).
-  int newNoteColor = 0;
 
   /// Mostra a barra Arquivadas · Lixeira · Pastas · Tags no topo.
   bool showShortcutsBar = true;
@@ -342,9 +335,6 @@ class AppStore extends ChangeNotifier {
     }
   }
 
-  /// Pergunta a fonte antes de criar cada nota. Desligado: a nota já abre
-  /// com a fonte padrão, e dá para trocar pela paleta.
-  bool askNoteFont = false;
 
   /// Palavras novas escritas em cada dia (4.15): 'aaaa-mm-dd' -> total.
   final Map<String, int> activity = {};
@@ -674,7 +664,6 @@ class AppStore extends ChangeNotifier {
       ..clear()
       ..addAll(prefs.getStringList('notoSeenTips') ?? const []);
     homeShowToday = prefs.getBool('homeShowToday') ?? true;
-    pureBlack = prefs.getBool('pureBlack') ?? false;
     // Quem tinha "Letras maiores" ligado continua com 15% a mais.
     uiTextSize = (prefs.getInt('uiTextSize') ??
             ((prefs.getBool('largeText') ?? false) ? 1 : 0))
@@ -689,23 +678,10 @@ class AppStore extends ChangeNotifier {
     haptics = prefs.getBool('haptics') ?? true;
     themeTransitions = prefs.getBool('themeTransitions') ?? true;
     openingAnimation = prefs.getBool('openingAnimation') ?? true;
-    cardRadius = (prefs.getInt('cardRadius') ?? 16).clamp(0, 28).toInt();
     gridColumns = (prefs.getInt('gridColumns') ?? 2).clamp(2, 3).toInt();
     previewLines = (prefs.getInt('previewLines') ?? 4).clamp(0, 8).toInt();
-    cardShowFolder = prefs.getBool('cardShowFolder') ?? true;
-    cardShowDate = prefs.getBool('cardShowDate') ?? true;
-    cardShowTags = prefs.getBool('cardShowTags') ?? true;
-    editorLineHeight = (prefs.getDouble('editorLineHeight') ?? 1.6)
-        .clamp(1.2, 2.2)
-        .toDouble();
-    homeTitle = prefs.getString('homeTitle') ?? '';
     userName = prefs.getString('userName') ?? '';
-    userAvatar = prefs.getString('userAvatar') ?? '';
-    headerPhrase = prefs.getString('headerPhrase') ?? '';
     showGreeting = prefs.getBool('showGreeting') ?? true;
-    glassCards = prefs.getBool('glassCards') ?? false;
-    roundChecks = prefs.getBool('roundChecks') ?? false;
-    cardStyle = (prefs.getInt('cardStyle') ?? 0).clamp(0, 2).toInt();
     _skin = prefs.getInt('skin') ?? 0;
     skinSchedule = prefs.getBool('skinSchedule') ?? false;
     final scheduled = prefs.getStringList('scheduledSkins');
@@ -713,7 +689,6 @@ class AppStore extends ChangeNotifier {
       scheduledSkins = [for (final v in scheduled) int.tryParse(v) ?? 0];
     }
     widgetStyle = prefs.getInt('widgetStyle') ?? 0;
-    celebrate = prefs.getBool('celebrate') ?? true;
     livingBackground = prefs.getBool('livingBackground') ?? true;
     writingFx = prefs.getBool('writingFx') ?? true;
     mascotEnabled = prefs.getBool('mascotEnabled') ?? true;
@@ -727,10 +702,8 @@ class AppStore extends ChangeNotifier {
     } catch (_) {
       /* Emojis estragados: começa sem. */
     }
-    plusAction = (prefs.getInt('plusAction') ?? 0).clamp(0, 2).toInt();
     swipeRight = (prefs.getInt('swipeRight') ?? 0).clamp(0, 4).toInt();
     swipeLeft = (prefs.getInt('swipeLeft') ?? 1).clamp(0, 4).toInt();
-    compactCards = prefs.getBool('compactCards') ?? false;
     showFolderChips = prefs.getBool('showFolderChips') ?? true;
     pinnedFolders
       ..clear()
@@ -738,9 +711,6 @@ class AppStore extends ChangeNotifier {
     calendarOnlyDated = prefs.getBool('calendarOnlyDated') ?? false;
     vaultWrongSinceOpen = prefs.getInt('vaultWrongSinceOpen') ?? 0;
     vaultLastWrongAt = DateTime.tryParse(prefs.getString('vaultLastWrongAt') ?? '');
-    newNoteColor = (prefs.getInt('newNoteColor') ?? 0)
-        .clamp(0, NotoAppearance.noteColors.length - 1)
-        .toInt();
     showShortcutsBar = prefs.getBool('showShortcutsBar') ?? false;
     // 2.8: Arquivadas, Lixeira, Pastas e Tags agora ficam no menu da tela
     // inicial. A barra antiga some uma vez; dá para ligar de novo nos Ajustes.
@@ -753,7 +723,6 @@ class AppStore extends ChangeNotifier {
       ..addAll(prefs.getStringList('recentSearches') ?? const []);
     dailyGoal = (prefs.getInt('dailyGoal') ?? 0).clamp(0, 100000).toInt();
     readActivity(_jsonOr(prefs.getString('activity')));
-    askNoteFont = prefs.getBool('askNoteFont') ?? false;
     readPetNames(_jsonOr(prefs.getString('petNames')));
     petPoints.clear();
     petForms.clear();
@@ -871,6 +840,13 @@ class AppStore extends ChangeNotifier {
 
   Future<void> _saveQueue = Future<void>.value();
 
+  /// Muda uma opção: a tela responde na hora e a gravação vem depois.
+  Future<void> apply(VoidCallback change) {
+    change();
+    notifyListeners();
+    return save();
+  }
+
   Future<void> save() {
     // Nunca grava antes de ler: se a leitura falhou, gravar apagaria as notas.
     if (!loaded) return Future<void>.value();
@@ -964,7 +940,6 @@ class AppStore extends ChangeNotifier {
     await prefs.setInt('autoBackup', autoBackup);
     await prefs.setString('vaultQuestion', vaultQuestion);
     await prefs.setBool('homeShowToday', homeShowToday);
-    await prefs.setBool('pureBlack', pureBlack);
     await prefs.setInt('uiTextSize', uiTextSize);
     await prefs.setBool('readingFont', readingFont);
     await prefs.setBool('roomyText', roomyText);
@@ -975,37 +950,23 @@ class AppStore extends ChangeNotifier {
     await prefs.setBool('haptics', haptics);
     await prefs.setBool('themeTransitions', themeTransitions);
     await prefs.setBool('openingAnimation', openingAnimation);
-    await prefs.setInt('cardRadius', cardRadius);
     await prefs.setInt('gridColumns', gridColumns);
     await prefs.setInt('previewLines', previewLines);
-    await prefs.setBool('cardShowFolder', cardShowFolder);
-    await prefs.setBool('cardShowDate', cardShowDate);
-    await prefs.setBool('cardShowTags', cardShowTags);
-    await prefs.setDouble('editorLineHeight', editorLineHeight);
-    await prefs.setString('homeTitle', homeTitle);
     await prefs.setString('userName', userName);
-    await prefs.setString('userAvatar', userAvatar);
-    await prefs.setString('headerPhrase', headerPhrase);
     await prefs.setBool('showGreeting', showGreeting);
-    await prefs.setBool('glassCards', glassCards);
-    await prefs.setBool('roundChecks', roundChecks);
-    await prefs.setInt('cardStyle', cardStyle);
     await prefs.setInt('skin', _skin);
     await prefs.setBool('skinSchedule', skinSchedule);
     await prefs.setStringList('scheduledSkins', [
       for (final v in scheduledSkins) '$v',
     ]);
     await prefs.setInt('widgetStyle', widgetStyle);
-    await prefs.setBool('celebrate', celebrate);
     await prefs.setBool('livingBackground', livingBackground);
     await prefs.setBool('writingFx', writingFx);
     await prefs.setBool('mascotEnabled', mascotEnabled);
     await prefs.setInt('mascotStyle', mascotStyle);
     await prefs.setString('folderEmojis', jsonEncode(folderEmojis));
-    await prefs.setInt('plusAction', plusAction);
     await prefs.setInt('swipeRight', swipeRight);
     await prefs.setInt('swipeLeft', swipeLeft);
-    await prefs.setBool('compactCards', compactCards);
     await prefs.setBool('showFolderChips', showFolderChips);
     await prefs.setStringList('pinnedFolders', pinnedFolders);
     await prefs.setBool('calendarOnlyDated', calendarOnlyDated);
@@ -1015,11 +976,9 @@ class AppStore extends ChangeNotifier {
     } else {
       await prefs.setString('vaultLastWrongAt', vaultLastWrongAt!.toIso8601String());
     }
-    await prefs.setInt('newNoteColor', newNoteColor);
     await prefs.setBool('showShortcutsBar', showShortcutsBar);
     await prefs.setStringList('recentSearches', recentSearches);
     await prefs.setInt('dailyGoal', dailyGoal);
-    await prefs.setBool('askNoteFont', askNoteFont);
     await prefs.setString('petNames', jsonEncode(petNames));
     await prefs.setString('petPoints', jsonEncode(petPoints));
     await prefs.setString('petForms', jsonEncode(petForms));

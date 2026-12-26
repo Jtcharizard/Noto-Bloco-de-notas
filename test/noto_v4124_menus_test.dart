@@ -19,7 +19,7 @@ Widget _settings(AppStore store, {double scale = 1}) => MaterialApp(
       home: Builder(
         builder: (context) {
           final page =
-              SettingsPage(store: store, sortOrder: 0, onSortPicked: (_) {});
+              SettingsPage(store: store);
           return SettingsGroupPage(
             store: store,
             group: SettingsGroup('Todos', '', Icons.tune, (context) => [
@@ -47,7 +47,7 @@ void main() {
       final name = NotoSkin.all[i].name;
       expect(tester.takeException(), isNull, reason: name);
       final tiles = find.byType(NotoListTile);
-      expect(tiles, findsAtLeastNWidgets(35), reason: name);
+      expect(tiles, findsAtLeastNWidgets(30), reason: name);
       for (final tile in tiles.evaluate()) {
         final self = find.byElementPredicate((e) => e == tile);
         // Mesma largura, e ícone sempre a 14 da borda do cartão.

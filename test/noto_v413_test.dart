@@ -201,8 +201,7 @@ void main() {
         ..loaded = true
         ..skin = i
         ..roomyText = i.isEven
-        ..readingFont = NotoSkin.all[i].font == null
-        ..headerPhrase = 'Uma frase comprida para ocupar as duas linhas';
+        ..readingFont = NotoSkin.all[i].font == null;
       for (var n = 0; n < 4; n++) {
         store.notes.add(
           Note(
@@ -291,14 +290,14 @@ void main() {
     final store = AppStore()
       ..accentCustom = true
       ..swipeRight = 3
-      ..compactCards = true
+      ..gridColumns = 3
       ..uiTextSize = 3
       ..reduceMotion = true;
     final data = jsonDecode(jsonEncode(await buildBackupData(store))) as Map;
     final settings = data['settings'] as Map;
     expect(settings['accentCustom'], isTrue);
     expect(settings['swipeRight'], 3);
-    expect(settings['compactCards'], isTrue);
+    expect(settings['gridColumns'], 3);
     expect(settings['uiTextSize'], 3);
     expect(settings['reduceMotion'], isTrue);
     // Tudo que vai no backup também precisa voltar dele.

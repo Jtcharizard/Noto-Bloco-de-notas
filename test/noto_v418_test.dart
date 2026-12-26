@@ -283,7 +283,7 @@ void main() {
       _phone(tester);
       final store = AppStore()
         ..loaded = true
-        ..celebrate = false;
+        ..reduceMotion = true;
       await tester.pumpWidget(MaterialApp(home: HabitsPage(store: store)));
       await tester.tap(find.text('Novo hábito'));
       await _settle(tester);

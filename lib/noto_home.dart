@@ -48,7 +48,7 @@ class _HomeShellState extends State<HomeShell> {
   int sortOrder = 0;
 
   // Saudação sorteada do período atual (manhã, tarde, noite ou madrugada):
-  // uma por abertura do app, e outra quando pedir nos Ajustes.
+  // uma por abertura do app, sem repetir a última.
   NotoGreeting _greeting = NotoGreeting.pick();
   final _searchFocus = FocusNode();
 
@@ -576,16 +576,6 @@ class _HomeShellState extends State<HomeShell> {
     font: widget.store.defaultNoteFont,
     color: widget.store.newNoteColor,
   );
-
-  Future<void> _pickAvatar() async {
-    final picked = await pickAvatar(
-      context,
-      current: widget.store.userAvatar,
-    );
-    if (picked == null || !mounted) return;
-    setState(() => widget.store.userAvatar = picked);
-    await widget.store.save();
-  }
 
   /// Nota do dia (como no Obsidian e no Logseq): uma por dia, na pasta Diário.
   Future<void> _openToday() async {
@@ -1318,7 +1308,7 @@ class _HomeShellState extends State<HomeShell> {
     savedFolders.add(targetFolder);
     savedTags.addAll(targetTags);
     await _saveCollections();
-    // Só pergunta a fonte para quem ligou isso nos Ajustes.
+    // A fonte padrão vai direto, sem perguntar.
     final confirmedFont = widget.store.askNoteFont
         ? await _confirmNewNoteFont()
         : widget.store.defaultNoteFont;
@@ -2162,7 +2152,7 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
-  /// Aplica a ordem escolhida (no menu ⋯ ou nos Ajustes) e guarda para
+  /// Aplica a ordem escolhida no Menu e guarda para
   /// as próximas aberturas, no mesmo lugar de antes ('notoSortOrder').
   Future<void> _applySortOrder(int value) async {
     setState(() => sortOrder = value);
@@ -2170,12 +2160,7 @@ class _HomeShellState extends State<HomeShell> {
     await prefs.setInt('notoSortOrder', value);
   }
 
-  /// Sorteia outra saudação na hora (botão "Trocar a saudação" dos Ajustes).
-  void _reshuffleGreeting() {
-    setState(() => _greeting = NotoGreeting.pick());
-  }
-
-  /// Topo mínimo da tela inicial: avatar, saudação sorteada do horário
+  /// Topo mínimo da tela inicial: saudação sorteada do horário
   /// e a frase de baixo. A saudação quebra de linha em vez de cortar.
   /// Segurar o texto por 2 segundos abre o cofre (antes era no logo).
   Widget _topGreeting() {
@@ -2189,24 +2174,12 @@ class _HomeShellState extends State<HomeShell> {
               Shadow(color: glow, blurRadius: blur),
           ];
     final name = store.userName.trim();
-    final phrase = store.headerPhrase.trim();
-    final subtitle = store.showGreeting
-        ? (phrase.isNotEmpty ? phrase : _greeting.sub)
-        : null;
+    final subtitle = store.showGreeting ? _greeting.sub : null;
     final title = store.showGreeting
         ? _greeting.line(name)
-        : (store.homeTitle.trim().isEmpty ? 'Noto' : store.homeTitle.trim());
+        : 'Noto';
     return Row(
       children: [
-        Tooltip(
-          message: 'Trocar avatar',
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: _pickAvatar,
-            child: _avatarCircle(54),
-          ),
-        ),
-        const SizedBox(width: 14),
         Expanded(
           child: RawGestureDetector(
             gestures: {
@@ -2298,54 +2271,11 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  /// O avatar redondo do topo, igual ao do cartão antigo: imagem do
-  /// avatar escolhido, emoji, inicial do nome ou a mãozinha.
-  Widget _avatarCircle(double size) {
-    final cs = Theme.of(context).colorScheme;
-    final name = widget.store.userName.trim();
-    final avatar = widget.store.userAvatar.trim();
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [cs.primary, Color.lerp(cs.primary, cs.tertiary, .6)!],
-        ),
-      ),
-      child: avatarAsset(avatar) != null
-          ? Padding(
-              padding: const EdgeInsets.all(5),
-              child: Image.asset(avatarAsset(avatar)!),
-            )
-          : avatar.isNotEmpty
-          ? Text(avatar, style: TextStyle(fontSize: size * .5))
-          : name.isNotEmpty
-          ? Text(
-              name.characters.first.toUpperCase(),
-              style: TextStyle(
-                fontSize: size * .44,
-                fontWeight: FontWeight.w900,
-                color: cs.onPrimary,
-              ),
-            )
-          : Icon(
-              Icons.waving_hand_rounded,
-              color: cs.onPrimary,
-              size: size * .5,
-            ),
-    );
-  }
-
   void _openSettings() => Navigator.push(
     context,
     MaterialPageRoute(
       builder: (_) => SettingsPage(
         store: widget.store,
-        sortOrder: sortOrder,
-        onSortPicked: _applySortOrder,
-        onNewGreeting: _reshuffleGreeting,
       ),
     ),
   );
@@ -2624,7 +2554,7 @@ class _HomeShellState extends State<HomeShell> {
         },
         child: Scaffold(
         backgroundColor: _hasWallpaper ? Colors.transparent : null,
-        // Topo limpo (4.9): só avatar e saudação, sem barra sólida — o
+        // Topo limpo (4.9): só saudação, sem barra sólida — o
         // fundo do tema aparece até em cima. Menu, busca, nova nota,
         // tarefas e ajustes moram na barra de baixo.
         extendBodyBehindAppBar: true,
@@ -2770,7 +2700,7 @@ class _HomeShellState extends State<HomeShell> {
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),)),
                     ),
-                    // A ordem das notas mora no menu ⋯ e nos Ajustes,
+                    // A ordem das notas mora no Menu,
                     // num só lugar, em vez de duplicada aqui.
                     if (folder != null)
                       Flexible(

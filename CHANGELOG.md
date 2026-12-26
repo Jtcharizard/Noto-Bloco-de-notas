@@ -2,6 +2,17 @@
 
 As versões mais novas estão no [README](README.md).
 
+## Novidades da v4.18.0
+
+- **Pets que evoluem:** todo pet tem três evoluções (Crescido, Radiante e Lendário), com enfeite, asas e coroa do estilo do tema. Ele cresce com as palavras que você escreve e com os hábitos que marca. Dá para voltar a uma forma anterior em Menu > Meu pet.
+- **Gravar áudio na nota:** em Adicionar > Gravar áudio. Toca, pula para qualquer ponto, dá para dar nome e enviar.
+- **Hábitos:** em Menu > Hábitos. Escolha os dias, marque com um toque e veja a sequência e o mês.
+- **Cofre com a digital:** no ⋮ do cofre. A senha continua valendo.
+- **Juntar notas refeito:** você escolhe a ordem, o título e se as originais vão para a lixeira. Antes as fotos, os estilos e os desenhos se perdiam. Dá para desfazer.
+- **Dividir nota:** selecione um trecho e toque em Virar nota. Ele vira outra nota e deixa uma ligação no lugar.
+- **Backup:** agora leva também as fotos do meio do texto, que ficavam de fora, e os áudios (o automático deixa os áudios de fora).
+- **Listas de tarefas** mostram fotos, tabelas e códigos da nota.
+
 ## Novidades da v4.17.0
 
 - **21 temas novos, três em cada categoria (agora são 92):** Chá da Tarde, Tricô, Algodão-doce, Cachoeira, Bambuzal, Recife, Eclipse, Meteoros, Neblina, Museu, Feira Livre, Castelo, Fliperama, TV de Tubo, Circuito, Mármore, Cortiça, Jeans, Lanternas, Páscoa e Ano Novo. Cada um com pet, cena, transição e marca de escrita próprios.

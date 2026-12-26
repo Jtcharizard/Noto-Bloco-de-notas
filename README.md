@@ -10,7 +10,7 @@
   [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
   [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
   [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
-  [![Versão](https://img.shields.io/badge/versão-5.0.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
+  [![Versão](https://img.shields.io/badge/versão-5.1.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
   [![Build APK](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml/badge.svg)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
 </div>
 
@@ -47,6 +47,12 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
 
+## Novidades da v5.1.0
+
+- **Ajustes enxutos:** de 61 opções em nove telas para 34 em cinco. Opções parecidas viraram uma só (transições e abertura, fundo e marca ao escrever, fonte fácil e espaçamento, grade e colunas) e o que já estava no Menu não se repete.
+- **Tela inicial sem o avatar:** a saudação ocupa o topo e quem faz companhia é o pet do tema.
+- Opções que saíram voltam ao padrão: preto puro (o tema Breu faz isso), estilo, cantos, vidro e tamanho dos cartões, pasta, tags e data nos cartões, botão +, cor das notas novas, perguntar a fonte, espaço entre linhas, caixas redondas, confete, frase e nome do topo.
+
 ## Novidades da v5.0.0
 
 - **150 temas:** são 58 novos, cada um com pet, cena animada, transição de tela, abertura e marca de escrita só dele.
@@ -66,17 +72,6 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - **14 categorias em acordeão:** toque numa categoria para abrir ou fechar. A do tema em uso já vem aberta, e os temas antigos foram redistribuídos.
 - **Nota colorida em tema escuro:** a letra saía branca sobre a cor clara. Agora fica escura.
 - **Letra pequena legível:** temas com letra manuscrita ou de cartaz usam uma fonte simples nos textos miúdos.
-
-## Novidades da v4.18.0
-
-- **Pets que evoluem:** todo pet tem três evoluções (Crescido, Radiante e Lendário), com enfeite, asas e coroa do estilo do tema. Ele cresce com as palavras que você escreve e com os hábitos que marca. Dá para voltar a uma forma anterior em Menu > Meu pet.
-- **Gravar áudio na nota:** em Adicionar > Gravar áudio. Toca, pula para qualquer ponto, dá para dar nome e enviar.
-- **Hábitos:** em Menu > Hábitos. Escolha os dias, marque com um toque e veja a sequência e o mês.
-- **Cofre com a digital:** no ⋮ do cofre. A senha continua valendo.
-- **Juntar notas refeito:** você escolhe a ordem, o título e se as originais vão para a lixeira. Antes as fotos, os estilos e os desenhos se perdiam. Dá para desfazer.
-- **Dividir nota:** selecione um trecho e toque em Virar nota. Ele vira outra nota e deixa uma ligação no lugar.
-- **Backup:** agora leva também as fotos do meio do texto, que ficavam de fora, e os áudios (o automático deixa os áudios de fora).
-- **Listas de tarefas** mostram fotos, tabelas e códigos da nota.
 
 O que mudou nas versões anteriores está no [histórico](CHANGELOG.md).
 
