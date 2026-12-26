@@ -43,6 +43,21 @@ Color _readableOn(Color color, Color bg, {double min = 4.5}) {
   return out;
 }
 
+/// Letras de título (manuscritas e de cartaz): em texto pequeno ninguém lê,
+/// então o corpo usa a Nunito mesmo sem outra fonte escolhida.
+const _displayFonts = {
+  'GreatVibes',
+  'Sacramento',
+  'Satisfy',
+  'Bungee',
+  'ShadowsIntoLight',
+  'PermanentMarker',
+  'Lobster',
+  'Pacifico',
+  'Bangers',
+  'Chewy',
+};
+
 /// Fontes de skin boas no título e ruins no texto pequeno (letra de mão,
 /// pixel, máquina de escrever). Nelas, corpo e rótulos usam a fonte dos
 /// Ajustes; o título continua com a letra da skin.
@@ -57,17 +72,50 @@ const _decorativeFonts = {
   'LilitaOne',
   'Righteous',
   'PatrickHand',
+  // 5.0
+  'Lobster',
+  'Pacifico',
+  'Chewy',
+  'Bangers',
+  'PermanentMarker',
+  'YesevaOne',
+  'Anton',
+  'GreatVibes',
+  'Sacramento',
+  'Satisfy',
+  'IndieFlower',
+  'ShadowsIntoLight',
+  'AbrilFatface',
+  'Bungee',
+  'Kalam',
+  'Monoton',
 };
 
 /// [skinIndex] desenha o tema com outra skin sem trocar a do app: é o
 /// que o editor faz quando a nota tem skin própria. Sem ele, vale a skin
 /// do app e `NotoSkin.current` é atualizado, como antes.
-ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
+///
+/// [paper] é a cor clara de uma nota aberta num tema escuro: a tela dela
+/// vira clara, com letra escura, e só o destaque, a fonte e os cantos vêm da
+/// skin. Antes a letra saía branca no amarelo.
+ThemeData notoTheme(AppStore store, Brightness requested,
+    {int? skinIndex, Color? paper}) {
   final skin = NotoSkin.all[NotoSkin.safeIndex(skinIndex ?? store.skin)];
   if (skinIndex == null) NotoSkin.current = skin;
-  final pal = skin.palette;
+  final full = skin.palette;
+  final pal = full == null || paper == null
+      ? full
+      : SkinPalette(
+          dark: false,
+          surface: paper,
+          raised: Color.lerp(paper, Colors.white, .55)!,
+          text: NotoPalette.ink,
+          muted: Color.lerp(NotoPalette.ink, paper, .25)!,
+          line: Color.lerp(paper, NotoPalette.ink, .25)!,
+          accent: full.accent,
+        );
   final brightness = pal == null
-      ? requested
+      ? (paper == null ? requested : Brightness.light)
       : pal.dark
           ? Brightness.dark
           : Brightness.light;
@@ -86,7 +134,9 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
   // Preto puro vence a paleta da skin, não só o tema padrão: em qualquer
   // skin escura o fundo vira preto de verdade. Skin clara continua clara.
   final black = dark && (store.pureBlack || strong);
-  final surface = black
+  final surface = paper != null
+      ? paper
+      : black
       ? Colors.black
       : strong
       ? Colors.white
@@ -168,7 +218,7 @@ ThemeData notoTheme(AppStore store, Brightness requested, {int? skinIndex}) {
   // Nas skins de letra decorativa, o texto pequeno (corpo, rótulos, menus)
   // usa a fonte legível; o título fica com a letra da skin.
   final smallFont = skinFont != null && _decorativeFonts.contains(skinFont)
-      ? readableFont
+      ? readableFont ?? (_displayFonts.contains(skinFont) ? 'Nunito' : null)
       : null;
   // Botões, chips e avisos: a letra dos rótulos da skin.
   final labelFont = smallFont ?? skinFont ?? readableFont;

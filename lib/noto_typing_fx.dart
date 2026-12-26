@@ -304,6 +304,9 @@ enum WritingFxShape {
 
   /// Fogo de artifício, para Ano Novo.
   spark,
+
+  /// Desenho próprio de cada tema da 5.0, escrito em [WritingFxStyle.glyph].
+  glyph,
 }
 
 class WritingFxStyle {
@@ -315,7 +318,11 @@ class WritingFxStyle {
     this.weight = 1,
     this.steps = 0,
     this.shadow,
+    this.glyph = '',
   });
+
+  /// Desenho curto do [WritingFxShape.glyph], ver [_WorldFx._glyph].
+  final String glyph;
 
   final WritingFxShape shape;
   final Color main;
@@ -491,14 +498,6 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
         second: Color(0xFFFFD400),
         shadow: Color(0xFF111111),
         weight: 1.3,
-      );
-    case 'Quadrinhos':
-      return WritingFxStyle(
-        WritingFxShape.stamp,
-        accent,
-        second: const Color(0xFF111111),
-        shadow: const Color(0xFF111111),
-        weight: 1.4,
       );
     case 'Floresta':
       return const WritingFxStyle(
@@ -920,6 +919,412 @@ WritingFxStyle writingFxStyleFor(NotoSkin skin, ColorScheme cs) {
         accent,
         second: const Color(0xFFFF7FAE),
       );
+    case 'Pelúcia':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFF2A65A),
+        glyph: 'D 9 9 5;l 7 7 11 11;l 11 7 7 11',
+      );
+    case 'Soninho':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFB9A8FF),
+        glyph: 'l 2 6 7 6;l 7 6 2 11;l 2 11 7 11;L 11 3 15 3;L 15 3 11 7;L 11 7 15 7',
+      );
+    case 'Sushi':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF2F6B4F),
+        glyph: 'R 2 6 12 7;r 2 5 12 3;R 6 5 3 8',
+      );
+    case 'Pizzaria':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFF6B93B),
+        glyph: 'P 2 5 16 5 9 15;c 7 8 1.6;c 11 8 1.6;c 9 11.5 1.4',
+      );
+    case 'Melancia':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF2E8B57),
+        glyph: 'P 1 6 17 6 9 14;p 3 6 15 6 9 12;C 9 8 .8;C 7 7.5 .7',
+      );
+    case 'Chocolate':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFD9774A),
+        glyph: 'r 2 4 14 10;L 9 4 9 14;L 2 9 16 9',
+      );
+    case 'Hamburgueria':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFE4572E),
+        glyph: 'r 2 4 14 4;L 2 10 16 10;r 2 12 14 2',
+      );
+    case 'Churrasco':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFE2432E),
+        glyph: 'L 1 9 17 9;r 3 6 4 6;c 10 9 2.6;r 13 6 3 6',
+      );
+    case 'Caverna':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFB98CFF),
+        glyph: 'P 5 14 9 2 13 14;p 1 14 4 7 7 14;p 11 14 14 6 17 14',
+      );
+    case 'Horta':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFF2812C),
+        glyph: 'P 6 5 13 8 3 17;l 11 5 12 1;l 12 6 16 4',
+      );
+    case 'Colmeia':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFF2A900),
+        glyph: 'P 9 2 14 5 14 11 9 14 4 11 4 5;c 9 8 2.4',
+      );
+    case 'Tulipas':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF5D9C4B),
+        glyph: 'p 5 3 9 6 13 3 13 9 9 11 5 9;L 9 11 9 16',
+      );
+    case 'Submarino':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF5FC7D8),
+        glyph: 'o 9 10 14 7;l 9 6 9 3;l 9 3 12 3;C 7 10 1.4;C 12 10 1.4',
+      );
+    case 'Navio Pirata':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFD9534A),
+        glyph: 'l 2 13 14 3;L 3 8 8 14',
+      );
+    case 'Atlântida':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFF2D479),
+        glyph: 'l 9 3 9 15;l 4 3 4 7;l 14 3 14 7;l 4 7 14 7',
+      );
+    case 'Iceberg':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF7CC4E8),
+        glyph: 'P 3 8 9 1 14 8;p 1 9 17 9 9 17',
+      );
+    case 'Surfe':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFFF8A5B),
+        glyph: 'k 1 13 5 3 13 3 14 9 9 10;L 1 15 17 15',
+      );
+    case 'Furacão':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF8FA8A6),
+        glyph: 'l 2 3 16 3;l 4 7 14 7;L 6 11 12 11;L 8 15 10 15',
+      );
+    case 'Amanhecer':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFF7A85C),
+        glyph: 'a 9 12 6;L 1 13 17 13;l 9 2 9 4',
+      );
+    case 'Pipas':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFF25F4C),
+        glyph: 'P 9 1 14 6 9 13 4 6;l 9 13 7 17',
+      );
+    case 'Marte':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF7FD0E0),
+        glyph: 'c 9 9 6;C 6 7 1.4;C 12 11 1.8',
+      );
+    case 'Saturno':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFB79BFF),
+        glyph: 'c 9 8 4.5;K 1 11 9 14 17 5',
+      );
+    case 'Buraco Negro':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFFF6B4A),
+        glyph: 'o 9 9 15 5;C 9 8.5 3.6',
+      );
+    case 'Constelações':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF8FB3F2),
+        glyph: 'l 2 12 7 4;l 7 4 13 9;l 13 9 16 3;C 2 12 1.6;C 7 4 1.6;C 13 9 1.6;C 16 3 1.6',
+      );
+    case 'Microscópio':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFD96BA0),
+        glyph: 'o 8 8 13 10;C 6 7 2.2;C 11 10 1.2',
+      );
+    case 'Egito':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF1F7F8C),
+        glyph: 'P 1 14 9 2 17 14;p 9 2 17 14 11 14',
+      );
+    case 'Veneza':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF2B7F86),
+        glyph: 'K 1 9 5 14 13 14 17 8;l 12 2 8 16',
+      );
+    case 'Grécia':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFE0559A),
+        glyph: 'r 4 9 10 6;C 9 8 4',
+      );
+    case 'Rio de Janeiro':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFF58A3C),
+        glyph: 'k 1 14 5 3 9 13 12 7 17 14;L 2 5 16 2',
+      );
+    case 'Sertão':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF3F7D4E),
+        glyph: 'l 9 2 9 15;l 4 5 4 9;l 4 9 9 9;l 14 4 14 8;l 14 8 9 8',
+      );
+    case 'Marrocos':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF1C7C7D),
+        glyph: 'P 9 1 11 6 16 8 11 10 9 15 7 10 2 8 7 6',
+      );
+    case 'Tóquio':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF58D9E8),
+        glyph: 'r 3 2 5 13;L 11 3 11 14;l 14 5 14 12',
+      );
+    case 'Metrô':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFE5484D),
+        glyph: 'r 3 3 12 9;C 6 9.5 1.2;C 12 9.5 1.2;L 5 6 13 6',
+      );
+    case 'Aeroporto':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFF28C38),
+        glyph: 'P 1 10 17 4 11 14 8 10',
+      );
+    case 'Lavanderia':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFFF8FB1),
+        glyph: 'r 2 2 14 13;C 9 9 4.4;c 9 9 2.4',
+      );
+    case 'Fadas':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFFFB3E0),
+        glyph: 'c 9 9 1.6;o 5 6 6 3;o 13 6 6 3;C 4 13 1;C 13 14 1',
+      );
+    case 'Magia':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFFFD86B),
+        glyph: 'l 2 14 11 6;S 13 4 4',
+      );
+    case 'Sereia':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFFF9EC4),
+        glyph: 'a 5 8 4;a 13 8 4;A 9 13 4',
+      );
+    case 'Ilhas Flutuantes':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF5FA85A),
+        glyph: 'p 1 7 17 7 9 16;R 2 5 14 3',
+      );
+    case 'Labirinto':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF7DB36A),
+        glyph: 'k 2 15 2 3 15 3 15 13 6 13 6 7 11 7',
+      );
+    case 'Xadrez':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFA98B5F),
+        glyph: 'r 1 3 5 5;R 6 3 5 5;r 11 3 5 5;R 1 8 5 5;r 6 8 5 5;R 11 8 5 5',
+      );
+    case 'Baralho':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFF0625D),
+        glyph: 'p 9 2 14 8 9 14 4 8',
+      );
+    case 'Basquete':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF2D6CB5),
+        glyph: 'c 9 9 6;K 3 6 9 9 15 6;K 9 3 9 15',
+      );
+    case 'Skate':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFFF7A45),
+        glyph: 'k 1 7 4 9 14 9 17 7;C 5 12 1.8;C 13 12 1.8',
+      );
+    case 'Corrida':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFFFFFFF),
+        glyph: 'r 2 3 4 4;R 6 3 4 4;r 10 3 4 4;R 2 7 4 4;r 6 7 4 4;R 10 7 4 4',
+      );
+    case 'Aquarela':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF3FA7B5),
+        glyph: 'c 6 8 4.6;C 12 10 4',
+      );
+    case 'Piano':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFB7A9D9),
+        glyph: 'R 2 2 4 13;R 7 2 4 13;R 12 2 4 13;r 5 2 2.6 8;r 10 2 2.6 8',
+      );
+    case 'Rock':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFF7C948),
+        glyph: 'p 10 1 4 9 8 9 6 16 14 7 10 7',
+      );
+    case 'Vitral':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF5FB4E5),
+        glyph: 'P 9 1 16 8 9 15 2 8;p 9 4 12 8 9 12 6 8',
+      );
+    case 'Olaria':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFD98A5C),
+        glyph: 'P 5 2 13 2 12 5 15 10 12 16 6 16 3 10 6 5;l 4 10 14 10',
+      );
+    case 'Circo':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF1F78A8),
+        glyph: 'p 1 9 9 1 17 9;R 3 9 12 6',
+      );
+    case 'Synthwave':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF4FE3F2),
+        glyph: 'a 9 10 6;L 1 11 17 11;L 4 14 14 14',
+      );
+    case 'Polaroid':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF4FA3A5),
+        glyph: 'r 3 2 12 13;R 5 4 8 7',
+      );
+    case 'Máquina de Escrever':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF4A6B62),
+        glyph: 'c 5 6 3;c 12 6 3;C 8.5 11 3',
+      );
+    case 'Planta Técnica':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFFFD98A),
+        glyph: 'l 2 4 2 14;l 2 14 16 14;L 2 14 14 4;l 2 2 14 2',
+      );
+    case 'Madeira':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFA9683A),
+        glyph: 'k 1 5 7 3 12 7 17 5;K 1 9 7 7 12 11 17 9;k 1 13 7 11 12 15 17 13',
+      );
+    case 'Azulejo':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFFE0A83A),
+        glyph: 'c 9 4 2.6;c 9 13 2.6;c 4.5 8.5 2.6;c 13.5 8.5 2.6;C 9 8.5 2',
+      );
+    case 'Breu':
+      return WritingFxStyle(
+        WritingFxShape.glyph,
+        accent,
+        second: const Color(0xFF5C5F78),
+        glyph: 'C 9 9 5;c 7 8 1;c 11 8 1',
+      );
     case 'Pôr do Sol':
       return WritingFxStyle(
         WritingFxShape.sunset,
@@ -1307,6 +1712,8 @@ class _WritingFxPainter extends CustomPainter {
         _lantern(canvas, s, grow, alpha);
       case WritingFxShape.egg:
         _egg(canvas, s, grow, alpha);
+      case WritingFxShape.glyph:
+        _glyph(canvas, s, grow, alpha);
       case WritingFxShape.spark:
         _spark(canvas, s, grow, alpha);
     }

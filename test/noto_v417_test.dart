@@ -32,7 +32,7 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('os 21 temas novos têm tudo e moram numa categoria', () {
-    final fresh = NotoSkin.all.skip(71).toList();
+    final fresh = NotoSkin.all.skip(71).take(21).toList();
     expect(fresh, hasLength(21));
     for (final skin in fresh) {
       expect(notoPets[skin.name], isNotNull, reason: skin.name);
@@ -94,7 +94,7 @@ void main() {
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 60));
     }
-    await tester.tap(find.text('Ver os 92 temas'));
+    await tester.tap(find.text('Ver os 150 temas'));
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 60));
     }

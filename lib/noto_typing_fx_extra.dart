@@ -205,3 +205,65 @@ extension _ExtraFx on _WritingFxPainter {
     }
   }
 }
+
+/// Marcas dos temas da 5.0: um traço por item, separados por ";". A letra diz
+/// a forma e, maiúscula, usa a segunda cor.
+extension _WorldFx on _WritingFxPainter {
+  static final _parsed = <String, List<(String, List<double>)>>{};
+
+  void _glyph(Canvas c, double s, double grow, double alpha) {
+    final items = _parsed[style.glyph] ??= [
+      for (final item in style.glyph.split(';'))
+        if (item.isNotEmpty)
+          (
+            item[0],
+            [for (final n in item.substring(2).split(' ')) double.parse(n)],
+          ),
+    ];
+    c.save();
+    // Cresce a partir do meio da marca, com um balanço curto no fim.
+    c.translate(9 * s, 9 * s);
+    c.rotate((1 - grow) * -.5);
+    c.scale(s * grow);
+    c.translate(-9, -9);
+    for (final (kind, v) in items) {
+      final color = kind == kind.toUpperCase() ? style.second! : style.main;
+      final fill = _solid(color, alpha), line = _paint(color, 1.5, alpha);
+      switch (kind.toLowerCase()) {
+        case 'c':
+          c.drawCircle(Offset(v[0], v[1]), v[2], fill);
+        case 'o':
+          c.drawOval(
+              Rect.fromCenter(center: Offset(v[0], v[1]), width: v[2], height: v[3]),
+              fill);
+        case 'r':
+          c.drawRRect(
+              RRect.fromRectAndRadius(Rect.fromLTWH(v[0], v[1], v[2], v[3]),
+                  const Radius.circular(1)),
+              fill);
+        case 'l':
+          c.drawLine(Offset(v[0], v[1]), Offset(v[2], v[3]), line);
+        case 'a':
+          c.drawArc(Rect.fromCircle(center: Offset(v[0], v[1]), radius: v[2]),
+              math.pi, math.pi, false, line);
+        case 's':
+          c.drawPath(
+              Path()
+                ..addPolygon([
+                  for (var i = 0; i < 10; i++)
+                    Offset(v[0], v[1]) +
+                        Offset.fromDirection(i * math.pi / 5 - math.pi / 2,
+                            i.isEven ? v[2] : v[2] * .45),
+                ], true),
+              fill);
+        default:
+          final points = [
+            for (var i = 0; i + 1 < v.length; i += 2) Offset(v[i], v[i + 1]),
+          ];
+          final closed = kind.toLowerCase() == 'p';
+          c.drawPath(Path()..addPolygon(points, closed), closed ? fill : line);
+      }
+    }
+    c.restore();
+  }
+}

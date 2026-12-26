@@ -154,7 +154,7 @@ void main() {
       expect(NotoSkin.skinForNote(1, 0), NotoSkin.all[1]);
       expect(NotoSkin.skinForNote(null, 1), NotoSkin.all[1]);
       // Índice guardado inválido não quebra: cai na Padrão.
-      expect(NotoSkin.skinForNote(99, 0), NotoSkin.all[0]);
+      expect(NotoSkin.skinForNote(999, 0), NotoSkin.all[0]);
       expect(NotoSkin.skinForNote(-1, 0), NotoSkin.all[0]);
     });
 
@@ -244,10 +244,10 @@ void main() {
     });
 
     test('toda skin tem as cores da prévia (porte 4.6.2)', () {
-      // As 92 skins, com as cores de cada uma: nenhuma fica sem paleta
+      // As 150 skins, com as cores de cada uma: nenhuma fica sem paleta
       // própria (antes Padrão, Pixelada, Brutalista e Bolha usavam só o
       // tema padrão) e a Batata continua fora do app.
-      expect(NotoSkin.all.length, 92);
+      expect(NotoSkin.all.length, 150);
       expect(
         NotoSkin.all.map((s) => s.name),
         isNot(contains('Batata')),

@@ -2,6 +2,15 @@
 
 As versões mais novas estão no [README](README.md).
 
+## Novidades da v4.17.0
+
+- **21 temas novos, três em cada categoria (agora são 92):** Chá da Tarde, Tricô, Algodão-doce, Cachoeira, Bambuzal, Recife, Eclipse, Meteoros, Neblina, Museu, Feira Livre, Castelo, Fliperama, TV de Tubo, Circuito, Mármore, Cortiça, Jeans, Lanternas, Páscoa e Ano Novo. Cada um com pet, cena, transição e marca de escrita próprios.
+- **Pets pixelados refeitos:** mais definição, contorno limpo e todos os pixels do mesmo tamanho.
+- **Ajustes:** o tema em uso no alto da tela é só uma vitrine. Para trocar, Ajustes > Aparência.
+- **Acessibilidade:** os textos do Game Boy e do Chiclete estavam claros demais e agora passam do contraste mínimo, assim como os dos outros temas. Títulos e avisos da tela inicial ganharam fundo, botões pequenos cresceram e a barra de baixo não se atropela com letra grande.
+- **Tudo em português:** calendário, copiar e colar, "Voltar" e as descrições do leitor de tela apareciam em inglês.
+- **Surpresas:** tem umas coisinhas escondidas pelo app. Boa caça.
+
 ## Novidades da v4.16.0
 
 - **14 temas novos, dois em cada grupo da galeria:** Brinquedos e Piquenique, Amazônia e Girassol, Tempestade e Nas Nuvens, Farol e Faroeste, Área de Trabalho e Fita Cassete, Papel Kraft e Quadro-negro, Carnaval e Aniversário.

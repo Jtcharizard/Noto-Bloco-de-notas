@@ -1934,6 +1934,22 @@ class _EditorPageState extends State<EditorPage>
   ThemeData get _noteTheme =>
       noteThemeFor(widget.store, widget.note, Theme.of(context).brightness);
 
+  /// Tema da página: igual ao da nota, menos quando ela tem uma cor clara e
+  /// o tema é escuro. Aí a página usa letra escura, como o cartão da lista.
+  ThemeData get _pageTheme {
+    final theme = _noteTheme;
+    final color = NotoAppearance.safeNoteColorIndex(widget.note.color);
+    if (color == 0 ||
+        theme.brightness == Brightness.light ||
+        noteWallpaper(widget.note) != null) {
+      return theme;
+    }
+    final paper = NotoAppearance.noteColors[color];
+    if (paper.computeLuminance() <= .45) return theme;
+    return notoTheme(widget.store, Brightness.light,
+        skinIndex: widget.note.skin ?? widget.store.skin, paper: paper);
+  }
+
   /// Folha com a cara da nota aberta, não a do app.
   Future<T?> _noteSheet<T>({
     required WidgetBuilder builder,
@@ -4719,7 +4735,7 @@ class _EditorPageState extends State<EditorPage>
     // nota não tiver uma): cantos, bordas e cores da paleta. A skin do app
     // não muda — só esta tela usa outro tema, por cima do tema global.
     return Theme(
-      data: _noteTheme,
+      data: _pageTheme,
       child: Builder(
         builder: (context) {
     final selectedWallpaper = noteWallpaper(widget.note);

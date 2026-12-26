@@ -24,12 +24,20 @@ OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Área de Trabalho' ||
       'Quadro-negro' ||
       'Circuito' ||
-      'TV de Tubo' =>
+      'TV de Tubo' ||
+      'Constelações' ||
+      'Aeroporto' ||
+      'Máquina de Escrever' ||
+      'Planta Técnica' =>
         OpeningLetters.type,
       'Neon' || 'Espaço' || 'Cidade' || 'Natal' || 'Cinema' ||
       'Eclipse' ||
       'Fliperama' ||
-      'Museu' =>
+      'Museu' ||
+      'Saturno' ||
+      'Buraco Negro' ||
+      'Tóquio' ||
+      'Synthwave' =>
         OpeningLetters.blink,
       'Oceano' ||
       'Praia' ||
@@ -44,7 +52,17 @@ OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Carnaval' ||
       'Recife' ||
       'Neblina' ||
-      'Cachoeira' =>
+      'Cachoeira' ||
+      'Soninho' ||
+      'Tulipas' ||
+      'Submarino' ||
+      'Atlântida' ||
+      'Pipas' ||
+      'Veneza' ||
+      'Rio de Janeiro' ||
+      'Fadas' ||
+      'Sereia' ||
+      'Aquarela' =>
         OpeningLetters.wave,
       'Chuva' ||
       'Inverno' ||
@@ -59,7 +77,17 @@ OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Tempestade' ||
       'Meteoros' ||
       'Ano Novo' ||
-      'Cortiça' =>
+      'Cortiça' ||
+      'Pizzaria' ||
+      'Hamburgueria' ||
+      'Colmeia' ||
+      'Navio Pirata' ||
+      'Furacão' ||
+      'Baralho' ||
+      'Basquete' ||
+      'Piano' ||
+      'Rock' ||
+      'Polaroid' =>
         OpeningLetters.drop,
       'Bolha' ||
       'Chiclete' ||
@@ -77,7 +105,16 @@ OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Chá da Tarde' ||
       'Algodão-doce' ||
       'Páscoa' ||
-      'Lanternas' =>
+      'Lanternas' ||
+      'Pelúcia' ||
+      'Melancia' ||
+      'Microscópio' ||
+      'Marrocos' ||
+      'Lavanderia' ||
+      'Magia' ||
+      'Olaria' ||
+      'Circo' ||
+      'Azulejo' =>
         OpeningLetters.pop,
       'Brutalista' ||
       'Caderno' ||
@@ -90,7 +127,19 @@ OpeningLetters openingLettersFor(NotoSkin skin) => switch (skin.name) {
       'Papel Kraft' ||
       'Tricô' ||
       'Jeans' ||
-      'Feira Livre' =>
+      'Feira Livre' ||
+      'Sushi' ||
+      'Churrasco' ||
+      'Surfe' ||
+      'Marte' ||
+      'Egito' ||
+      'Sertão' ||
+      'Metrô' ||
+      'Labirinto' ||
+      'Xadrez' ||
+      'Skate' ||
+      'Corrida' ||
+      'Madeira' =>
         OpeningLetters.slide,
       _ => OpeningLetters.rise,
     };

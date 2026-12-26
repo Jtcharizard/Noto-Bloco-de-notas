@@ -2,10 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'noto_art.dart';
 import 'noto_skins.dart';
 import 'noto_tiles.dart';
 
 part 'noto_transitions_extra.dart';
+part 'noto_transitions_world.dart';
 
 /// Transições de tela dos temas (4.13): cada skin abre as telas do seu
 /// jeito (onda no Oceano, pixels na Pixelada, virar a página no Caderno).
@@ -146,6 +148,64 @@ const notoReveals = <String, NotoReveal>{
       edge: 0, front: _paintLanterns, milliseconds: 700),
   'Páscoa': NotoReveal(_eggGrow, edge: 6, milliseconds: 560),
   'Ano Novo': NotoReveal(_fireworks, edge: 0, milliseconds: 680),
+  'Pelúcia': NotoReveal(_inPlush, edge: 3, milliseconds: 600),
+  'Soninho': NotoReveal(_inSleepy, edge: 0, milliseconds: 600),
+  'Sushi': NotoReveal(_inSushi, edge: 0, milliseconds: 600),
+  'Pizzaria': NotoReveal(_inPizzeria, edge: 0, milliseconds: 640),
+  'Melancia': NotoReveal(_inWatermelon, edge: 0, milliseconds: 600),
+  'Chocolate': NotoReveal(_inChocolate, edge: 0, milliseconds: 600),
+  'Hamburgueria': NotoReveal(_inBurger, edge: 0, milliseconds: 640),
+  'Churrasco': NotoReveal(_inBarbecue, edge: 0, milliseconds: 600),
+  'Caverna': NotoReveal(_inCave, edge: 0, milliseconds: 600),
+  'Horta': NotoReveal(_inVeggies, edge: 0, milliseconds: 600),
+  'Colmeia': NotoReveal(_inHive, edge: 0, milliseconds: 600),
+  'Tulipas': NotoReveal(_inTulips, edge: 3, milliseconds: 600),
+  'Submarino': NotoReveal(_inSubmarine, edge: 0, milliseconds: 600),
+  'Navio Pirata': NotoReveal(_inPirate, edge: 0, front: _onPirate, milliseconds: 600),
+  'Atlântida': NotoReveal(_inAtlantis, edge: 0, milliseconds: 600),
+  'Iceberg': NotoReveal(_inIceberg, edge: 3, milliseconds: 600),
+  'Surfe': NotoReveal(_inSurf, edge: 0, front: _onSurf, milliseconds: 680),
+  'Furacão': NotoReveal(_inHurricane, edge: 0, milliseconds: 600),
+  'Amanhecer': NotoReveal(_inDawn, edge: 0, milliseconds: 600),
+  'Pipas': NotoReveal(_inKites, edge: 0, front: _onKites, milliseconds: 600),
+  'Marte': NotoReveal(_inMars, edge: 0, milliseconds: 600),
+  'Saturno': NotoReveal(_inSaturn, edge: 3, milliseconds: 600),
+  'Buraco Negro': NotoReveal(_inBlackHole, edge: 0, front: _onBlackHole, milliseconds: 640),
+  'Constelações': NotoReveal(_inConstellations, edge: 0, milliseconds: 600),
+  'Microscópio': NotoReveal(_inMicroscope, edge: 0, milliseconds: 600),
+  'Egito': NotoReveal(_inEgypt, edge: 0, milliseconds: 600),
+  'Veneza': NotoReveal(_inVenice, edge: 0, milliseconds: 600),
+  'Grécia': NotoReveal(_inGreece, edge: 0, milliseconds: 600),
+  'Rio de Janeiro': NotoReveal(_inRio, edge: 0, milliseconds: 600),
+  'Sertão': NotoReveal(_inSertao, edge: 0, milliseconds: 600),
+  'Marrocos': NotoReveal(_inMorocco, edge: 3, milliseconds: 600),
+  'Tóquio': NotoReveal(_inTokyo, edge: 0, front: _onTokyo, milliseconds: 600),
+  'Metrô': NotoReveal(_inSubway, edge: 0, milliseconds: 600),
+  'Aeroporto': NotoReveal(_inAirport, edge: 0, milliseconds: 600),
+  'Lavanderia': NotoReveal(_inLaundry, edge: 3, milliseconds: 600),
+  'Fadas': NotoReveal(_inFairies, edge: 0, milliseconds: 640),
+  'Magia': NotoReveal(_inMagic, edge: 3, milliseconds: 600),
+  'Sereia': NotoReveal(_inMermaid, edge: 0, milliseconds: 600),
+  'Ilhas Flutuantes': NotoReveal(_inSkyIslands, edge: 0, milliseconds: 600),
+  'Labirinto': NotoReveal(_inLabyrinth, edge: 0, milliseconds: 700),
+  'Xadrez': NotoReveal(_inChess, edge: 0, milliseconds: 600),
+  'Baralho': NotoReveal(_inCards, edge: 0, milliseconds: 640),
+  'Basquete': NotoReveal(_inBasketball, edge: 0, milliseconds: 600),
+  'Skate': NotoReveal(_inSkate, edge: 0, milliseconds: 600),
+  'Corrida': NotoReveal(_inRacing, edge: 0, milliseconds: 600),
+  'Aquarela': NotoReveal(_inWatercolor, edge: 0, milliseconds: 600),
+  'Piano': NotoReveal(_inPiano, edge: 0, milliseconds: 640),
+  'Rock': NotoReveal(_inRock, edge: 3, milliseconds: 600),
+  'Vitral': NotoReveal(_inStainedGlass, edge: 0, milliseconds: 600),
+  'Olaria': NotoReveal(_inPottery, edge: 3, milliseconds: 600),
+  'Circo': NotoReveal(_inCircus, edge: 0, milliseconds: 600),
+  'Synthwave': NotoReveal(_inRetrowave, edge: 0, milliseconds: 600),
+  'Polaroid': NotoReveal(_inPolaroid, edge: 0, front: _onPolaroid, milliseconds: 760),
+  'Máquina de Escrever': NotoReveal(_inTypewriter, edge: 0, milliseconds: 600),
+  'Planta Técnica': NotoReveal(_inBlueprint, edge: 0, front: _onBlueprint, milliseconds: 680),
+  'Madeira': NotoReveal(_inWood, edge: 0, milliseconds: 600),
+  'Azulejo': NotoReveal(_inTiles, edge: 0, milliseconds: 600),
+  'Breu': NotoReveal(_inPitch, edge: 3, milliseconds: 600),
 };
 
 const _tau = math.pi * 2;

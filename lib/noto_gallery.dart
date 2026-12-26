@@ -13,41 +13,83 @@ import 'noto_tiles.dart';
 /// Grupos da galeria. Todo tema aparece em exatamente um.
 const themeGroups = <String, List<String>>{
   'Fofos': [
-    'Gatinhos', 'Sorveteria', 'Arco-íris', 'Bolha', 'Chiclete', 'Balões', //
-    'Origami', 'Café', 'Padaria', 'Brinquedos', 'Piquenique',
-    'Chá da Tarde', 'Tricô', 'Algodão-doce',
+    'Gatinhos', 'Pelúcia', 'Soninho', 'Arco-íris', 'Bolha', 'Chiclete',
+    'Balões', 'Brinquedos', 'Tricô', 'Piquenique',
+  ],
+  'Comidinhas': [
+    'Café', 'Padaria', 'Sorveteria', 'Chocolate', 'Sushi', 'Pizzaria',
+    'Hamburgueria', 'Churrasco', 'Melancia', 'Limão', 'Chá da Tarde',
+    'Algodão-doce', 'Feira Livre',
   ],
   'Natureza': [
-    'Oceano', 'Abissal', 'Fazenda', 'Acampamento', 'Floresta', 'Lavanda', 'Menta', 'Limão', 'Praia', 'Pântano', //
-    'Jardim', 'Savana', 'Jurássico', 'Deserto', 'Vulcão', 'Zen', 'Sakura',
-    'Amazônia', 'Girassol',
-    'Cachoeira', 'Bambuzal', 'Recife',
+    'Floresta', 'Jardim', 'Amazônia', 'Cachoeira', 'Bambuzal', 'Caverna',
+    'Horta', 'Colmeia', 'Tulipas', 'Girassol', 'Lavanda', 'Sakura', 'Menta',
+    'Cogumelos', 'Pântano', 'Savana', 'Jurássico', 'Deserto', 'Vulcão',
+    'Fazenda', 'Acampamento', 'Zen',
+  ],
+  'Mar': [
+    'Oceano', 'Abissal', 'Recife', 'Praia', 'Surfe', 'Farol', 'Submarino',
+    'Navio Pirata', 'Atlântida', 'Iceberg',
   ],
   'Céu e clima': [
-    'Pôr do Sol', 'Espaço', 'Noite Estrelada', 'Meia-noite', //
-    'Aurora Boreal', 'Chuva', 'Inverno', 'Outono', 'Gelo',
-    'Tempestade', 'Nas Nuvens',
-    'Eclipse', 'Meteoros', 'Neblina',
+    'Amanhecer', 'Pôr do Sol', 'Meia-noite', 'Nas Nuvens', 'Pipas',
+    'Aurora Boreal', 'Chuva', 'Tempestade', 'Furacão', 'Neblina', 'Outono',
+    'Inverno', 'Gelo',
+  ],
+  'Espaço e ciência': [
+    'Espaço', 'Noite Estrelada', 'Constelações', 'Marte', 'Saturno',
+    'Buraco Negro', 'Eclipse', 'Meteoros', 'Laboratório', 'Microscópio',
+  ],
+  'Pelo mundo': [
+    'Rio de Janeiro', 'Sertão', 'Egito', 'Veneza', 'Grécia', 'Marrocos',
+    'Tóquio', 'Faroeste',
   ],
   'Lugares': [
-    'Cidade', 'Biblioteca', 'Cinema', 'Estádio', 'Laboratório', 'Relojoaria', 'Trem', //
-    'Vinil', 'Mapa do Tesouro', 'Cogumelos', 'Farol', 'Faroeste',
-    'Museu', 'Feira Livre', 'Castelo',
+    'Cidade', 'Metrô', 'Aeroporto', 'Trem', 'Biblioteca', 'Museu', 'Lavanderia',
+    'Relojoaria',
+  ],
+  'Fantasia': [
+    'Castelo', 'Magia', 'Fadas', 'Sereia', 'Ilhas Flutuantes', 'Labirinto',
+    'Mapa do Tesouro',
+  ],
+  'Jogos e esportes': [
+    'Estádio', 'Basquete', 'Skate', 'Corrida', 'Xadrez', 'Baralho', 'Fliperama',
+  ],
+  'Arte e música': [
+    'Aquarela', 'Olaria', 'Vitral', 'Origami', 'Cinema', 'Circo', 'Piano',
+    'Rock', 'Vinil', 'Fita Cassete',
   ],
   'Retrô e código': [
-    'Pixelada', 'Game Boy', 'Terminal', 'Neon', 'Código', //
-    'Área de Trabalho', 'Fita Cassete',
-    'Fliperama', 'TV de Tubo', 'Circuito',
+    'Pixelada', 'Game Boy', 'Synthwave', 'Neon', 'Polaroid',
+    'Máquina de Escrever', 'TV de Tubo', 'Área de Trabalho', 'Terminal',
+    'Código', 'Circuito', 'Planta Técnica',
   ],
   'Simples': [
-    'Padrão', 'Neutra', 'Brutalista', 'Caderno', 'Grafite', //
-    'Papel Kraft', 'Quadro-negro',
-    'Mármore', 'Cortiça', 'Jeans',
+    'Padrão', 'Neutra', 'Breu', 'Madeira', 'Azulejo', 'Mármore', 'Brutalista',
+    'Caderno', 'Grafite', 'Papel Kraft', 'Quadro-negro', 'Cortiça', 'Jeans',
   ],
   'Festas': [
-    'Natal', 'Festa Junina', 'Carnaval', 'Aniversário',
-    'Lanternas', 'Páscoa', 'Ano Novo',
+    'Natal', 'Festa Junina', 'Carnaval', 'Aniversário', 'Lanternas', 'Páscoa',
+    'Ano Novo',
   ],
+};
+
+/// Ícone de cada categoria no acordeão.
+const _groupIcons = <String, IconData>{
+  'Fofos': Icons.favorite_rounded,
+  'Comidinhas': Icons.restaurant_rounded,
+  'Natureza': Icons.park_rounded,
+  'Mar': Icons.waves_rounded,
+  'Céu e clima': Icons.wb_sunny_rounded,
+  'Espaço e ciência': Icons.rocket_launch_rounded,
+  'Pelo mundo': Icons.public_rounded,
+  'Lugares': Icons.location_city_rounded,
+  'Fantasia': Icons.castle_rounded,
+  'Jogos e esportes': Icons.sports_esports_rounded,
+  'Arte e música': Icons.palette_rounded,
+  'Retrô e código': Icons.memory_rounded,
+  'Simples': Icons.crop_square_rounded,
+  'Festas': Icons.celebration_rounded,
 };
 
 /// Temas que combinam com a busca e o grupo, na ordem da galeria.
@@ -112,12 +154,43 @@ class ThemeGallery extends StatefulWidget {
 
 class _ThemeGalleryState extends State<ThemeGallery> {
   String query = '';
-  String? group;
+
+  /// Categorias abertas. Começa só com a do tema em uso.
+  late final open = <String>{_groupOf(widget.current) ?? themeGroups.keys.first};
+
+  static String? _groupOf(int? skin) {
+    if (skin == null) return null;
+    final name = NotoSkin.all[NotoSkin.safeIndex(skin)].name;
+    for (final entry in themeGroups.entries) {
+      if (entry.value.contains(name)) return entry.key;
+    }
+    return null;
+  }
+
+  Widget _grid(List<int> themes, double growth) => SliverPadding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        sliver: SliverGrid.builder(
+          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 150,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            mainAxisExtent: 150 + 22 * growth,
+          ),
+          itemCount: themes.length,
+          itemBuilder: (context, i) => ThemeCard(
+            key: ValueKey(themes[i]),
+            skin: NotoSkin.all[themes[i]],
+            selected: themes[i] == widget.current,
+            onTap: () => Navigator.pop(context, themes[i]),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final found = themesFor(query: query, group: group);
+    final found = themesFor(query: query);
+    final searching = query.trim().isNotEmpty;
     final growth = notoTextGrowth(context);
     return SafeArea(
       child: SizedBox(
@@ -160,27 +233,6 @@ class _ThemeGalleryState extends State<ThemeGallery> {
                 ],
               ),
             ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                // Em linhas, com tudo à vista: nada de arrastar para o lado.
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final name in <String?>[null, ...themeGroups.keys])
-                      ChoiceChip(
-                        label: Text(name ?? 'Todos'),
-                        showCheckmark: false,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        selected: group == name,
-                        selectedColor: cs.primary.withValues(alpha: .24),
-                        onSelected: (_) => setState(() => group = name),
-                      ),
-                  ],
-                ),
-              ),
-            ),
             if (found.isEmpty)
               SliverToBoxAdapter(
                 child: Padding(
@@ -192,25 +244,119 @@ class _ThemeGalleryState extends State<ThemeGallery> {
                   ),
                 ),
               ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-              sliver: SliverGrid.builder(
-                gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 150,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  mainAxisExtent: 150 + 22 * growth,
+            if (searching)
+              _grid(found, growth)
+            else
+              for (final name in themeGroups.keys) ...[
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: _GroupHeader(
+                      name: name,
+                      icon: _groupIcons[name]!,
+                      themes: themesFor(group: name),
+                      open: open.contains(name),
+                      current: name == _groupOf(widget.current),
+                      onTap: () => setState(() =>
+                          open.contains(name) ? open.remove(name) : open.add(name)),
+                    ),
+                  ),
                 ),
-                itemCount: found.length,
-                itemBuilder: (context, i) => ThemeCard(
-                  key: ValueKey(found[i]),
-                  skin: NotoSkin.all[found[i]],
-                  selected: found[i] == widget.current,
-                  onTap: () => Navigator.pop(context, found[i]),
-                ),
+                if (open.contains(name)) _grid(themesFor(group: name), growth),
+              ],
+            const SliverToBoxAdapter(child: SizedBox(height: 20)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Cabeçalho de uma categoria no acordeão: toque abre e fecha.
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({
+    required this.name,
+    required this.icon,
+    required this.themes,
+    required this.open,
+    required this.current,
+    required this.onTap,
+  });
+
+  final String name;
+  final IconData icon;
+  final List<int> themes;
+  final bool open;
+
+  /// O tema em uso mora aqui.
+  final bool current;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final radius = skinRadius(16);
+    final still = MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      button: true,
+      expanded: open,
+      label: '$name, ${themes.length} temas${current ? ', tema em uso aqui' : ''}',
+      child: Material(
+        color: open
+            ? Color.alphaBlend(
+                cs.primary.withValues(alpha: .14), cs.surfaceContainerHigh)
+            : cs.surfaceContainerHigh,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: open
+                ? cs.primary.withValues(alpha: .6)
+                : cs.onSurface.withValues(alpha: .14),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  Icon(icon, size: 22, color: cs.primary),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w800),
+                        ),
+                        Text(
+                          '${themes.length} temas${current ? ' · em uso' : ''}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: cs.onSurface.withValues(alpha: .82),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Uma espiada em quem mora na categoria.
+                  if (!open && notoTextGrowth(context) < 1.35)
+                    for (final i in themes.take(3))
+                      PetThumb(skin: NotoSkin.all[i], size: 32),
+                  const SizedBox(width: 6),
+                  AnimatedRotation(
+                    turns: open ? .5 : 0,
+                    duration: Duration(milliseconds: still ? 0 : 200),
+                    child: const Icon(Icons.expand_more_rounded),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

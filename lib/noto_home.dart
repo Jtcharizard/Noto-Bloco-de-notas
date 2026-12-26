@@ -2255,6 +2255,10 @@ class _HomeShellState extends State<HomeShell> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
+                        fontFamily: Theme.of(context)
+                            .textTheme
+                            .bodyMedium
+                            ?.fontFamily,
                         fontSize: 13,
                         height: 1.25,
                         shadows: halo,

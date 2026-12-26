@@ -7,10 +7,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'noto_art.dart';
 import 'noto_skins.dart';
 import 'noto_tiles.dart';
 
 part 'noto_scenes_extra.dart';
+part 'noto_scenes_world.dart';
 
 /// Família de cena, para o fundo reagir à escrita do jeito certo:
 /// água abre ondas, céu acende, chão pulsa.
@@ -123,6 +125,17 @@ class SkinScenePainter extends CustomPainter {
       case SkinScene.rain:
       case SkinScene.swamp:
       case SkinScene.frost:
+      case SkinScene.submarine:
+      case SkinScene.pirate:
+      case SkinScene.atlantis:
+      case SkinScene.iceberg:
+      case SkinScene.surf:
+      case SkinScene.venice:
+      case SkinScene.greece:
+      case SkinScene.rio:
+      case SkinScene.laundry:
+      case SkinScene.mermaid:
+      case SkinScene.watercolor:
         return _SceneMood.water;
       case SkinScene.calm:
       case SkinScene.pixelSky:
@@ -153,6 +166,30 @@ class SkinScenePainter extends CustomPainter {
       case SkinScene.lanterns:
       case SkinScene.newYear:
       case SkinScene.museum:
+      case SkinScene.sleepy:
+      case SkinScene.burger:
+      case SkinScene.barbecue:
+      case SkinScene.cave:
+      case SkinScene.dawn:
+      case SkinScene.kites:
+      case SkinScene.mars:
+      case SkinScene.saturn:
+      case SkinScene.blackHole:
+      case SkinScene.constellations:
+      case SkinScene.morocco:
+      case SkinScene.tokyo:
+      case SkinScene.subway:
+      case SkinScene.airport:
+      case SkinScene.fairies:
+      case SkinScene.magic:
+      case SkinScene.skyIslands:
+      case SkinScene.piano:
+      case SkinScene.rock:
+      case SkinScene.stainedGlass:
+      case SkinScene.circus:
+      case SkinScene.retrowave:
+      case SkinScene.polaroid:
+      case SkinScene.pitch:
         return _SceneMood.light;
       case SkinScene.waterfall:
       case SkinScene.reef:
@@ -452,6 +489,122 @@ class SkinScenePainter extends CustomPainter {
         _easter(canvas, size);
       case SkinScene.newYear:
         _newYear(canvas, size);
+      case SkinScene.plush:
+        _plushScene(canvas, size);
+      case SkinScene.sleepy:
+        _sleepyScene(canvas, size);
+      case SkinScene.sushi:
+        _sushiScene(canvas, size);
+      case SkinScene.pizzeria:
+        _pizzeriaScene(canvas, size);
+      case SkinScene.watermelon:
+        _watermelonScene(canvas, size);
+      case SkinScene.chocolate:
+        _chocolateScene(canvas, size);
+      case SkinScene.burger:
+        _burgerScene(canvas, size);
+      case SkinScene.barbecue:
+        _barbecueScene(canvas, size);
+      case SkinScene.cave:
+        _caveScene(canvas, size);
+      case SkinScene.veggies:
+        _veggiesScene(canvas, size);
+      case SkinScene.hive:
+        _hiveScene(canvas, size);
+      case SkinScene.tulips:
+        _tulipsScene(canvas, size);
+      case SkinScene.submarine:
+        _submarineScene(canvas, size);
+      case SkinScene.pirate:
+        _pirateScene(canvas, size);
+      case SkinScene.atlantis:
+        _atlantisScene(canvas, size);
+      case SkinScene.iceberg:
+        _icebergScene(canvas, size);
+      case SkinScene.surf:
+        _surfScene(canvas, size);
+      case SkinScene.hurricane:
+        _hurricaneScene(canvas, size);
+      case SkinScene.dawn:
+        _dawnScene(canvas, size);
+      case SkinScene.kites:
+        _kitesScene(canvas, size);
+      case SkinScene.mars:
+        _marsScene(canvas, size);
+      case SkinScene.saturn:
+        _saturnScene(canvas, size);
+      case SkinScene.blackHole:
+        _blackHoleScene(canvas, size);
+      case SkinScene.constellations:
+        _constellationsScene(canvas, size);
+      case SkinScene.microscope:
+        _microscopeScene(canvas, size);
+      case SkinScene.egypt:
+        _egyptScene(canvas, size);
+      case SkinScene.venice:
+        _veniceScene(canvas, size);
+      case SkinScene.greece:
+        _greeceScene(canvas, size);
+      case SkinScene.rio:
+        _rioScene(canvas, size);
+      case SkinScene.sertao:
+        _sertaoScene(canvas, size);
+      case SkinScene.morocco:
+        _moroccoScene(canvas, size);
+      case SkinScene.tokyo:
+        _tokyoScene(canvas, size);
+      case SkinScene.subway:
+        _subwayScene(canvas, size);
+      case SkinScene.airport:
+        _airportScene(canvas, size);
+      case SkinScene.laundry:
+        _laundryScene(canvas, size);
+      case SkinScene.fairies:
+        _fairiesScene(canvas, size);
+      case SkinScene.magic:
+        _magicScene(canvas, size);
+      case SkinScene.mermaid:
+        _mermaidScene(canvas, size);
+      case SkinScene.skyIslands:
+        _skyIslandsScene(canvas, size);
+      case SkinScene.labyrinth:
+        _labyrinthScene(canvas, size);
+      case SkinScene.chess:
+        _chessScene(canvas, size);
+      case SkinScene.cards:
+        _cardsScene(canvas, size);
+      case SkinScene.basketball:
+        _basketballScene(canvas, size);
+      case SkinScene.skate:
+        _skateScene(canvas, size);
+      case SkinScene.racing:
+        _racingScene(canvas, size);
+      case SkinScene.watercolor:
+        _watercolorScene(canvas, size);
+      case SkinScene.piano:
+        _pianoScene(canvas, size);
+      case SkinScene.rock:
+        _rockScene(canvas, size);
+      case SkinScene.stainedGlass:
+        _stainedGlassScene(canvas, size);
+      case SkinScene.pottery:
+        _potteryScene(canvas, size);
+      case SkinScene.circus:
+        _circusScene(canvas, size);
+      case SkinScene.retrowave:
+        _retrowaveScene(canvas, size);
+      case SkinScene.polaroid:
+        _polaroidScene(canvas, size);
+      case SkinScene.typewriter:
+        _typewriterScene(canvas, size);
+      case SkinScene.floorPlan:
+        _floorPlanScene(canvas, size);
+      case SkinScene.wood:
+        _woodScene(canvas, size);
+      case SkinScene.tiles:
+        _tilesScene(canvas, size);
+      case SkinScene.pitch:
+        _pitchScene(canvas, size);
     }
     if (energy > 0) _reaction(canvas, size);
     canvas.restore();

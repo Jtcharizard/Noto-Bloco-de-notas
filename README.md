@@ -10,7 +10,7 @@
   [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
   [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
   [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
-  [![Versão](https://img.shields.io/badge/versão-4.18.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
+  [![Versão](https://img.shields.io/badge/versão-5.0.0-8B5CF6)](https://github.com/Jtcharizard/Noto-Bloco-de-notas)
   [![Build APK](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml/badge.svg)](https://github.com/Jtcharizard/Noto-Bloco-de-notas/actions/workflows/gerar-apk.yml)
 </div>
 
@@ -33,7 +33,7 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Cartões de estudo, leitura em voz alta e meta de palavras
 - Ritmo de escrita com dias seguidos, lembranças e buscas guardadas
 - Gravação de áudio, hábitos e cofre com senha ou digital
-- **92 temas**, cada um com pet animado que evolui, cena, transição de tela e abertura próprios
+- **150 temas em 14 categorias**, cada um com pet animado que evolui, cena, transição de tela e abertura próprios
 - Wallpaper individual para cada nota
 - **20 wallpapers originais** incluídos no app
 - Upload de imagens da galeria para a tela inicial ou para uma nota específica
@@ -47,6 +47,26 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - Apresentação inicial e tela Sobre
 - Salvamento local e funcionamento totalmente offline
 
+## Novidades da v5.0.0
+
+- **150 temas:** são 58 novos, cada um com pet, cena animada, transição de tela, abertura e marca de escrita só dele.
+  - **Fofos:** Pelúcia e Soninho
+  - **Comidinhas:** Sushi, Pizzaria, Melancia, Chocolate, Hamburgueria e Churrasco
+  - **Natureza:** Caverna, Horta, Colmeia e Tulipas
+  - **Mar:** Submarino, Navio Pirata, Atlântida, Iceberg e Surfe
+  - **Céu e clima:** Furacão, Amanhecer e Pipas
+  - **Espaço e ciência:** Marte, Saturno, Buraco Negro, Constelações e Microscópio
+  - **Pelo mundo:** Egito, Veneza, Grécia, Rio de Janeiro, Sertão, Marrocos e Tóquio
+  - **Lugares:** Metrô, Aeroporto e Lavanderia
+  - **Fantasia:** Fadas, Magia, Sereia, Ilhas Flutuantes e Labirinto
+  - **Jogos e esportes:** Xadrez, Baralho, Basquete, Skate e Corrida
+  - **Arte e música:** Aquarela, Piano, Rock, Vitral, Olaria e Circo
+  - **Retrô e código:** Synthwave, Polaroid, Máquina de Escrever e Planta Técnica
+  - **Simples:** Madeira, Azulejo e Breu
+- **14 categorias em acordeão:** toque numa categoria para abrir ou fechar. A do tema em uso já vem aberta, e os temas antigos foram redistribuídos.
+- **Nota colorida em tema escuro:** a letra saía branca sobre a cor clara. Agora fica escura.
+- **Letra pequena legível:** temas com letra manuscrita ou de cartaz usam uma fonte simples nos textos miúdos.
+
 ## Novidades da v4.18.0
 
 - **Pets que evoluem:** todo pet tem três evoluções (Crescido, Radiante e Lendário), com enfeite, asas e coroa do estilo do tema. Ele cresce com as palavras que você escreve e com os hábitos que marca. Dá para voltar a uma forma anterior em Menu > Meu pet.
@@ -57,15 +77,6 @@ O app funciona sem conta e sem internet. As notas e preferências ficam armazena
 - **Dividir nota:** selecione um trecho e toque em Virar nota. Ele vira outra nota e deixa uma ligação no lugar.
 - **Backup:** agora leva também as fotos do meio do texto, que ficavam de fora, e os áudios (o automático deixa os áudios de fora).
 - **Listas de tarefas** mostram fotos, tabelas e códigos da nota.
-
-## Novidades da v4.17.0
-
-- **21 temas novos, três em cada categoria (agora são 92):** Chá da Tarde, Tricô, Algodão-doce, Cachoeira, Bambuzal, Recife, Eclipse, Meteoros, Neblina, Museu, Feira Livre, Castelo, Fliperama, TV de Tubo, Circuito, Mármore, Cortiça, Jeans, Lanternas, Páscoa e Ano Novo. Cada um com pet, cena, transição e marca de escrita próprios.
-- **Pets pixelados refeitos:** mais definição, contorno limpo e todos os pixels do mesmo tamanho.
-- **Ajustes:** o tema em uso no alto da tela é só uma vitrine. Para trocar, Ajustes > Aparência.
-- **Acessibilidade:** os textos do Game Boy e do Chiclete estavam claros demais e agora passam do contraste mínimo, assim como os dos outros temas. Títulos e avisos da tela inicial ganharam fundo, botões pequenos cresceram e a barra de baixo não se atropela com letra grande.
-- **Tudo em português:** calendário, copiar e colar, "Voltar" e as descrições do leitor de tela apareciam em inglês.
-- **Surpresas:** tem umas coisinhas escondidas pelo app. Boa caça.
 
 O que mudou nas versões anteriores está no [histórico](CHANGELOG.md).
 

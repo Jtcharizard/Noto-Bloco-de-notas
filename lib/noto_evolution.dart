@@ -20,8 +20,27 @@ int petStageFor(int points) {
 }
 
 final _kinds = <String, int>{
-  for (final (i, group) in themeGroups.values.indexed)
-    for (final name in group) name: i,
+  for (final entry in themeGroups.entries)
+    for (final name in entry.value) name: _wingKinds[entry.key] ?? 5,
+};
+
+/// Família de asas de cada categoria: 0 coração, 1 folha, 2 nuvem, 3 pena,
+/// 4 pixel, 5 lisa e 6 festa.
+const _wingKinds = {
+  'Fofos': 0,
+  'Comidinhas': 0,
+  'Natureza': 1,
+  'Mar': 1,
+  'Céu e clima': 2,
+  'Espaço e ciência': 2,
+  'Pelo mundo': 3,
+  'Lugares': 3,
+  'Fantasia': 3,
+  'Jogos e esportes': 4,
+  'Arte e música': 6,
+  'Retrô e código': 4,
+  'Simples': 5,
+  'Festas': 6,
 };
 
 /// Como desenhar o pet do tema [skin] na forma [stage].
